@@ -333,7 +333,7 @@ export class BeatLayer {
   }
 
   /**
-   * The number of every measure above its first barline, like the strip of the play order:
+   * The number of every measure above its first barline:
    * "0" for a pickup, "i" for an intro rest measure. The number of the measure being played
    * lights up (setCurrentMeasure), the numbers of a chosen phrase get a light background.
    */

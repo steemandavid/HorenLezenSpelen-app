@@ -43,6 +43,7 @@ export class ScoreView {
   userMarks = new Set<number>()
   readonly beats = new BeatLayer()
   private rests: import('./types').Rest[] = []
+  private tap: number | null = null // measure index of the first tap of a custom phrase: it gets a frame
   onNoteClick: ((noteId: string, measureIdx: number) => void) | null = null
   onMeasureClick: ((measureIdx: number) => void) | null = null
 
@@ -152,6 +153,7 @@ export class ScoreView {
     // first measure with Verovio's own marks still visible, then hide its dynamics (css does the colouring)
     this.el.classList.toggle('dynam', false)
     this.beats.build(this.el.querySelector('svg')!, this.piece, this.rests)
+    this.applyTap()
     this.el.classList.toggle('artic', o.articulation)
     this.el.classList.toggle('dynam', o.dynamics)
     // colour special notes
@@ -161,6 +163,34 @@ export class ScoreView {
         if (r) this.el.querySelector(`#${n.id}`)?.classList.add('special', `special-${r}`)
       }
     }
+  }
+
+  /** Frame the measure that was tapped as the start of a custom phrase (null = none). */
+  setTapMeasure(measureIdx: number | null) {
+    this.tap = measureIdx
+    this.applyTap()
+  }
+
+  private applyTap() {
+    this.el.querySelectorAll('rect.taprect').forEach((e) => e.remove())
+    if (this.tap === null) return
+    const m = this.el.querySelector(`g.measure#m${this.tap}`) as SVGGElement | null
+    const notes = m?.querySelector('g.layer')
+    if (!m || !notes) return
+    const ys = [...m.querySelectorAll('g.staff > path')]
+      .map((p) => Number((/^M\s*[-\d.]+\s+([-\d.]+)/.exec(p.getAttribute('d') ?? '')?.[1] ?? NaN)))
+      .filter(Number.isFinite)
+      .sort((a, b) => a - b)
+    if (ys.length < 2) return
+    const ls = ys[1] - ys[0]
+    const box = m.getBBox()
+    const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
+    r.setAttribute('class', 'taprect')
+    r.setAttribute('x', String(box.x + ls * 0.2))
+    r.setAttribute('y', String(ys[0] - ls * 1.6))
+    r.setAttribute('width', String(box.width - ls * 0.4))
+    r.setAttribute('height', String(ys[ys.length - 1] - ys[0] + ls * 3.2))
+    notes.insertBefore(r, notes.firstChild)
   }
 
   noteEl(id: string): Element | null {

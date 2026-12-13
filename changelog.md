@@ -1,5 +1,19 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-13 (sessie 2): balk met de speelvolgorde weg
+
+### Doel
+David: de rij met de maattelling onder "Hoe ging het?" is dubbel met de maatnummers boven elke maat en neemt een hele regel in.
+
+### Wat
+1. De balk (`#strip`, `renderStrip`) is weg uit de app. De functies die hij nog had, zitten elders: de maat die speelt licht op via haar maatnummer, en een eigen zin maak je door twee keer op een maat in de partituur te tikken.
+2. De beginmaat van een eigen zin krijgt een gestippeld kader tot de tweede tik (`ScoreView.setTapMeasure`), want zonder balk zag je niet waar je was.
+3. **Bug die daardoor zichtbaar werd:** een tik op een maat trof alleen getekende pixels. Het midden van een holle nootkop (halve noot) en de lege plekken in een maat reageerden niet; de balk compenseerde dat. Nu is de hele maat aantikbaar (`pointer-events: bounding-box` op `g.measure`).
+4. Test `beats.mjs` aangepast: eigen zinnen door op nootkoppen te tikken (met de muis, Playwright telt een klik op een svg-groep niet als treffer), het kader gecontroleerd, de lopende maat komt uit het oplichtende maatnummer.
+
+### Resultaat
+Typecheck OK; `beats.mjs`, `layers.mjs`, `week.mjs`, `phone.mjs` slagen. Gecommit, gepusht en gedeployd.
+
 ## 2026-12-13 (sessie 2, V2 gestart): lagen Articulatie en Dynamiek
 
 ### Doel

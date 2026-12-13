@@ -160,7 +160,6 @@ function render() {
   score.beats.showRhythm = opts.rhythmClick
   score.render(layers)
   applyFocus()
-  renderStrip()
 }
 
 // ---------- selection ----------
@@ -180,7 +179,6 @@ function selectPhrase(p: Phrase) {
 function afterSelect() {
   applyFocus()
   renderPhrases()
-  renderStrip()
   showProgress()
   if (player.state.playing) play()
 }
@@ -219,20 +217,21 @@ function renderPhrases() {
     }
   })
   $('selHint').textContent =
-    tapStart !== null ? `Begin: ${labels[tapStart]} — tik nu op de laatste maat (in de partituur of de balk hieronder)` : 'Eigen zin: tik op een begin- en eindmaat'
+    tapStart !== null ? `Begin: ${labels[tapStart]} — tik nu op de laatste maat` : 'Eigen zin: tik in de partituur op een begin- en eindmaat'
 }
 
-/** Two taps (on score measure or strip box) define a custom phrase. */
+/** Two taps on a measure in the score define a custom phrase. The first one gets a frame. */
 function tapOrderIndex(k: number) {
   if (tapStart === null) {
     tapStart = k
     renderPhrases()
-    renderStrip()
+    score.setTapMeasure(piece.playOrder[k])
     return
   }
   let a = tapStart, b = k
   if (b < a) [a, b] = [b, a]
   tapStart = null
+  score.setTapMeasure(null)
   const ms = piece.playOrder.slice(a, b + 1).map((mi) => piece.measures[mi].number)
   const p: Phrase = { start: a, end: b, label: `maat ${ms[0]}–${ms[ms.length - 1]}`.replace(/^maat (\S+)–\1$/, 'maat $1'), measures: ms, custom: true }
   if (!allPhrases().some((x) => x.start === a && x.end === b)) {
@@ -248,29 +247,6 @@ function scoreMeasureTapped(measureIdx: number) {
   let k = piece.playOrder.findIndex((mi, i) => i >= from && mi === measureIdx)
   if (k < 0) k = piece.playOrder.indexOf(measureIdx)
   if (k >= 0) tapOrderIndex(k)
-}
-
-// ---------- strip (play order) ----------
-function renderStrip() {
-  const strip = $('strip')
-  strip.innerHTML = piece.playOrder
-    .map((mi, k) => {
-      const m = piece.measures[mi]
-      const cls = [
-        'box',
-        m.intro ? 'intro' : '',
-        m.ending ? 'volta' : '',
-        m.coda ? 'coda' : '',
-        k >= sel.a && k <= sel.b && sel.key !== 'all' ? 'insel' : '',
-        k === player.state.k && player.state.playing ? 'cur' : '',
-        k === tapStart ? 'tap' : '',
-        k > 0 && piece.playOrder[k - 1] !== mi - 1 && !m.ending ? 'jump' : '',
-      ].join(' ')
-      const txt = m.intro ? 'i' : m.number
-      return `<button class="${cls}" data-k="${k}" title="${labels[k]}">${txt}</button>`
-    })
-    .join('')
-  strip.querySelectorAll<HTMLButtonElement>('button.box').forEach((b) => (b.onclick = () => tapOrderIndex(Number(b.dataset.k))))
 }
 
 // ---------- progress / trainer ----------
@@ -305,8 +281,6 @@ function stop() {
 player.onState = (s) => {
   score.setCurrent(s.noteId)
   $('where').textContent = s.playing ? (s.counting ? 'Aftellen…' : labels[s.k] ?? '') : ''
-  document.querySelectorAll('#strip .box.cur').forEach((e) => e.classList.remove('cur'))
-  if (s.playing) document.querySelector(`#strip .box[data-k="${s.k}"]`)?.classList.add('cur')
   // the number of the measure being played lights up above the staff
   score.beats.setCurrentMeasure(s.playing ? piece.playOrder[s.k] : null)
   if (!s.playing) stop()

@@ -13,10 +13,8 @@ const check = (ok, msg) => { if (!ok) fails.push(msg); console.log((ok ? 'ok   '
 
 const state = () =>
   page.evaluate(() => {
-    const cur = document.querySelector('#strip .box.cur')
     const count = document.querySelector('#count')
     return {
-      k: cur ? Number(cur.dataset.k) : null,
       where: document.querySelector('#where').textContent,
       lit: [...document.querySelectorAll('#score g.beatlayer .bt.cur')].map((e) => `${e.parentElement.dataset.m}:${e.querySelector('text')?.textContent ?? '&'}`),
       rings: document.querySelectorAll('#score g.beatlayer .rr.cur').length,
@@ -36,6 +34,15 @@ const sample = async (ms) => {
   }
   return seen.map((x) => x.s)
 }
+
+/** Tap a note in the score: Playwright does not count a click on an svg group as a hit, so use the mouse at its place. */
+const tapNote = async (sel) => {
+  const h = await page.$(sel)
+  await h.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+  const b = await h.boundingBox()
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2)
+}
+const frames = () => page.evaluate(() => document.querySelectorAll('#score rect.taprect').length)
 
 const ids = ['094-melodie-van-carmen', '095-melodie-van-de-taiga']
 await page.goto('http://localhost:5180/?view=practice')
@@ -71,9 +78,10 @@ const intro = trace.filter((s) => s.count !== null)
 check(intro.some((s) => s.count === '[1] 2 3 4 1 2') && trace.some((s) => s.count === '1 2 3 4 1 [2]'), 'aftellen zoals in het boek: "Tel 1 2 3 4 | 1 2", zes tellen vóór de opmaat')
 check(intro.every((s) => s.cur === ''), 'aftellen: de noten komen pas na de zes tellen')
 check(trace.some((s) => s.count === null && s.where === 'Maat 0' && s.cur === 'n1' && s.lit.includes('0:3')), 'daarna de opmaatnoten op tel 3 en 4 van de partituur')
-const inPiece = trace.filter((s) => s.k !== null && !s.where.startsWith('Aftellen'))
+// num: the measure whose number lights up (the bar with the play order is gone, the number above the measure took over)
+const inPiece = trace.filter((s) => s.num !== '' && !s.where.startsWith('Aftellen'))
 check(inPiece.length > 10, 'metronoom: de maat loopt mee')
-const wrongMeasure = inPiece.filter((s) => s.lit.some((l) => Number(l.split(':')[0]) !== piece.playOrder[s.k]))
+const wrongMeasure = inPiece.filter((s) => s.lit.some((l) => Number(l.split(':')[0]) !== Number(s.num)))
 check(wrongMeasure.length === 0, `oplichtende tel ligt in de maat van de cursor (${wrongMeasure.length} fout)`)
 const noBeat = inPiece.filter((s) => s.lit.length === 0)
 check(noBeat.length === 0, 'altijd een tel aan het licht')
@@ -98,11 +106,15 @@ await page.click('#play')
 console.log(t2.map((s) => `${s.where || '-'} | ${s.lit.join(' ') || '-'} | ${s.count ?? ''}`).join('\n'))
 const lead = piece.playOrder[4]
 check(t2.some((s) => s.where === 'Aftellen…' && s.lit.some((l) => l.startsWith(`${lead}:`))), 'aftellen: de maat vóór de zin (maat 4) licht op in de partituur')
-check(t2.some((s) => s.k === 5), 'boek-track: cursor in de zin na het aftellen')
+check(t2.some((s) => s.num === String(piece.playOrder[5])), 'boek-track: cursor in de zin na het aftellen')
 
 // rests light up like notes: the quarter rest in Carmen maat 4 (second time through, exactly on beat 2) and the intro of the taiga
 await page.click('#source button[data-v="none"]')
-await page.click('#strip .box[data-k="12"]'); await page.click('#strip .box[data-k="12"]')
+// a custom phrase by tapping a measure in the score twice: the first tap gets a frame, the second ends the phrase
+await tapNote('#score g.measure#m4 g.notehead >> nth=0')
+const framed = await frames()
+await tapNote('#score g.measure#m4 g.notehead >> nth=0')
+check(framed === 1 && (await frames()) === 0, 'eigen zin: de aangeklikte beginmaat krijgt een kader, weg na de tweede tik')
 await page.click('#play')
 const t3 = await sample(9000)
 await page.click('#play')
@@ -178,12 +190,13 @@ check(await page.evaluate(() => { const n = document.querySelector('#score g.mnu
 await page.check('#lBeats'); await page.waitForTimeout(250)
 // the number of the measure being played lights up
 await page.click('#source button[data-v="none"]')
-await page.click('#strip .box[data-k="12"]'); await page.click('#strip .box[data-k="12"]')
+await tapNote('#score g.measure#m5 g.notehead >> nth=0'); await tapNote('#score g.measure#m5 g.notehead >> nth=0')
 await page.click('#play')
 const t5 = await sample(7000)
 await page.click('#play')
-const playing = t5.filter((s) => s.k !== null && !s.where.startsWith('Aftellen'))
-check(playing.length > 0 && playing.every((s) => s.num === String(pieceNow.playOrder[s.k])), 'het nummer van de maat die speelt licht op')
+// (while counting in, the beats of the measure before the phrase light up: that is the count-in)
+const playing = t5.filter((s) => !s.where.startsWith('Aftellen') && s.where !== '')
+check(playing.length > 0 && playing.every((s) => s.num === '5' && s.where.startsWith('Maat 2')), 'het nummer van de maat die speelt licht op (maat 5 van de taiga is maat 2)')
 // fingering is a layer too: "Vingers: uit" removes every fingering
 await page.click('#lFing button[data-v="off"]'); await page.waitForTimeout(250)
 check((await page.$$('#score g.fing')).length === 0, 'laag Vingers: "uit" verwijdert alle vingerzettingen')

@@ -76,8 +76,9 @@ Prioriteit: **V1** = eerste bruikbare versie, **V2** = tweede fase, **Later** = 
 ### 4.2 Partituurweergave (V1)
 - Weergave van het stuk als notenschrift, geoptimaliseerd voor tablet in liggende stand (grote noten, schermvullend, scherm blijft aan). Op de telefoon ook bruikbaar.
 - Meelopende cursor tijdens het afspelen, die bij herhalingen en sprongen mee springt. Rusten (ook hele-maat-rusten en de intro-rustmaten) lichten net zo lang op als ze duren (2026-12-13).
-- **Maatnummer boven elke maat** (2026-12-13), op het begin van de maat: "0" voor een opmaat, "i" voor intro-maten. Bij een maat waar een volta begint staat het nummer in de ruimte tussen de volta en de notenbalk (desnoods iets kleiner), los van het cijfer van de volta. Het nummer van de maat die speelt licht op; de maten van een gekozen zin hebben een lichte achtergrond. Altijd aan. De balk met de speelvolgorde (tab Oefenen, onder Opties) blijft die naam dragen en toont bovendien herhalingen, volta's en sprongen, en is aantikbaar voor eigen zinnen.
-- Tikken op een maat = afspelen vanaf die maat; slepen over maten = tijdelijke zin.
+- **Maatnummer boven elke maat** (2026-12-13), op het begin van de maat: "0" voor een opmaat, "i" voor intro-maten. Bij een maat waar een volta begint staat het nummer in de ruimte tussen de volta en de notenbalk (desnoods iets kleiner), los van het cijfer van de volta. Het nummer van de maat die speelt licht op; de maten van een gekozen zin hebben een lichte achtergrond. Altijd aan.
+- **Eigen zin:** twee keer op een maat in de partituur tikken (begin en eind). De beginmaat krijgt een gestippeld kader tot de tweede tik. De hele maat is aantikbaar, ook tussen de noten en in een holle nootkop (`pointer-events: bounding-box` op de maat). De balk met de speelvolgorde die onder "Hoe ging het?" stond, is op 2026-12-13 weggehaald (dubbel met de maatnummers, en nam een hele regel in); het overzicht van herhalingen en sprongen hoort bij de verloopvisualisatie (§4.6).
+- Tikken op een maat = afspelen vanaf die maat; slepen over maten = tijdelijke zin (nog niet gebouwd: tikken kiest een zin).
 - Notennamen in do-re-mi (do, re, mi, fa, sol, la, si; met kruis/mol: fa♯, sib, mib …), optioneel onder de noten.
 
 ### 4.3 Lagen (V1: ritme, toonhoogte, vingers; V2: articulatie, dynamiek)
