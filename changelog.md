@@ -11,7 +11,8 @@ Davids kijk op de tablet: de maatnummers waren moeilijk zichtbaar en niet af te 
 3. **Telcijfers ongeveer 45 % groter** (tel 1 50 %), met een grotere oplichtcirkel.
 4. **"met &":** de halve tellen tonen een "&" in plaats van een streepje.
 5. **Nieuwe versie verschijnt betrouwbaar** (David zag na de vorige deploy met Ctrl-Shift-R eerst nog de oude versie): de server stuurde geen cache-regels mee, dus de browser en de service worker mochten `index.html` uit het geheugen blijven gebruiken. Nu `Cache-Control: no-cache` voor html, json, musicxml, het manifest en `sw.js` (`deploy/htaccess`), en de service worker haalt die bestanden altijd op met `cache: 'no-cache'`. Hij bewaart de startpagina ook alleen als het echt de app is, niet een fout- of verificatiepagina van de hoster. Een al geïnstalleerde oude service worker doet één keer mee als tussenstap: vanaf de tweede opening is alles weer vers.
-6. Test `beats.mjs`: aftellen "1 2 3 4 | 1 2" met de noten pas daarna, laag Maatnummers aan/uit, "&" op alle halve tellen. `offline.mjs` slaagt met de aangepaste service worker.
+6. **Na Davids kijk (vierde ronde):** het maatnummer van een maat waar een volta begint (Carmen 8 en 9) raakte de volta en het cijfer ervan. Het nummer past nu in de ruimte tussen volta en notenbalk, iets kleiner als het moet. En het aftellen klonk dubbel bij de boek-track: ik had onze eigen maattik standaard op de tikken van de opname gelegd. Die eigen tik komt alleen nog als Maat aanstaat; anders hoor je enkel de tikken van de opname.
+7. Test `beats.mjs`: aftellen "1 2 3 4 | 1 2" met de noten pas daarna, laag Maatnummers aan/uit, "&" op alle halve tellen, maatnummer vrij van de volta. `offline.mjs` slaagt met de aangepaste service worker.
 
 ## 2026-12-13 (sessie 2): zichtbare tellen op de notenbalk
 

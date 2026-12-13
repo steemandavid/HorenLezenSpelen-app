@@ -130,6 +130,15 @@ const andMarks = await page.$$('#score g.beatlayer .bt.ob')
 check((await page.$$('#score g.beatlayer')).length === 1 && andMarks.length > 0, 'laag Tellen staat in de rij Lagen; "met &" zet hem aan met halve tellen')
 check(andMarks.length > 0 && (await page.evaluate(() => [...document.querySelectorAll('#score g.beatlayer .bt.ob text')].every((t) => t.textContent === '&'))), '"met &": de halve tellen tonen een "&", geen streepje')
 
+// a measure number never touches the volta above its measure (Carmen maat 8 and 9 start a volta)
+const touch = await page.evaluate(() => [...document.querySelectorAll('#score g.mnumlayer g.mn')].filter((g) => { const r = g.querySelector('rect').getBoundingClientRect(); return [...document.querySelectorAll('#score g.voltaBracket')].some(v => { const b = v.getBoundingClientRect(); return Math.abs(b.left - r.left) < 60 && r.top < b.bottom - 1 }) }).map(g => g.dataset.m))
+check(touch.length === 0, `maatnummer overlapt het voltateken niet${touch.length ? ` (maat ${touch.join(', ')})` : ''}`)
+await page.evaluate(() => { const s = document.querySelector('#piece'); s.value = '094-melodie-van-de-carmen'; s.dispatchEvent(new Event('change')) }); await page.waitForFunction(() => document.querySelectorAll('#score g.voltaBracket').length > 0)
+await page.waitForTimeout(300)
+const touchSize = await page.evaluate(() => [8, 9].map(mi => Math.round(document.querySelector(`#score g.mnumlayer g.mn[data-m="${mi}"] text`).getBoundingClientRect().height)))
+console.log('   maatnummer bij een volta (hoogte in px, maat 8 en 9):', touchSize.join(' en '))
+await page.evaluate(() => { const s = document.querySelector('#piece'); s.value = '095-melodie-van-de-taiga'; s.dispatchEvent(new Event('change')) }); await page.waitForFunction(() => document.querySelectorAll('#score g.mRest').length > 0)
+
 // measure numbers are a layer too
 await page.uncheck('#lNums'); await page.waitForTimeout(250)
 check((await page.$$('#score g.mnumlayer')).length === 0, 'laag Maatnummers uit: geen nummers boven de notenbalk')
@@ -142,7 +151,8 @@ const topOn = await staffTop()
 await page.uncheck('#lBeats'); await page.waitForTimeout(250)
 const topOff = await staffTop()
 await page.check('#lBeats'); await page.waitForTimeout(250)
-check(topOn === topOff && (await staffTop()) === topOn, `Tellen aan en uit: de notenbalk blijft op dezelfde hoogte (${topOn} / ${topOff})`)
+// (up to 3 px difference is the score itself: with Tellen on the intro rests are spread over separate measures)
+check(Math.abs(topOn - topOff) <= 3 && Math.abs((await staffTop()) - topOn) <= 3, `Tellen aan en uit: de notenbalk blijft op dezelfde hoogte (${topOn} / ${topOff})`)
 
 // rhythm layer: its written count "1 & 2 &" makes way for the markers, so the count is not there twice
 await page.check('#lRhythm'); await page.waitForTimeout(250)

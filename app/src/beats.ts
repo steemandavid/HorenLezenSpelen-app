@@ -176,6 +176,11 @@ export class BeatLayer {
    */
   private drawNumbers(svg: SVGSVGElement, measures: SVGGElement[], piece: Piece, ls: number): SVGGElement {
     const layer = svgEl<SVGGElement>('g', { class: 'mnumlayer', 'font-size': ls })
+    // volta brackets hang above the staff from the barline of their first measure: a number there must fit underneath
+    const voltas = [...svg.querySelectorAll('g.voltaBracket')].map((v) => {
+      const b = (v as SVGGElement).getBBox()
+      return { x: b.x, bottom: b.y + b.height }
+    })
     for (const m of measures) {
       const mi = Number(m.id.slice(1))
       const pm = piece.measures[mi]
@@ -185,10 +190,14 @@ export class BeatLayer {
       if (!Number.isFinite(top)) continue
       const label = pm.intro ? 'i' : pm.number
       const g = svgEl<SVGGElement>('g', { class: 'mn' + (pm.intro ? ' i' : ''), 'data-m': mi })
-      const x = m.getBBox().x + ls * 0.15
+      const x0 = m.getBBox().x
+      const x = x0 + ls * 0.15
       const w = ls * (1.0 * label.length + 0.5)
-      g.appendChild(svgEl('rect', { class: 'nbg', x: x - ls * 0.2, y: top - ls * 1.7, width: w, height: ls * 1.64, rx: ls * 0.18 }))
-      const t = svgEl<SVGTextElement>('text', { x, y: top - ls * 0.34, 'font-size': ls * 1.4 })
+      // full size, or as high as the space between the volta and the staff allows (a little smaller then)
+      const volta = voltas.find((v) => Math.abs(v.x - x0) < ls)
+      const boxH = Math.max(ls * 0.9, Math.min(ls * 1.64, volta ? top - volta.bottom - ls * 0.3 : ls * 1.64))
+      g.appendChild(svgEl('rect', { class: 'nbg', x: x - ls * 0.2, y: top - ls * 0.06 - boxH, width: w, height: boxH, rx: ls * 0.18 }))
+      const t = svgEl<SVGTextElement>('text', { x, y: top - ls * 0.34, 'font-size': ls * 1.4 * (boxH / (ls * 1.64)) })
       t.textContent = label
       g.appendChild(t)
       layer.appendChild(g)

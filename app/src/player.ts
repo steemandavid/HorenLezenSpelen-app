@@ -359,11 +359,12 @@ export class Player {
         for (let j = 0; j < beats; j++) sched(`b${k}:${j}`, ts + (j * (te - ts)) / beats, 'bar', j + off === 0)
       }
     }
-    // the count-in of the book is always audible, also with the bar click off (like the synth)
-    if (this.a === 0 && this.o.countIn) {
+    // the count-in of the recording is audible on its own: our bar click only joins in when the bar click is on
+    // (always adding it made the count-in sound double)
+    if (this.a === 0 && this.o.countIn && this.o.barClick) {
       const tm = this.piece.audio!.timemap!
       for (let j = 0; j < tm.countIn.beats; j++) {
-        sched(`c${j}`, tm.countIn.start + j * tm.beatPeriod, 'bar', j % this.piece.measures[0].beats === 0, true)
+        sched(`c${j}`, tm.countIn.start + j * tm.beatPeriod, 'bar', j % this.piece.measures[0].beats === 0)
       }
     }
     if (this.o.rhythmClick) {
