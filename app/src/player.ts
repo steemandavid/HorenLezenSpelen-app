@@ -260,7 +260,8 @@ export class Player {
     if (n.staccato) len *= 0.45
     else if (!n.slurToNext) len *= 0.88
     else len *= 1.0
-    const peak = 0.12 + 0.28 * n.level * (n.accent ? 1.25 : 1)
+    // the dynamics layer: p sounds clearly softer than f (about half)
+    const peak = 0.07 + 0.4 * n.level * (n.accent ? 1.25 : 1)
     const vol = peak * this.o.synthVolume
     // brass-like: saw + square through a filter whose cutoff rises with the attack
     const o1 = ctx.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = f

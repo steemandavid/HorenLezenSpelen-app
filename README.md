@@ -28,7 +28,7 @@ content/deel1/lessen.json    per les: nieuwe noten, begrippen (lesintro + woorde
 app/                         de app (Vite + TypeScript, Verovio voor de notatie)
 app/src/main.ts              oefenscherm + tabbladen; planner.ts (weekplan-logica), today.ts (tab Vandaag), lesson.ts (tab Les), beats.ts (zichtbare tellen op de notenbalk)
 app/public/sw.js             service worker (offline), manifest.webmanifest + icon-*.png (installeren)
-app/.tests/                  Playwright-tests (week.mjs: weekplanner; offline.mjs: offline tegen `npm run preview`; phone.mjs; beats.mjs: zichtbare metronoom)
+app/.tests/                  Playwright-tests (week.mjs: weekplanner; offline.mjs: offline tegen `npm run preview`; phone.mjs; beats.mjs: tellen, maatnummers, aftellen; layers.mjs: articulatie en dynamiek)
 app/public/content, audio    gegenereerd door build_content.py (niet met de hand bewerken)
 ```
 
@@ -106,4 +106,5 @@ Bekende beperkingen van het prototype: trompetklank is eenvoudig (synthese, geen
 - Een nieuwe versie online wordt bij het volgende openen met netwerk opgehaald (index.html en content: eerst netwerk; JS/CSS hebben een hash in de naam).
 - **Zichtbare metronoom (2026-12-13):** onder elke maat de tellen 1 2 3 op de plaats waar ze vallen; de tel die klinkt licht op. Laag "Tellen" in de rij Lagen, met "met &" voor de halve tellen. Met "Ritme" aan krijgt elke noot een ring op de aanslag. Rusten lichten op zoals noten. Zie SPEC §4.4.
 - **Aftellen volgt het boek (2026-12-13):** bij de boek-track is het aftellen dat van de opname (Carmen: 6 tikken "1 2 3 4 | 1 2" vóór de opmaat; taiga: 2 maten), altijd hoorbaar ook met de maattik uit. De kop toont "Tel 1 2 3 4 | 1 2" mee.
+- **Lagen Articulatie en Dynamiek (2026-12-13):** bogen, staccato en verlengpunten elk in een eigen kleur (verlengpunten met ring); p, mf en f groot onder de notenbalk met een gekleurde band achter de noten. Legenda onder de partituur. Zie SPEC §4.3. Test: `app/.tests/layers.mjs`.
 - **Maatnummers (2026-12-13):** boven elke maat in de partituur, "0" voor de opmaat en "i" voor intro-maten; het nummer van de maat die speelt licht op. Zelf een laag ("Maatnummers"). Vingerzetting is een laag: "Vingers: uit / Moeilijke / Alle" in de rij Lagen. Bij "met &" staan de halve tellen als "&" onder de partituur.

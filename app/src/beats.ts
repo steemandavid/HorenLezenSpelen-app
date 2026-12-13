@@ -1,4 +1,5 @@
 import type { Piece, Rest } from './types'
+import { dynLevel } from './music'
 import { frac } from './types'
 
 /**
@@ -34,14 +35,39 @@ interface Geo {
   x1: number
   bottom: number
   len: number
+  top: number // y of the top staff line
+  staffH: number // distance between the top and the bottom staff line
   anchors: { pos: number; x: number }[] // notes and rests
 }
+
+/** The staff lines of a measure. A one-line staff (rhythm layer) gets a band as tall as half a staff. */
+const staffLines = (m: Element, ls: number): { top: number; staffH: number } => {
+  const ys = [...m.querySelectorAll('g.staff > path')]
+    .map((p) => Number((/^M\s*[-\d.]+\s+([-\d.]+)/.exec(p.getAttribute('d') ?? '')?.[1] ?? NaN)))
+    .filter(Number.isFinite)
+    .sort((a, b) => a - b)
+  return ys.length > 1 ? { top: ys[0], staffH: ys[ys.length - 1] - ys[0] } : { top: (ys[0] ?? 0) - 2 * ls, staffH: 4 * ls }
+}
+
+/** Colour of a dynamic mark, soft (green) to loud (red). */
+const DYN_COLOR: Record<string, string> = { pp: '#1098ad', p: '#2f9e44', mp: '#74b816', mf: '#e8930c', f: '#d64545', ff: '#a61e4d' }
+const dynColor = (mark: string): string => DYN_COLOR[mark] ?? '#e8930c'
+/** Height of a line of the legend under the last system, in line spacings. */
+const LEGEND_LINE = 2.0
+/** Height of the row with the big dynamics letters under a staff, in line spacings. */
+const DYN_ROW = 2.6
+/** Colours of the articulation layer. */
+const SLUR_COLOR = '#0ca678' // legato: notes bound together
+const STACCATO_COLOR = '#d6336c' // short
+const DOT_COLOR = '#7048e8' // the dot that lengthens a note
 
 export class BeatLayer {
   mode: BeatMode = 'off'
   showRhythm = false
   rhythm = false // the rhythm layer is on: its written count is replaced by "&" markers
   showNumbers = true // layer: measure numbers above the staff
+  articulation = false // layer: slurs, staccato dots and lengthening dots in their own colours, rings around the lengthening dots
+  dynamics = false // layer: p / mf / f big and in colour, with a band behind the notes
   private piece!: Piece
   private layer: SVGGElement | null = null
   private byMeasure = new Map<number, SVGGElement>()
@@ -70,12 +96,6 @@ export class BeatLayer {
     this.numbersLayer?.remove()
     this.numbersLayer = null
     if (this.showNumbers) this.numbersLayer = this.drawNumbers(svg, measures, piece, ls)
-    if (this.mode === 'off') return
-    // the row hangs below the last system: make room for it, in css pixels (ls is in svg units)
-    const scale = measures[0].getBoundingClientRect().width / measures[0].getBBox().width
-    svg.setAttribute('height', String(Math.round(svg.getBoundingClientRect().height + ls * scale * 3.1)))
-
-    const layer = svgEl<SVGGElement>('g', { class: 'beatlayer', 'font-size': ls })
     const notesById = new Map(piece.notes.map((n) => [n.id, n]))
     const restPos = new Map(rests.map((r) => [r.id, frac(r.pos)]))
     const geo = new Map<number, Geo>()
@@ -83,6 +103,7 @@ export class BeatLayer {
     measures.forEach((m, i) => {
       const mi = Number(m.id.slice(1))
       const box = m.getBBox()
+      const lines = staffLines(m, ls)
       const anchors: Geo['anchors'] = []
       m.querySelectorAll('g.note').forEach((g0) => {
         const g = g0 as SVGGElement
@@ -102,7 +123,7 @@ export class BeatLayer {
         }
       })
       anchors.sort((a, b) => a.pos - b.pos)
-      geo.set(mi, { x0: box.x, x1: box.x + box.width, bottom: box.y + box.height, len: frac(piece.measures[mi].length), anchors })
+      geo.set(mi, { x0: box.x, x1: box.x + box.width, bottom: box.y + box.height, len: frac(piece.measures[mi].length), anchors, top: lines.top, staffH: lines.staffH })
       systemOf.set(mi, m.closest('g.system') ?? (svg as unknown as Element))
       // measures folded into a multi-rest: each gets its share of the width
       const multi = m.querySelector('.multiRest')
@@ -111,18 +132,30 @@ export class BeatLayer {
         const w = box.width / (next - mi)
         geo.get(mi)!.x1 = box.x + w
         for (let s = 1; mi + s < next; s++) {
-          geo.set(mi + s, { x0: box.x + s * w, x1: box.x + (s + 1) * w, bottom: box.y + box.height, len: frac(piece.measures[mi + s].length), anchors: [] })
+          geo.set(mi + s, { x0: box.x + s * w, x1: box.x + (s + 1) * w, bottom: box.y + box.height, len: frac(piece.measures[mi + s].length), anchors: [], top: lines.top, staffH: lines.staffH })
           systemOf.set(mi + s, systemOf.get(mi)!)
         }
       }
     })
     if (!geo.size) return
+    // dynamics: a band behind the notes and big letters in a row of their own under the staff
+    const dynSystems = this.dynamics ? this.drawDynamics(svg, measures, geo, piece, ls) : new Set<Element>()
+    if (this.articulation) this.drawDotRings(svg, measures, ls)
+    // what the colours mean, under the last system (it scrolls along and pushes nothing aside)
+    const legendLines = this.drawLegend(svg, measures, geo, systemOf, dynSystems, ls)
+    // the rows hang below the last system: make room for them, in css pixels (ls is in svg units)
+    const scale = measures[0].getBoundingClientRect().width / measures[0].getBBox().width
+    const rows = (this.mode !== 'off' ? 3.1 : 0) + (this.dynamics ? DYN_ROW : 0) + legendLines * LEGEND_LINE
+    svg.setAttribute('height', String(Math.round(svg.getBoundingClientRect().height + ls * scale * rows)))
+    if (this.mode === 'off') return
 
-    // one row per system, below the lowest measure content (lyrics, dynamics)
+    const layer = svgEl<SVGGElement>('g', { class: 'beatlayer', 'font-size': ls })
+
+    // one row per system, below the lowest measure content (lyrics), and under the row of dynamics where there is one
     const rowY = new Map<Element, number>()
     for (const [mi, g] of geo) {
       const s = systemOf.get(mi)!
-      rowY.set(s, Math.max(rowY.get(s) ?? 0, g.bottom + ls * 0.25))
+      rowY.set(s, Math.max(rowY.get(s) ?? 0, g.bottom + ls * 0.25 + (dynSystems.has(s) ? ls * DYN_ROW : 0)))
     }
 
     for (const [mi, g] of geo) {
@@ -167,6 +200,122 @@ export class BeatLayer {
     this.layer = layer
     this.applyFocus()
     this.update(this.lastQ)
+  }
+
+  /**
+   * Dynamics layer (SPEC §4.3): a coloured band behind the notes for as long as each mark holds
+   * (light is soft, dark is loud), and the marks p / mf / f big and in colour in a row under the staff.
+   * Verovio's own small marks are hidden by css (#score.dynam). Returns the systems that got a row.
+   * The band follows the marks as printed, from the first note onwards.
+   */
+  private drawDynamics(svg: SVGSVGElement, measures: SVGGElement[], geo: Map<number, Geo>, piece: Piece, ls: number): Set<Element> {
+    const layer = svgEl<SVGGElement>('g', { class: 'dynlayer' })
+    const systemOf = (m: Element) => m.closest('g.system') ?? (svg as unknown as Element)
+    // the lowest content of every system: the letters of a system share one baseline
+    const measureEl = new Map(measures.map((m) => [Number(m.id.slice(1)), m]))
+    const rowY = new Map<Element, number>()
+    for (const [mi, g] of geo) {
+      const m = measureEl.get(mi)
+      if (!m) continue
+      const s = systemOf(m)
+      rowY.set(s, Math.max(rowY.get(s) ?? 0, g.bottom + ls * 0.3))
+    }
+    const systems = new Set<Element>()
+    let level: number | null = null
+    let color = ''
+    for (const m of measures) {
+      const mi = Number(m.id.slice(1))
+      const g = geo.get(mi)
+      const printed = piece.measures[mi]?.dynamics ?? []
+      const drawn = [...m.querySelectorAll('g.dynam')]
+      if (!g || drawn.length !== printed.length) continue
+      const marks = drawn.map((d, i) => {
+        const b = (d as SVGGElement).getBBox()
+        return { x: b.x + b.width / 2, text: printed[i].mark }
+      })
+      // the band runs from one mark to the next (possibly in a later measure)
+      let start = g.x0
+      for (const mk of marks) {
+        if (level !== null && mk.x > start) band(m, start, mk.x, g, color, level)
+        level = dynLevel(mk.text)
+        color = dynColor(mk.text)
+        start = mk.x
+      }
+      if (level !== null && g.x1 > start) band(m, start, g.x1, g, color, level)
+      if (!marks.length) continue
+      const s = systemOf(m)
+      systems.add(s)
+      for (const mk of marks) {
+        const t = svgEl<SVGTextElement>('text', { class: 'dyntext', x: mk.x, y: (rowY.get(s) ?? 0) + ls * 1.55, 'font-size': ls * 2.1, fill: dynColor(mk.text) })
+        t.textContent = mk.text
+        t.dataset.mark = mk.text
+        layer.appendChild(t)
+      }
+    }
+    ;(measures[0].closest('g.system')?.parentElement ?? svg).appendChild(layer)
+    return systems
+  }
+
+  /**
+   * Articulation layer (SPEC §4.3): rings around the dots that lengthen a note, so they can not be
+   * mistaken for staccato dots. The colours themselves are css (#score.artic).
+   */
+  private drawDotRings(svg: SVGSVGElement, measures: SVGGElement[], ls: number) {
+    const layer = svgEl<SVGGElement>('g', { class: 'dotlayer' })
+    for (const m of measures) {
+      m.querySelectorAll('g.dots ellipse').forEach((e) => {
+        const cx = Number(e.getAttribute('cx')), cy = Number(e.getAttribute('cy'))
+        layer.appendChild(svgEl('ellipse', { class: 'w', cx, cy, rx: ls * 0.46, ry: ls * 0.46 }))
+        layer.appendChild(svgEl('ellipse', { class: 'ring', cx, cy, rx: ls * 0.46, ry: ls * 0.46 }))
+      })
+    }
+    ;(measures[0].closest('g.system')?.parentElement ?? svg).appendChild(layer)
+  }
+
+  /**
+   * Legend of the layers Articulatie and Dynamiek, as svg text with swatches under the last system
+   * (so the staff does not move when a layer is switched on). Returns the number of lines.
+   */
+  private drawLegend(svg: SVGSVGElement, measures: SVGGElement[], geo: Map<number, Geo>, systemOf: Map<number, Element>, dynSystems: Set<Element>, ls: number): number {
+    const lines: { kind: string; text: string }[][] = []
+    if (this.articulation)
+      lines.push([
+        { kind: 'slur', text: 'boog: legato, noten gebonden' },
+        { kind: 'stacc', text: 'punt boven of onder de noot: staccato, kort' },
+        { kind: 'dot', text: 'punt met ring naast de noot: noot langer' },
+      ])
+    if (this.dynamics)
+      lines.push([{ kind: 'p', text: 'p: zacht' }, { kind: 'mf', text: 'mf: middel' }, { kind: 'f', text: 'f: luid' }, { kind: 'plain', text: 'de band achter de noten toont hoe luid' }])
+    if (!lines.length) return 0
+    const last = systemOf.get(Number(measures[measures.length - 1].id.slice(1)))!
+    let bottom = -Infinity
+    let x0 = Infinity
+    for (const [mi, g] of geo) {
+      if (systemOf.get(mi) !== last) continue
+      bottom = Math.max(bottom, g.bottom)
+      x0 = Math.min(x0, g.x0)
+    }
+    const rows = (dynSystems.has(last) ? DYN_ROW : 0) + (this.mode !== 'off' ? 3.1 : 0)
+    const font = ls * 1.05
+    const layer = svgEl<SVGGElement>('g', { class: 'scorelegend' })
+    lines.forEach((items, li) => {
+      let x = x0 + ls * 0.5
+      const y = bottom + ls * (rows + 0.35) + font * 1.1 + li * ls * LEGEND_LINE
+      for (const it of items) {
+        if (it.kind !== 'plain') {
+          const color = it.kind === 'slur' ? SLUR_COLOR : it.kind === 'stacc' ? STACCATO_COLOR : it.kind === 'dot' ? DOT_COLOR : dynColor(it.kind)
+          const cx = x + ls * 0.4
+          layer.appendChild(svgEl(it.kind === 'slur' ? 'rect' : 'circle', { class: 'sw', x: cx - ls * 0.38, y: y - ls * 0.98, width: ls * 0.76, height: ls * 0.5, rx: ls * 0.12, cx, cy: y - ls * 0.34, r: ls * 0.3, fill: color }))
+          x += ls * 1.05
+        }
+        const t = svgEl<SVGTextElement>('text', { x, y, 'font-size': font })
+        t.textContent = it.text
+        layer.appendChild(t)
+        x += it.text.length * font * 0.52 + ls * 1.8
+      }
+    })
+    ;(measures[0].closest('g.system')?.parentElement ?? svg).appendChild(layer)
+    return lines.length
   }
 
   /**
@@ -292,6 +441,16 @@ export class BeatLayer {
     // the numbers of the measures of a chosen phrase get a light background
     for (const [mi, g] of this.numbers) g.classList.toggle('insel', !!this.focus && this.focus.has(mi))
   }
+}
+
+/** Band behind the notes of a measure from x0 to x1: the colour of the mark, more opaque when louder. */
+function band(m: SVGGElement, x0: number, x1: number, g: Geo, color: string, level: number) {
+  const notes = m.querySelector('g.layer')
+  if (!notes) return
+  notes.insertBefore(
+    svgEl('rect', { class: 'dynband', x: x0, width: x1 - x0, y: g.top, height: g.staffH, fill: color, 'fill-opacity': (0.10 + 0.2 * level).toFixed(3) }),
+    notes.firstChild,
+  )
 }
 
 /** Horizontal place of quarter position t inside the measure: on a note or rest, else evenly between the neighbours. */

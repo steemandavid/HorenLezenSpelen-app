@@ -100,6 +100,20 @@ button.pr.on { border-color: var(--ink); outline: 2px solid #fff; outline-offset
 #score g.beatlayer .rr ellipse.w { stroke: #fff; stroke-width: .36em; }
 #score g.beatlayer .rr.cur ellipse { opacity: 1; transition: none; }
 
+/* articulation layer: colours for what Verovio draws (beats.ts, css class on #score) */
+#score.artic g.slur path { stroke: #0ca678; stroke-width: 30px; }
+#score.artic g.artic { fill: #d6336c; }
+#score.artic g.dots { fill: #7048e8; }
+#score g.dotlayer { pointer-events: none; }
+#score g.dotlayer .w { fill: none; stroke: #fff; stroke-width: 74px; }
+#score g.dotlayer .ring { fill: none; stroke: #7048e8; stroke-width: 24px; }
+
+/* dynamics layer: own big marks, Verovio's small ones hidden (beats.ts) */
+#score.dynam g.dynam { display: none; }
+#score g.dynlayer { pointer-events: none; font-family: 'Times New Roman', Times, serif; font-style: italic; font-weight: 700; text-anchor: middle; }
+#score g.scorelegend { pointer-events: none; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+#score g.scorelegend text { fill: #445; }
+
 /* measure numbers above the staff (beats.ts) */
 #score g.mnumlayer { pointer-events: none; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 #score g.mNum { display: none; } /* Verovio's own number at the start of each system: the layer above draws all of them */

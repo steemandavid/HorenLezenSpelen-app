@@ -12,6 +12,8 @@ export interface LayerOptions {
   bookLayout: boolean // keep the book's line breaks
   beats: BeatMode // visible metronome under the staff
   numbers: boolean // measure numbers above the staff
+  articulation: boolean // slurs and dots in their own colours
+  dynamics: boolean // p / mf / f big and in colour, band behind the notes
   zoom: number // 30..70
 }
 
@@ -145,7 +147,13 @@ export class ScoreView {
     this.beats.mode = o.beats
     this.beats.rhythm = o.rhythm
     this.beats.showNumbers = o.numbers
+    this.beats.articulation = o.articulation
+    this.beats.dynamics = o.dynamics
+    // first measure with Verovio's own marks still visible, then hide its dynamics (css does the colouring)
+    this.el.classList.toggle('dynam', false)
     this.beats.build(this.el.querySelector('svg')!, this.piece, this.rests)
+    this.el.classList.toggle('artic', o.articulation)
+    this.el.classList.toggle('dynam', o.dynamics)
     // colour special notes
     if (o.colorSpecial && !o.rhythm) {
       for (const n of this.piece.notes) {

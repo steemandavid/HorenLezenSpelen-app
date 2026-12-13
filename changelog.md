@@ -1,5 +1,25 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-13 (sessie 2, V2 gestart): lagen Articulatie en Dynamiek
+
+### Doel
+Davids vraag wat de volgende stap is, zolang de PDF-scan er niet is. Gekozen (SPEC §4.3, V2): de laag articulatie en dynamiek, omdat de taiga (les 19) juist daarom moeilijk is: bogen, p, mf, f, rit. en de fermate.
+
+### Wat
+1. **Laag Articulatie** (checkbox in de rij Lagen): legatobogen groen en dikker, staccato-, accent- en tenutotekens roze, het verlengpunt van een gepunteerde noot violet met een ring. De kleuren komen van css-klassen `artic` en `dynam` op `#score`; de ringen tekent `drawDotRings` in `beats.ts`.
+2. **Laag Dynamiek:** p, mf en f groot (cursief, Times) in een eigen rij onder de notenbalk en boven de tellen, groen (zacht) tot rood (luid); Verovio's kleine tekens worden verborgen. Een band met dezelfde kleur achter de noten loopt van de ene aanwijzing tot de volgende, door maten en regels heen (`drawDynamics`), fill-opacity 0,10 + 0,20 × niveau. De band volgt de gedrukte aanwijzingen (de eerste keer door het stuk). cresc., dim. en rit. zitten nog niet als aparte gegevens in de inhoud.
+3. **Trompetklank volgt de dynamiek sterker:** piek 0,07 + 0,40 × niveau (vroeger 0,12 + 0,28), dus p ongeveer half zo luid als f. Het geluid zelf is niet beluisterd (alleen in headless Chromium getest).
+4. **Legenda** onder de laatste notenbalkregel, als svg-tekst met kleurvlakjes (`drawLegend`). Eerst stond ze als rij boven de partituur; dan schoof de notenbalk 25 px op bij aanzetten van de laag, en dat mag niet.
+5. De rij van de grote dynamiektekens kreeg meer hoogte (2,6 regelafstanden): de descender van de "p" raakte de tellenrij.
+6. Test `app/.tests/layers.mjs` (nieuw): lagen uit, taiga p f mf, band vanaf maat 4, luider is donkerder, geen overlap met de tellen, bogen, ringen, staccato bij Carmen, beide uit, ritmelaag.
+
+### Resultaat
+Typecheck OK; `layers.mjs`, `beats.mjs`, `week.mjs`, `phone.mjs` slagen; `npm run build` OK. Op verzoek van David direct gecommit, gepusht en gedeployd.
+
+### Notes / follow-ups
+- Onderweg een typefout in mijn testscript ("van-de-carmen") gaf een paginefout; dat lag niet aan de app. De echte id is `094-melodie-van-carmen`.
+- `openPiece()` met een onbekende id geeft een onafgevangen fout (fetch van `content/deel1/.json`); kan alleen in de console voorkomen, niet via de bediening.
+
 ## 2026-12-13 (beslissing, geen codewijziging): sync tussen toestellen via de eigen site
 
 David zag dat "× geoefend" op zijn laptop (14) en tablet (22) verschilt. Dat klopt: de voortgang, het weekplan en de eigen zinnen staan per toestel in `localStorage`; samen is het 36. "× geoefend" telt elke herhaling van de lus, niet elke oefenbeurt.
