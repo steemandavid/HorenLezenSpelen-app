@@ -1,0 +1,226 @@
+# Horen, Lezen & Spelen: oefenapp trompet
+
+**Functioneel specificatiedocument**, versie 0.2 (concept), 2026-12-13. Wijzigingen 0.2: resultaten van fase 0 verwerkt (§2.3, §6, §7).
+
+---
+
+## 1. Doel en context
+
+Een persoonlijke oefenapp om de trompetmethode *Horen, lezen & spelen, Complete uitgave trompet* (De Haske, DHP 1053770-404) te studeren.
+
+Het probleem: latere stukken (bv. *Melodie van de taiga*, les 19, track 95) combineren veel tegelijk: maatsoort, voortekening (3 mollen), ritmes met gepunteerde noten, vingerzettingen, legato/staccato, dynamiek (p, mf, f), rit., fermate en een complex verloop (intro, segno, 1e/2e volta, D.S. al Coda). De app maakt het mogelijk om een stuk **per aspect** (ritme, toonhoogte, vingerzetting, articulatie, dynamiek, verloop) en **per zin** in te studeren, en verdeelt het werk van een les over de week.
+
+- **Gebruiker:** één persoon (strikt persoonlijk gebruik; het boek en de audio zijn aangekocht).
+- **Toestellen:** Samsung Galaxy-tablet (hoofdtoestel, liggend op de lessenaar), Google Pixel 6 en Pixel 7 Pro.
+- **Taal van de app:** Nederlands.
+- **Ritme van de lessen:** les op donderdagnamiddag. Op donderdag wordt niet geoefend (lippen sparen, weinig tijd). Dagelijkse oefentijd ca. 15 tot 20 minuten.
+
+## 2. Bronmateriaal
+
+### 2.1 Boek
+- Het boek wordt volledig naar PDF gescand. Versie 1 bevat **enkel deel 1**.
+- Het boek is per les opgebouwd. Elke les begint met een **lesbalk** met nieuwe noten en begrippen (bv. les 18: as', es'', Intro, aantal maten rust, syncope, segnoteken, D.S.).
+- Soorten oefeningen in het boek (vastgesteld op p. 44 tot 51):
+
+| Type | Voorbeeld | Kenmerk |
+|---|---|---|
+| Voorbereiding / nieuwe tonen | *Skilift* (les 19), *Oefening met de nieuwe tonen* (les 18) | introductie nieuwe noten |
+| Toonladder | *Toonladder met de nieuwe toon* (les 19) | vaak met "noem de notennamen eerst een keer op" |
+| Echo-oefening | track 86, 89, 93 | geen notatie, enkel audio + vragen: gebruikte tonen, maatsoort (3/4 of 4/4), opmaat (ja/nee) |
+| Klapduet | p. 45, 47, 49 | twee ritmestemmen met telling (1 & 2 &) eronder, soms met opmaat |
+| Melodie / stuk | *Melodie van de taiga*, *Café Cappuccino* | met of zonder track |
+| Duet | *Op maat gemaakt*, *Let's Go!*, *Swingmars* | twee stemmen op een akkolade |
+| Improvisatie | *Tel en bel*, *Power Zone*, *The Rock & The Roll* | "solo"-maten + kader met bruikbare tonen |
+| "Zet zelf de komma's" | *Michael, Row the Boat*, *Happy Bicycle* | ademhalingsplaatsen zelf bepalen |
+| Mijn eigen stuk | p. 45 | fragmenten zelf ordenen (compositie) |
+
+- **Niet elk stuk heeft een track** (bv. *Vliegeren*, *Bela Bimba*, de duetten).
+- Stukken met een track hebben vaak een **intro** met rustmaten ("Intro 3", "Tel: 1 2 3, 2 2 3, 3 2 3").
+- Het boek gebruikt **letternamen** (c', es'', cis'); de gebruiker gebruikt **do-re-mi**. De app toont do-re-mi.
+- In het boek staan **potloodnotities** (vingerzettingen, kruisjes). Die worden bij het omzetten **genegeerd**.
+
+### 2.2 Audio
+- Locatie: `/mnt/netwerkdrive/Muziekschool/Trompet/` (Windows `Z:\Muziekschool\Trompet\`), mappen `Horen, lezen en spelen 1 Trompet` (99 tracks) … `2` (71), `3` (97), `Bonus` (17).
+- Bestanden `trackNN.mp3` zonder bruikbare metadata. De koppeling track ↔ stuk komt uit het boek ("Track 95").
+- Versie 1: enkel map `1` (deel 1).
+
+### 2.3 Omzetting (eenmalig, tijdens de ontwikkeling)
+De inhoud wordt **niet** in de app ingevoerd, maar vooraf door de ontwikkelaar (Claude) omgezet en met de app meegeleverd:
+
+1. PDF → afbeelding per pagina.
+2. Per stuk een bronbestand in een compacte tekstnotatie (`.hls`, één maat per regel, zie README), omgezet vanaf de scan. Notenherkenning (Audiveris) wordt op de PDF getest als hulpmiddel. Het `.hls`-bestand blijft de bron, omdat het eenvoudig tegen de scan te controleren is.
+3. Controle van elk stuk tegen de scan (noten, ritme, voortekens, articulatie, dynamiek, herhalingen, volta's, segno/coda, fine). Controle op toonhoogte is ook mogelijk via de akkoorden in de track.
+4. Metadata per stuk (les, track, pagina, type, nieuwe noten) in de kop van het bronbestand.
+5. `build_content.py` maakt MusicXML (canoniek, ook te openen in MuseScore) en per stuk een JSON met noten, **speelvolgorde**, voorgestelde zinnen en, als er een track is, een **tijdskaart**: de starttijd van elke maat in speelvolgorde. Die komt uit beat-tracking, met handmatige correctie voor rit. en fermate.
+6. Steekproefsgewijze controle door de gebruiker (afspelen naast het boek).
+
+## 3. Datamodel (functioneel)
+
+- **Les:** deel, lesnummer, paginabereik, nieuwe noten, nieuwe begrippen (met uitleg uit de lesbalk).
+- **Stuk:** les, titel, track (optioneel), pagina, type (§2.1), componist, tempo-aanduiding (Moderato, Allegro …), MusicXML, aantal stemmen (1 of 2), bruikbare tonen (improvisatie), boekopdracht ("zet zelf de komma's", "noem de notennamen").
+- **Zin:** stuk, beginmaat, eindmaat (in speelvolgorde, zodat een zin ook in een volta of coda kan liggen), naam, voortgang.
+- **Audiotijdskaart:** track → lijst (maat in speelvolgorde, starttijd).
+- **Vingerzettingstabel:** geschreven noot → ventielen (0, 1, 2, 12, 13, 23, 123), inclusief alternatieven.
+- **Gebruikersgegevens:** zinsindeling (aanpassingen), extra gemarkeerde noten, voortgang, weekplan, huiswerk, instellingen.
+
+## 4. Functionaliteit
+
+Prioriteit: **V1** = eerste bruikbare versie, **V2** = tweede fase, **Later** = toekomst, voorzien in het ontwerp.
+
+### 4.1 Bibliotheek en navigatie (V1)
+- Kiezen op les, tracknummer en titel; zoeken op titel of tracknummer.
+- Filter op oefentype.
+- Per les: overzicht van de stukken in boekvolgorde, met voortgangskleur.
+- Snel naar het stuk van vandaag via het weekplan (§4.9).
+
+### 4.2 Partituurweergave (V1)
+- Weergave van het stuk als notenschrift, geoptimaliseerd voor tablet in liggende stand (grote noten, schermvullend, scherm blijft aan). Op de telefoon ook bruikbaar.
+- Meelopende cursor tijdens het afspelen, die bij herhalingen en sprongen mee springt.
+- Tikken op een maat = afspelen vanaf die maat; slepen over maten = tijdelijke zin.
+- Notennamen in do-re-mi (do, re, mi, fa, sol, la, si; met kruis/mol: fa♯, sib, mib …), optioneel onder de noten.
+
+### 4.3 Lagen (V1: ritme, toonhoogte, vingers; V2: articulatie, dynamiek)
+De lagen zijn **vrije schakelaars** die de gebruiker in elke combinatie aan- en uitzet.
+
+| Laag | Weergave | Afspelen |
+|---|---|---|
+| **Ritme** | noten zonder toonhoogte (slash/ritmenotatie op één lijn), telling eronder (1 & 2 &), gepunteerde noten en syncopen uitgelicht | ritmetik op één toon |
+| **Toonhoogte** | normale notatie | trompetklank in het juiste ritme |
+| **Vingerzetting** | ventielcijfers boven de noot + kleur voor gemarkeerde noten | ongewijzigd |
+| **Articulatie** (V2) | legatobogen en staccato's in kleur uitgelicht; staccato-punt en verlengingspunt (gepunteerde noot) duidelijk verschillend | afspelen volgt articulatie |
+| **Dynamiek** (V2) | p/mp/mf/f en cresc./decresc. groot en in kleur + kleurband onder de notenbalk (licht = zacht, donker = luid) | gegenereerde klank volgt de dynamiek |
+| **Verloop** | zie §4.6 | |
+
+**Vingerzetting: welke noten worden gemarkeerd:**
+- alle noten met ♯ of ♭, ook die uit de **voortekening** (bv. mib in een stuk met 3 mollen);
+- de **nieuwe noten van de les** (uit de lesbalk);
+- noten die de gebruiker **zelf aanduidt** (per noot of per toonsoort-noot, bv. "alle sib in dit stuk"); ook zelf iets weghalen kan.
+
+### 4.4 Afspelen en metronomen (V1)
+- **Gegenereerde klank:** trompetklank, **klinkende toonhoogte** (Bes-trompet: een grote seconde lager dan geschreven), zodat ze klopt met de boek-tracks.
+- **Twee metronomen**, elk apart aan/uit en met eigen volume, met **verschillende toonhoogtes** zodat ze samen te onderscheiden zijn:
+  1. **Maattik:** tikt de tellen van de maat, met accent op tel 1.
+  2. **Ritmetik:** tikt het ritme van de noten zelf.
+- **Inleidend aftellen:** 1 of 2 maten (instelbaar); intro-rustmaten uit het boek worden zichtbaar meegeteld ("Tel: 1 2 3, 2 2 3, 3 2 3").
+- Bronnen: gegenereerde klank, boek-track (§4.5) of enkel metronoom(en), elk te combineren.
+- **Zichtbare tellen** (gepland, V2; gevraagd 2026-12-13): tijdens het afspelen (boek-track of trompetklank) worden de metronoomtikken ook **op de notenbalk getoond**. Zo zie je waar de tellen vallen: op een noot, tussen twee noten, of midden in een lange of gepunteerde noot.
+  - **Telstreepjes:** onder (of boven) de notenbalk een rij markeringen op de juiste horizontale plaats per tel, met het telnummer (1, 2, 3 …). Tel 1 is groter of in accentkleur. Desgewenst ook de tussentellen ("&") kleiner.
+  - **Oplichten op het moment zelf:** de markering van de tel die nu klinkt, licht op, synchroon met de maattik (zelfde kleur als de maattik). De ritmetik krijgt een eigen kleur bij de nootkop (die van de ritmemetronoom), zodat je bv. ziet dat tel 2 *in* een gepunteerde kwartnoot valt.
+  - **Plaats tussen noten:** valt een tel niet samen met een nootbegin, dan wordt de x-positie geïnterpoleerd tussen de omliggende noten of rusten in die maat. Bij een lange noot (halve, gepunteerde) verdelen de tellen de ruimte tot de volgende noot.
+  - **Aan/uit:** werkt los van het geluid. Ook bij uitgeschakelde maattik kun je de tellen alleen visueel tonen ("stille metronoom").
+  - **Technisch:** de tijden zijn al bekend (maattikken uit de tijdlijn, tijdskaart van de track). Nodig: per maat de x-posities van noten en rusten uit de Verovio-SVG lezen, een eigen SVG-laag met telmarkeringen tekenen, en die laten oplichten vanuit dezelfde klok als de cursor.
+
+### 4.5 Boek-audio gesynchroniseerd (V1)
+- De originele track speelt af met de meelopende cursor op de partituur.
+- Een zin afspelen = het juiste fragment uit de track, in een lus.
+- **Vertragen zonder toonhoogteverandering** (bv. 50 tot 100%).
+- Bij een zin in de track: optioneel 1 maat aftellen met de maattik voor het fragment start.
+
+### 4.6 Verloop van het stuk (V1: cursor; V2: rest)
+- **Meelopende cursor** (V1) die herhalingen, volta's, D.C./D.S., Fine en Coda volgt, met de aanduiding "ronde 1/2".
+- **Pijlen op de partituur** (V2): genummerde sprongpijlen en gekleurde markeringen bij herhalingstekens, volta's, segno, coda en Fine.
+- **Uitgerolde versie** (V2): alle maten in speelvolgorde achter elkaar, zonder sprongen.
+- **Schematisch overzicht** (V2): blokjesschema bovenaan, bv. *Intro → A → A' (volta 2) → B → D.S. → A → Coda*. Tikken op een blok = daarheen springen.
+
+### 4.7 Zinnen (V1)
+- De app **stelt zinnen voor** op basis van komma's (ademhaling), herhalingstekens en volta's, met standaard 2 tot 4 maten.
+- De gebruiker kan zinnen **aanpassen, splitsen, samenvoegen en een naam geven**.
+- Een zin oefenen: in een lus, met alle lagen, metronomen en de tempotrainer.
+- **Ketenen:** zin 1, dan zin 1+2, dan zin 1+2+3 … (stukken aan elkaar rijgen).
+
+### 4.8 Tempotrainer (V1)
+- Starttempo instelbaar (standaard 60% van het boektempo of van de track).
+- Na een geslaagde herhaling tikt de gebruiker op **"gelukt"** en gaat het tempo +5% omhoog (stap instelbaar), tot 100%.
+- Bij "niet gelukt" blijft het tempo gelijk; na 2 keer na elkaar niet gelukt gaat het eventueel −5%.
+- Daarnaast kan het tempo handmatig worden ingesteld.
+- Het hoogst gehaalde tempo wordt per zin en per stuk bewaard.
+
+### 4.9 Weekplanner (V1)
+**Weekritme:**
+
+| Dag | Inhoud |
+|---|---|
+| **Donderdag** | les; **niet oefenen**. Na de les: huiswerk invoeren (zie onder) en de nieuwe week laten plannen. |
+| **Vrijdag** | lesintroductie (nieuwe noten en begrippen, §4.10), voorbereidende oefeningen, ritme van de nieuwe stukken (ritmelaag, klapduet) |
+| **Zaterdag t/m dinsdag** | stukken per zin: eerst de moeilijkste zinnen, lagen opbouwen, tempo opdrijven; zinnen ketenen |
+| **Woensdagnamiddag** | **generale repetitie:** alle stukken volledig doorspelen op tempo, met de boek-track waar die bestaat |
+
+- **Budget:** ca. 15 tot 20 minuten per dag (instelbaar). De planner schat de duur per onderdeel en verdeelt de oefenstof zo dat elke dag binnen het budget past.
+- **Huiswerk van de leraar:** na de les op donderdag geeft de gebruiker in wat opgegeven is (les, welke stukken/tracks, vrije notitie zoals "let op legato in maat 7 tot 8"). De planner gebruikt die selectie in plaats van de volledige les. De notitie verschijnt bij het betrokken stuk.
+- **Overdragen:** stukken en zinnen met voortgang rood of oranje schuiven automatisch mee naar de nieuwe week.
+- **Dagscherm "Vandaag":** lijst van de onderdelen van vandaag met een knop om te starten. Per onderdeel staat al ingesteld welke lagen, welk tempo en welke zin gebruikt worden. Afvinken na het oefenen.
+- Een gemiste dag: de resterende onderdelen worden over de overige dagen tot dinsdag herverdeeld, binnen het dagbudget. Past het niet, dan vervalt eerst de tweede oefenbeurt van een zin ("op tempo"); het scherm meldt hoeveel. Woensdag blijft de generale repetitie.
+- **Gebouwd (2026-12-13):** vrijdag = lesintro (3 min) + ritme per stuk (ritmelaag, maat- en ritmetik); za–ma = per zin "noten en vingers" (namen en vingers aan, trompetklank, 60 %), moeilijkste zinnen eerst, en minstens een dag later "op tempo" (boek-track, 75 %, of het beste tempo tot nu toe); dinsdag = zinnen aan elkaar; woensdag = generale (100 %, track, niet herhalen). Een taak starten opent het stuk met de juiste zin, lagen en tempo, met een gele taakbalk ("✓ Taak klaar"). Testen op een andere datum: `?today=JJJJ-MM-DD` in de adresbalk.
+
+### 4.10 Lesintroductie en woordenlijst (V1)
+- Per les een introscherm met de **nieuwe noten** (notatie, do-re-mi-naam, vingerzetting, klankvoorbeeld) en **nieuwe begrippen** (bv. syncope, segno, D.S. al Coda, ritenuto) met de uitleg uit de lesbalk.
+- Een **woordenlijst** met alle begrippen en noten tot en met de huidige les.
+- Een **vingerzettingsoverzicht** met alle noten van deel 1.
+- **Gebouwd (2026-12-13)** voor les 17 tot 20 (uit de foto's, `content/deel1/lessen.json`): tabblad "Les" met nieuwe noten (notenbalk, naam, vingerzetting, ▶ Beluister), begrippen, de stukken van de les, de woordenlijst en een vingerzettingsoverzicht (fa♯ tot do''', tik om te horen). De overige lessen volgen met de PDF.
+
+### 4.11 Speciale oefentypes (V2)
+- **Echo-oefening:** de track speelt in fragmenten (per 1 tot 2 maten) met een pauze van dezelfde lengte om na te spelen. Daarnaast een **quiz** met de vragen uit het boek (gebruikte tonen, maatsoort, opmaat ja/nee) en controle.
+- **Duet:** de app speelt de **andere stem** (gegenereerde klank), terwijl de gebruiker de eigen stem speelt. Stem 1 of 2 is kiesbaar.
+- **Klapduet / ritme:** beide ritmestemmen met de telling eronder. De gebruiker **tikt het ritme mee op het scherm** en krijgt per noot "te vroeg / op tijd / te laat" te zien. De app kan ook één stem spelen terwijl de gebruiker de andere tikt.
+- **"Zet zelf de komma's":** de gebruiker tikt ademhalingsplaatsen tussen de noten en vergelijkt daarna met een voorstel (de frasering van de app en de zinsgrenzen).
+- **"Noem de notennamen":** quiz waarin een noot oplicht en de gebruiker de do-re-mi-naam kiest.
+- **Improvisatie:** het kader met bruikbare tonen wordt getoond met vingerzetting; de solo-maten spelen af met de track.
+
+### 4.12 Voortgang (V1)
+- Per stuk en per zin: **rood / oranje / groen** (zelfbeoordeling na het oefenen), hoogst gehaalde tempo, aantal oefenbeurten, laatste oefendatum.
+- Een overzicht per les met de kleuren van alle stukken.
+- Een eenvoudige oefenkalender (welke dagen geoefend, hoeveel minuten).
+
+### 4.13 Synchronisatie tussen toestellen (V2)
+- Voortgang, weekplan, huiswerk, zinsindeling en markeringen worden gesynchroniseerd tussen tablet en telefoons via een **eigen server, publiek bereikbaar** (bv. een VPS), zodat het ook buitenshuis werkt (bv. bij de les huiswerk invoeren op de telefoon).
+- De app blijft **offline-first**: alles werkt zonder verbinding en synchroniseert zodra er verbinding is.
+- Eenvoudige beveiliging (één gebruiker, token), verbinding via HTTPS.
+- V1: gegevens lokaal per toestel, met handmatige export/import als tussenoplossing.
+
+### 4.14 Later
+- **Microfoonfeedback:** de app luistert mee en kleurt noten groen of rood op toonhoogte en timing; ingebouwde stemapparaat.
+- **Volumemeter** voor dynamiek (gespeeld volume tegenover de gevraagde dynamiek).
+- **Opnemen en terugluisteren**, eventueel naast de boek-track.
+- Delen 2, 3 en Bonus.
+
+## 5. Niet-functionele eisen
+- **Offline:** na een eerste bezoek blijven alle stukken, tracks (deel 1: ca. 100 tot 150 MB) en functies werken zonder internet, via de cache van een service worker (PWA).
+- **Toestellen:** browser (Chrome) op de Android-tablet (liggend, hoofdtoestel) en telefoons (staand en liggend); ook op de pc.
+- **Toegang:** de inhoud (boek en audio) is auteursrechtelijk beschermd en enkel voor persoonlijk gebruik. De app is dus nooit open op internet bereikbaar, maar enkel via een privé-verbinding of met een login.
+- **Latentie:** metronoom en ritmetik moeten strak lopen (audio-gestuurde timing, geen UI-timers). De cursor loopt synchroon met de audio (afwijking minder dan 50 ms).
+- **Bediening tijdens het spelen:** grote knoppen, starten en stoppen met één tik, het scherm blijft aan tijdens het oefenen.
+- **Geen bluetooth-pedaal.**
+- **Persoonlijk gebruik:** de app wordt niet verspreid; de inhoud van het boek zit enkel in de eigen build.
+
+## 6. Technische richting (bevestigd in fase 0, behalve verpakking)
+- **App:** **web-app in de browser** (TypeScript, Vite), géén Android-app (beslissing 2026-12-13). Te openen op tablet, telefoon en pc. Wordt een installeerbare PWA (startscherm, schermvullend, offline cache). Daarvoor is **HTTPS** nodig, en dat ook voor scherm-aan (wake lock) en later de microfoon.
+- **Notatie:** **Verovio** (gekozen in fase 0). Het zet MusicXML om naar SVG en behoudt de noot-id's, zodat noten afzonderlijk in te kleuren zijn. De lagen worden gemaakt door de MusicXML te bewerken vóór het tekenen: vingerzetting als *fingering*, notennamen en telling als *lyric*, en voor de ritmelaag een notenbalk van 1 lijn met slagwerksleutel.
+- **Audio:** Web Audio API voor de gegenereerde trompetklank (sample-based) en voor sample-nauwkeurige metronomen. Tracks vertraagd met behoud van toonhoogte (time-stretching).
+- **Herhalingen en sprongen:** de speelvolgorde wordt één keer berekend in de contentpipeline (Python) en meegeleverd in de JSON. De app gebruikt die lijst voor de cursor, de zinnen, de speelvolgorde-balk en de audiotijdskaart.
+- **Hosting:** https://www.steeman.be/trompet/ op de LWS-hosting (Apache, FTP-deploy), afgeschermd met persoonlijke logins (basic auth; nu: david, eline/lerares). Eventuele andere leerlingen met een eigen boek krijgen een eigen account.
+- **Sync-server (V2):** kleine REST-service (bv. Node of Python + SQLite) in een container op een VPS, achter HTTPS.
+- **Contentpipeline:** scripts in de repo (PDF naar afbeeldingen, Audiveris, validatie van MusicXML, generator voor de tijdskaarten), met de resultaten als versiebeheerde contentbestanden.
+
+## 7. Fasering
+| Fase | Inhoud |
+|---|---|
+| **0. Proef** ✅ | Les 19, tracks 94 en 95 omgezet en gesynchroniseerd. Werkend prototype met partituur, lagen, metronomen, boek-track, zinnen en tempotrainer (zie README, "Fase 0"). Nog open: notenherkenning op de PDF testen. |
+| **1. Content deel 1** | PDF van deel 1 volledig omzetten, metadata, tijdskaarten, controle |
+| **2. V1-app** (grotendeels ✅, wacht op content) | bibliotheek, partituur, lagen (ritme/toonhoogte/vingers), metronomen, boek-audio, zinnen, tempotrainer, weekplanner, lesintro, voortgang |
+| **3. V2** | articulatie- en dynamieklaag, verloopvisualisatie (pijlen, uitgerold, schema), speciale oefentypes, sync-server |
+| **4. Later** | microfoon, opnemen, delen 2, 3 en Bonus |
+
+## 8. Referentievoorbeeld: *Melodie van de taiga* (deel 1, les 19, track 95, p. 48)
+Gebruikt als acceptatietest voor V1:
+- 3/4, 3 mollen (sib, mib, lab), intro van 4 maten rust, segno, 1e/2e volta, D.S. al Coda, Coda met rit. en fermate, dynamiek p, f en mf, legato's, gepunteerde kwartnoten, fa♯ (voorteken in de maat).
+- **Ritmelaag:** gepunteerde kwart + achtste en de legato-achtsten duidelijk zichtbaar, met telling.
+- **Vingerlaag:** mib, lab, sib en fa♯ gemarkeerd met cijfers.
+- **Verloop:** cursor volgt intro → segno → volta 1 → herhaling → volta 2 → … → D.S. → Coda.
+- **Zin:** een zin uit maat 7 tot 8 kan in een lus geoefend worden met de boek-track op 60%, en de tempotrainer brengt die naar 100%.
+
+## 9. Open vragen
+1. Hoeveel lessen telt deel 1, en waar eindigt deel 1 in de PDF? (Volgt uit de scan.)
+2. Bevat de Complete uitgave aparte pagina's met extra ritme-oefeningen (bv. "zie bladzijde 55") die als eigen oefeningen in de app moeten?
+3. Welke vingerzettingsvarianten gebruikt de leraar (bv. alternatieve grepen voor hoge noten)?
+4. Welke server wordt gebruikt voor de sync (V2), en onder welke domeinnaam?
+5. Moet de gegenereerde trompetklank realistisch zijn (samples), of volstaat een eenvoudige klank?

@@ -1,0 +1,260 @@
+#!/usr/bin/env python3
+"""Build app content from content/<deel>/src/*.hls (+ optional sync/<track>.json).
+
+For each piece:
+  - compile .hls -> MusicXML (content/<deel>/xml/)
+  - extract notes, measures, play order, suggested phrases
+  - if a track is linked: compute a time map (measure start times in the mp3)
+Writes app/public/content/<deel>/<id>.musicxml, <id>.json and index.json,
+and copies the linked mp3 to app/public/audio/<deel>/.
+
+Usage: build_content.py [deel1] [--no-sync]
+"""
+import json, os, shutil, sys, glob
+import xml.etree.ElementTree as ET
+from fractions import Fraction
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import hls2musicxml  # noqa: E402
+
+AUDIO_DIRS = {'deel1': '/mnt/netwerkdrive/Muziekschool/Trompet/Horen, lezen en spelen 1 Trompet'}
+STEP_SEMI = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
+
+
+def parse_musicxml(path):
+    root = ET.parse(path).getroot()
+    part = root.find('part')
+    div = 12
+    beats, beat_type = 4, 4
+    measures, notes = [], []
+    for idx, m in enumerate(part.findall('measure')):
+        attr = m.find('attributes')
+        if attr is not None:
+            if attr.find('divisions') is not None: div = int(attr.find('divisions').text)
+            t = attr.find('time')
+            if t is not None: beats, beat_type = int(t.find('beats').text), int(t.find('beat-type').text)
+        mi = dict(idx=idx, number=m.get('number'), intro=m.get('number', '').startswith('X'),
+                  repeatStart=False, repeatEnd=False, ending=None, endingStop=None,
+                  segno=False, toCoda=False, coda=False, fine=False, jump=None,
+                  beats=beats, beatType=beat_type, breathEnd=False, dynamics=[])
+        for bl in m.findall('barline'):
+            rep = bl.find('repeat')
+            if rep is not None:
+                if rep.get('direction') == 'forward': mi['repeatStart'] = True
+                else: mi['repeatEnd'] = True
+            end = bl.find('ending')
+            if end is not None and end.get('type') == 'start':
+                mi['ending'] = [int(x) for x in end.get('number').split(',')]
+        pos = 0
+        for el in m:
+            if el.tag == 'direction':
+                snd = el.find('sound')
+                if snd is not None:
+                    if snd.get('segno'): mi['segno'] = True
+                    if snd.get('tocoda'): mi['toCoda'] = True
+                    if snd.get('coda'): mi['coda'] = True
+                    if snd.get('fine'): mi['fine'] = True
+                    if snd.get('dalsegno'): mi['jump'] = 'ds'
+                    if snd.get('dacapo'): mi['jump'] = 'dc'
+                dyn = el.find('direction-type/dynamics')
+                if dyn is not None and len(dyn):
+                    mi['dynamics'].append(dict(pos=str(Fraction(pos, div)), mark=dyn[0].tag))
+            if el.tag != 'note': continue
+            dur = int(el.find('duration').text)
+            if el.find('chord') is not None: continue
+            if el.find('rest') is not None:
+                pos += dur; continue
+            p = el.find('pitch')
+            step, octave = p.find('step').text, int(p.find('octave').text)
+            alter = int(p.find('alter').text) if p.find('alter') is not None else 0
+            midi = 12 * (octave + 1) + STEP_SEMI[step] + alter
+            nots = el.find('notations')
+            arts = [a.tag for a in (nots.find('articulations') if nots is not None and nots.find('articulations') is not None else [])]
+            n = dict(id=el.get('id'), measure=idx, pos=str(Fraction(pos, div)), dur=str(Fraction(dur, div)),
+                     step=step, alter=alter, octave=octave, midi=midi,
+                     accidental=el.find('accidental').text if el.find('accidental') is not None else None,
+                     staccato='staccato' in arts, accent='accent' in arts, tenuto='tenuto' in arts,
+                     breath='breath-mark' in arts,
+                     tieStart=any(t.get('type') == 'start' for t in el.findall('tie')),
+                     tieStop=any(t.get('type') == 'stop' for t in el.findall('tie')),
+                     slurStart=nots is not None and any(s.get('type') == 'start' for s in nots.findall('slur')),
+                     slurStop=nots is not None and any(s.get('type') == 'stop' for s in nots.findall('slur')),
+                     fermata=nots is not None and nots.find('fermata') is not None)
+            notes.append(n)
+            pos += dur
+        if notes and notes[-1]['measure'] == idx and notes[-1]['breath']:
+            mi['breathEnd'] = True
+        full = Fraction(beats * 4, beat_type)          # in quarters
+        actual = Fraction(pos, div) if pos else full    # pickup / incomplete last measure
+        if mi['intro']: actual = full
+        mi['length'] = str(actual)
+        mi['beatsActual'] = int(actual * beat_type / 4) if actual * beat_type % 4 == 0 else float(actual * beat_type / 4)
+        # only an incomplete measure 0 is an anacrusis (missing beats at the start);
+        # an incomplete last measure / volta completes it (missing beats at the end)
+        mi['pickup'] = actual < full and mi['number'] == '0'
+        measures.append(mi)
+    return measures, notes
+
+
+def play_order(measures):
+    """Sequence of measure indices as performed (repeats, voltas, D.S./D.C., Coda, Fine)."""
+    n = len(measures)
+    order, i, rs, pass_no, jumped = [], 0, 0, 1, False
+    repeated = set()
+    segno = next((m['idx'] for m in measures if m['segno']), 0)
+    coda = next((m['idx'] for m in measures if m['coda']), None)
+    guard = 0
+    while i < n and guard < 10000:
+        guard += 1
+        m = measures[i]
+        if m['repeatStart'] and i != rs:
+            rs, pass_no = i, 1
+        if m['ending']:
+            # after a jump, only the last ending of the group is taken
+            grp_last = max(e for mm in measures if mm['ending'] for e in mm['ending'])
+            take = (grp_last in m['ending']) if jumped else (pass_no in m['ending'])
+            if not take:
+                i += 1; continue
+        order.append(i)
+        if jumped and m['toCoda'] and coda is not None:
+            i = coda; continue
+        if jumped and m['fine']:
+            break
+        if m['repeatEnd'] and not jumped and i not in repeated:
+            repeated.add(i); pass_no += 1; i = rs; continue
+        if m['jump'] and not jumped:
+            jumped = True
+            i = segno if m['jump'] == 'ds' else 0
+            rs, pass_no = i, 1
+            continue
+        i += 1
+    return order
+
+
+def suggest_phrases(measures, order):
+    """Split the play order into phrases of max 4 measures at breaths and jumps; drop duplicates."""
+    phrases, cur = [], []
+    def flush():
+        nonlocal cur
+        if cur:
+            seq = [order[k] for k in cur]
+            dup = any(_contains([order[k] for k in p], seq) for p in phrases)
+            if not dup: phrases.append(cur)
+        cur = []
+    for k, mi in enumerate(order):
+        if measures[mi]['intro']:
+            continue
+        cur.append(k)
+        nxt = order[k + 1] if k + 1 < len(order) else None
+        full_measures = sum(1 for kk in cur if not measures[order[kk]]['pickup'])
+        split = (measures[mi]['breathEnd'] or full_measures >= 4 or nxt is None
+                 or (nxt != mi + 1 and not measures[nxt]['ending']))
+        if split: flush()
+    flush()
+    # merge a one-measure phrase into the following phrase when they are adjacent in the play order
+    merged = []
+    for p in phrases:
+        if (merged and len(merged[-1]) == 1 and merged[-1][-1] + 1 == p[0]
+                and order[merged[-1][-1]] + 1 == order[p[0]]):
+            merged[-1] = merged[-1] + p
+        else:
+            merged.append(p)
+    out = []
+    for p in merged:
+        labels = [measures[order[k]]['number'] for k in p]
+        out.append(dict(start=p[0], end=p[-1], label='maat ' + _range_label(labels), measures=labels))
+    return out
+
+
+def _range_label(labels):
+    """['5','6','7','9'] -> '5–7, 9'"""
+    parts, run = [], [labels[0]]
+    for a in labels[1:]:
+        if a.isdigit() and run[-1].isdigit() and int(a) == int(run[-1]) + 1: run.append(a)
+        else: parts.append(run); run = [a]
+    parts.append(run)
+    return ', '.join(r[0] if len(r) == 1 else f'{r[0]}–{r[-1]}' for r in parts)
+
+
+def _contains(big, small):
+    return any(big[i:i + len(small)] == small for i in range(len(big) - len(small) + 1))
+
+
+def timemap(mp3, measures, order, sync):
+    import librosa, numpy as np
+    y, sr = librosa.load(mp3, sr=22050, mono=True)
+    oenv = librosa.onset.onset_strength(y=y, sr=sr)
+    _, beats = librosa.beat.beat_track(onset_envelope=oenv, sr=sr, tightness=400)
+    bt = list(librosa.frames_to_time(beats, sr=sr))
+    first = sync.get('firstBeatIndex', 0)
+    count_in = sync.get('countInBeats', 0)
+    starts, b = [], first + count_in
+    for k, mi in enumerate(order):
+        key = str(k)
+        if key in sync.get('overrides', {}):
+            starts.append(sync['overrides'][key])
+        elif b < len(bt):
+            starts.append(round(float(bt[b]), 3))
+        else:
+            starts.append(None)
+        b += measures[mi]['beatsActual']
+    end = sync.get('end')
+    # fill missing by extrapolation
+    period = float(np.median(np.diff(bt))) if len(bt) > 2 else 0.6
+    for k in range(len(starts)):
+        if starts[k] is None:
+            starts[k] = round(starts[k - 1] + period * measures[order[k - 1]]['beatsActual'], 3)
+    return dict(countIn=dict(start=round(float(bt[first]), 3), beats=count_in),
+                beatPeriod=round(period, 4), bpm=round(60 / period, 1), starts=starts,
+                end=end if end else round(starts[-1] + period * measures[order[-1]]['beatsActual'], 3))
+
+
+def main():
+    deel = next((a for a in sys.argv[1:] if not a.startswith('--')), 'deel1')
+    no_sync = '--no-sync' in sys.argv
+    src_dir = os.path.join(ROOT, 'content', deel, 'src')
+    out_dir = os.path.join(ROOT, 'app', 'public', 'content', deel)
+    audio_out = os.path.join(ROOT, 'app', 'public', 'audio', deel)
+    os.makedirs(out_dir, exist_ok=True); os.makedirs(audio_out, exist_ok=True)
+    index = []
+    for src in sorted(glob.glob(os.path.join(src_dir, '*.hls'))):
+        pid = os.path.splitext(os.path.basename(src))[0]
+        head, xml = hls2musicxml.compile_piece(src)
+        xml_path = os.path.join(out_dir, pid + '.musicxml')
+        open(xml_path, 'w', encoding='utf-8').write(xml)
+        shutil.copy(xml_path, os.path.join(ROOT, 'content', deel, 'xml', pid + '.musicxml'))
+        measures, notes = parse_musicxml(xml_path)
+        order = play_order(measures)
+        piece = dict(id=pid, title=head.get('title'), deel=int(head.get('deel', 1)), les=int(head['les']),
+                     track=int(head['track']) if head.get('track') else None, page=int(head.get('page', 0)) or None,
+                     type=head.get('type', 'melodie'), composer=head.get('composer'),
+                     key=int(head.get('key', 0)), time=head.get('time', '4/4'),
+                     tempo=float(head['tempo']) if head.get('tempo') else None,
+                     newNotes=[s.strip() for s in head.get('newnotes', '').split(',') if s.strip()],
+                     measures=measures, notes=notes, playOrder=order,
+                     phrases=suggest_phrases(measures, order), audio=None)
+        sync_path = os.path.join(ROOT, 'content', deel, 'sync', f'{piece["track"]:03d}.json') if piece['track'] else None
+        if piece['track']:
+            mp3 = os.path.join(AUDIO_DIRS[deel], f'track{piece["track"]:02d}.mp3')
+            dst = os.path.join(audio_out, os.path.basename(mp3))
+            if not os.path.exists(dst): shutil.copy(mp3, dst)
+            piece['audio'] = dict(file=f'audio/{deel}/{os.path.basename(mp3)}')
+            if sync_path and os.path.exists(sync_path) and not no_sync:
+                sync = json.load(open(sync_path))
+                piece['audio']['timemap'] = timemap(mp3, measures, order, sync)
+        json.dump(piece, open(os.path.join(out_dir, pid + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        index.append(dict(id=pid, title=piece['title'], les=piece['les'], track=piece['track'], page=piece['page'],
+                          type=piece['type'], hasSync=bool(piece['audio'] and piece['audio'].get('timemap'))))
+        print(f'{pid}: {len(measures)} maten, speelvolgorde {len(order)}, {len(piece["phrases"])} zinnen'
+              + (', tijdskaart' if index[-1]['hasSync'] else ''))
+    index.sort(key=lambda p: (p['les'], p['page'] or 0, p['track'] or 0))
+    lessen_src = os.path.join(ROOT, 'content', deel, 'lessen.json')
+    if os.path.exists(lessen_src):
+        shutil.copy(lessen_src, os.path.join(out_dir, 'lessen.json'))
+    json.dump(dict(deel=deel, pieces=index), open(os.path.join(out_dir, 'index.json'), 'w', encoding='utf-8'),
+              ensure_ascii=False, indent=1)
+
+
+if __name__ == '__main__':
+    main()

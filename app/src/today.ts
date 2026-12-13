@@ -1,0 +1,201 @@
+import type { Lesson } from './lesson'
+import {
+  addDays, dayName, iso, lastThursday, makePlan, parseIso, rebalance,
+  type CarryItem, type DayPlan, type Task, type WeekPlan,
+} from './planner'
+import type { IndexEntry, Piece } from './types'
+
+const KEY = 'hls:week'
+const HISTORY = 'hls:weeks'
+
+export const loadPlan = (): WeekPlan | null => JSON.parse(localStorage.getItem(KEY) || 'null')
+export const savePlan = (p: WeekPlan) => localStorage.setItem(KEY, JSON.stringify(p))
+
+/** Today's date; can be overridden for testing with ?today=YYYY-MM-DD */
+export function todayIso(): string {
+  const q = new URLSearchParams(location.search).get('today')
+  return q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : iso(new Date())
+}
+
+const progressOf = (pieceId: string) =>
+  (JSON.parse(localStorage.getItem(`hls:${pieceId}`) || '{}').progress ?? {}) as Record<string, { color?: string }>
+
+const fmtDate = (s: string) => {
+  const d = parseIso(s)
+  return `${dayName(s)} ${d.getDate()}/${d.getMonth() + 1}`
+}
+
+export class TodayView {
+  private lessons: Lesson[] = []
+  private pieces: IndexEntry[] = []
+  onStartTask: ((task: Task, plan: WeekPlan) => void) | null = null
+  onOpenLesson: ((les: number) => void) | null = null
+  onOffline: ((msgEl: HTMLElement) => void) | null = null
+  private showForm = false
+  private selectedDay: string | null = null
+
+  constructor(private el: HTMLElement, private loadPiece: (id: string) => Promise<Piece>) {}
+
+  setData(lessons: Lesson[], pieces: IndexEntry[]) {
+    this.lessons = lessons
+    this.pieces = pieces
+  }
+
+  show() {
+    const plan = loadPlan()
+    const today = todayIso()
+    if (plan && rebalance(plan, today)) savePlan(plan)
+    if (!plan || this.showForm) return this.renderForm(plan, today)
+    const weekEnd = addDays(plan.lessonDate, 6)
+    if (today > weekEnd) return this.renderForm(plan, today, 'De week is voorbij. Voer het huiswerk van de nieuwe les in.')
+    this.renderPlan(plan, today)
+  }
+
+  // ---------- plan ----------
+  private renderPlan(plan: WeekPlan, today: string) {
+    const isThursday = parseIso(today).getDay() === 4
+    const dayToShow = this.selectedDay ?? (plan.days.find((d) => d.date === today)?.date ?? (today < plan.days[0].date ? plan.days[0].date : null))
+    const day = plan.days.find((d) => d.date === dayToShow) ?? null
+    const kindLabel: Record<DayPlan['kind'], string> = {
+      voorbereiding: 'Voorbereiding: nieuwe noten en ritme',
+      zinnen: 'Zinnen inoefenen',
+      generale: 'Generale repetitie: alles doorspelen op tempo',
+    }
+    const total = (d: DayPlan) => d.tasks.reduce((s, t) => s + t.minutes, 0)
+    const doneMin = (d: DayPlan) => d.tasks.filter((t) => t.done).reduce((s, t) => s + t.minutes, 0)
+    let html = `<h2>Les ${plan.les} <span class="hint">· les op ${fmtDate(plan.lessonDate)} · ±${plan.budget} min per dag</span></h2>`
+    if (plan.skipped) html += `<div class="card hint">Door gemiste dagen ${plan.skipped === 1 ? 'is 1 herhaling' : `zijn ${plan.skipped} herhalingen`} van zinnen geschrapt om binnen ±${plan.budget} min per dag te blijven.</div>`
+    if (plan.note) html += `<div class="card note-box"><b>Huiswerk / opmerkingen leraar:</b>\n${escapeHtml(plan.note)}</div>`
+    if (isThursday && today === plan.lessonDate) {
+      html += `<div class="card rest-day">Donderdag: les. <b>Vandaag niet spelen</b> (lippen sparen). Na de les: voer het nieuwe huiswerk in.</div>`
+    } else if (isThursday) {
+      html += `<div class="card rest-day">Donderdag: les vandaag, <b>niet spelen</b>. Na de les: voer het huiswerk in.
+        <div style="margin-top:8px"><button class="primary" id="newWeek">Huiswerk van vandaag invoeren</button></div></div>`
+    }
+    if (day) {
+      const isToday = day.date === today
+      html += `<h3>${isToday ? 'Vandaag' : fmtDate(day.date)}${isToday ? ` (${fmtDate(day.date)})` : ''}: ${kindLabel[day.kind]} <span class="hint">· ${total(day)} min</span></h3>`
+      if (!day.tasks.length) html += '<p class="hint">Niets gepland.</p>'
+      for (const t of day.tasks) {
+        html += `<div class="task ${t.done ? 'done' : ''}">
+          <input type="checkbox" data-done="${t.id}" ${t.done ? 'checked' : ''} aria-label="Gedaan" />
+          <div class="t-main"><div class="t-title">${t.title}${t.moved ? ' <span class="moved">ingehaald</span>' : ''}</div><div class="t-detail">${t.detail}</div></div>
+          <span class="t-min">${t.minutes} min</span>
+          <button class="start" data-start="${t.id}">${t.done ? 'Opnieuw' : 'Start'}</button></div>`
+      }
+    }
+    html += `<h3>De week</h3><div class="week">${plan.days.map((d) => `
+      <div class="day ${d.date === today ? 'today' : ''} ${d.date < today ? 'past' : ''}" data-day="${d.date}">
+        <h4>${fmtDate(d.date)}</h4>
+        ${d.tasks.map((t) => `<div class="mini ${t.done ? 'done' : ''}">${shortTitle(t)}</div>`).join('')}
+        <div class="bar"><div style="width:${total(d) ? Math.round((100 * doneMin(d)) / total(d)) : 0}%"></div></div>
+      </div>`).join('')}</div>
+      <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="secondary" id="newWeek2">Nieuwe week / huiswerk invoeren</button>
+        <button class="secondary" id="openLes">Les ${plan.les} bekijken</button>
+        <button class="secondary" id="offline">Offline beschikbaar maken</button>
+        <span class="hint" id="offlineMsg"></span>
+      </div>`
+    this.el.innerHTML = html
+    const find = (id: string) => plan.days.flatMap((d) => d.tasks).find((t) => t.id === id)!
+    this.el.querySelectorAll<HTMLInputElement>('[data-done]').forEach((c) => (c.onchange = () => {
+      find(c.dataset.done!).done = c.checked; savePlan(plan); this.show()
+    }))
+    this.el.querySelectorAll<HTMLButtonElement>('[data-start]').forEach((b) => (b.onclick = () => this.onStartTask?.(find(b.dataset.start!), plan)))
+    this.el.querySelectorAll<HTMLElement>('[data-day]').forEach((d) => (d.onclick = () => { this.selectedDay = d.dataset.day!; this.show() }))
+    const nw = () => { this.showForm = true; this.show() }
+    this.el.querySelector<HTMLButtonElement>('#newWeek')?.addEventListener('click', nw)
+    this.el.querySelector<HTMLButtonElement>('#newWeek2')!.onclick = nw
+    this.el.querySelector<HTMLButtonElement>('#openLes')!.onclick = () => this.onOpenLesson?.(plan.les)
+    this.el.querySelector<HTMLButtonElement>('#offline')!.onclick = () => this.onOffline?.(this.el.querySelector('#offlineMsg')!)
+  }
+
+  // ---------- homework form ----------
+  private renderForm(prev: WeekPlan | null, today: string, msg = '') {
+    const lessonDate = lastThursday(today)
+    const nextLes = prev ? Math.min(prev.les + 1, Math.max(...this.lessons.map((l) => l.les))) : Math.max(...this.pieces.map((p) => p.les))
+    const les = Number(this.el.querySelector<HTMLSelectElement>('#hwLes')?.value) || nextLes
+    const lesOpts = this.lessons.map((l) => `<option value="${l.les}" ${l.les === les ? 'selected' : ''}>Les ${l.les}</option>`).join('')
+    const pieces = this.pieces.filter((p) => p.les === les)
+    const carry = prev ? this.carryItemsSync(prev) : []
+    this.el.innerHTML = `
+      <h2>Huiswerk invoeren</h2>
+      ${msg ? `<p>${msg}</p>` : ''}
+      <form class="hw card" onsubmit="return false">
+        <label>Datum van de les (donderdag)</label><input type="date" id="hwDate" value="${lessonDate}" />
+        <label>Les</label><select id="hwLes">${lesOpts}</select>
+        <label>Opgegeven stukken</label>
+        <div class="pieces">${pieces.length ? pieces.map((p) => `<label><input type="checkbox" value="${p.id}" checked /> ${p.title}${p.track ? ` <span class="hint">(track ${p.track})</span>` : ''}</label>`).join('')
+          : '<span class="hint">Nog geen stukken van deze les in de app. De planner maakt dan enkel een les-introductie.</span>'}</div>
+        <label>Opmerkingen van de leraar</label><textarea id="hwNote" placeholder="bv. let op legato in maat 7-8; track 95 tegen volgende week op tempo"></textarea>
+        <label>Oefentijd per dag (minuten)</label><input type="number" id="hwBudget" min="10" max="60" value="${prev?.budget ?? 18}" />
+        ${carry.length ? `<label>Overgedragen van vorige week (rood/oranje)</label><div class="hint">${carry.map((c) => `${c.pieceTitle}${c.phrase ? `, ${c.phrase.label}` : ''}`).join(' · ')}</div>` : ''}
+        <div style="margin-top:14px;display:flex;gap:8px">
+          <button class="primary" id="hwGo">Week plannen</button>
+          ${prev ? '<button class="secondary" id="hwCancel">Annuleren</button>' : ''}
+        </div>
+      </form>`
+    this.el.querySelector<HTMLSelectElement>('#hwLes')!.onchange = () => this.renderForm(prev, today, msg)
+    this.el.querySelector<HTMLButtonElement>('#hwCancel')?.addEventListener('click', () => { this.showForm = false; this.show() })
+    this.el.querySelector<HTMLButtonElement>('#hwGo')!.onclick = async () => {
+      const ids = [...this.el.querySelectorAll<HTMLInputElement>('.pieces input:checked')].map((i) => i.value)
+      const loaded = await Promise.all(ids.map((id) => this.loadPiece(id)))
+      const plan = makePlan({
+        lessonDate: this.el.querySelector<HTMLInputElement>('#hwDate')!.value || lessonDate,
+        les: Number(this.el.querySelector<HTMLSelectElement>('#hwLes')!.value),
+        pieces: loaded,
+        note: this.el.querySelector<HTMLTextAreaElement>('#hwNote')!.value.trim(),
+        carry: prev ? await this.carryItems(prev) : [],
+        budget: Number(this.el.querySelector<HTMLInputElement>('#hwBudget')!.value) || 18,
+        progressColor: (pid, key) => progressOf(pid)[key]?.color,
+      })
+      if (prev) {
+        const hist = JSON.parse(localStorage.getItem(HISTORY) || '[]')
+        hist.push(prev)
+        localStorage.setItem(HISTORY, JSON.stringify(hist.slice(-30)))
+      }
+      savePlan(plan)
+      this.showForm = false
+      this.selectedDay = null
+      this.show()
+    }
+  }
+
+  /** Red/orange phrases (and whole pieces) of the previous week's pieces. */
+  private carryItemsSync(prev: WeekPlan): { pieceTitle: string; phrase: { label: string } | null }[] {
+    const out: { pieceTitle: string; phrase: { label: string } | null }[] = []
+    for (const id of prev.pieces) {
+      const title = this.pieces.find((p) => p.id === id)?.title ?? id
+      const n = Object.values(progressOf(id)).filter((v) => v.color === 'red' || v.color === 'orange').length
+      if (n) out.push({ pieceTitle: title, phrase: { label: n === 1 ? '1 onderdeel' : `${n} onderdelen` } })
+    }
+    return out
+  }
+
+  private async carryItems(prev: WeekPlan): Promise<CarryItem[]> {
+    const out: CarryItem[] = []
+    for (const id of prev.pieces) {
+      const prog = progressOf(id)
+      const bad = Object.entries(prog).filter(([, v]) => v.color === 'red' || v.color === 'orange')
+      if (!bad.length) continue
+      const p = await this.loadPiece(id)
+      const custom = JSON.parse(localStorage.getItem(`hls:${id}`) || '{}').custom ?? []
+      for (const [key, v] of bad) {
+        const phrase = key === 'all' ? null : [...p.phrases, ...custom].find((ph) => `${ph.start}-${ph.end}` === key) ?? null
+        out.push({ pieceId: id, pieceTitle: p.title, phrase, color: v.color! })
+      }
+    }
+    return out
+  }
+}
+
+function shortTitle(t: Task): string {
+  const m: Record<string, string> = { intro: 'Les-intro', ritme: 'Ritme', zin: 'Zin', zin2: 'Zin op tempo', ketting: 'Aan elkaar', doorspelen: 'Generale', herhaling: 'Herhaling' }
+  const piece = t.title.split(':')[0].split(',')[0]
+  const ph = /maat [^:]+/.exec(t.title)?.[0] ?? ''
+  return t.kind === 'intro' ? m.intro : `${m[t.kind]}: ${piece}${ph ? ` ${ph}` : ''}`
+}
+
+function escapeHtml(s: string) {
+  return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+}

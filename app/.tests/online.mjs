@@ -1,0 +1,27 @@
+// Online check: login, tabs, service worker, offline download, offline reload + track. Usage: node .tests/online.mjs (reads ../deploy/accounts.txt)
+import { chromium } from 'playwright'
+import { readFileSync } from 'node:fs'
+const line = readFileSync(new URL('../../deploy/accounts.txt', import.meta.url), 'utf8').split('\n').find((l) => l.startsWith('david'))
+const [username, password] = line.trim().split(/\s+/)
+const base = 'https://www.steeman.be/trompet/'
+const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] })
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, httpCredentials: { username, password } })
+const page = await ctx.newPage(); const logs = []
+page.on('pageerror', (e) => logs.push('[pageerror] ' + e.message)); page.on('console', (m) => { if (m.type() === 'error') logs.push(m.text()) })
+await page.goto(base + '?view=lesson'); await page.waitForSelector('.chart', { timeout: 30000 })
+console.log('les ok:', await page.textContent('#view-lesson h2'))
+await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 5000 }).catch(async () => { await page.reload() })
+await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 30000 })
+console.log('service worker actief')
+const man = await page.evaluate(async () => (await fetch('manifest.webmanifest', { credentials: 'include' })).status)
+console.log('manifest', man)
+await page.goto(base + '?view=today&today=2026-12-17'); await page.waitForSelector('#hwGo'); await page.click('#hwGo'); await page.waitForSelector('#offline')
+await page.click('#offline')
+await page.waitForFunction(() => document.querySelector('#offlineMsg')?.textContent?.startsWith('Klaar'), null, { timeout: 120000 })
+console.log(await page.textContent('#offlineMsg'))
+await ctx.setOffline(true)
+await page.goto(base + '?view=practice'); await page.waitForSelector('#score svg', { timeout: 30000 })
+await page.click('#source button[data-v="track"]'); await page.click("#play"); await page.waitForTimeout(9000)
+console.log('offline speelt:', await page.textContent('#where'))
+console.log(logs.join('\n') || 'geen fouten')
+await browser.close()

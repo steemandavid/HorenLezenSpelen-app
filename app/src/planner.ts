@@ -1,0 +1,278 @@
+import { letterToMidi } from './music'
+import { frac, type Phrase, type Piece } from './types'
+import type { Source } from './player'
+
+/**
+ * Week planner. Lesson on Thursday (no playing that day); the week runs Friday..Wednesday:
+ *   Fri      lesson intro + preparation + rhythm of each piece
+ *   Sat-Tue  phrases (hardest first), each phrase twice on different days; chain the whole piece on Tuesday
+ *   Wed      dress rehearsal: every piece start to finish at tempo, with the book track
+ * Daily budget ~15-20 minutes. Red/orange phrases of the previous week are carried over.
+ */
+
+export type TaskKind = 'intro' | 'ritme' | 'zin' | 'zin2' | 'ketting' | 'doorspelen' | 'herhaling'
+
+export interface Preset {
+  rhythm?: boolean
+  names?: boolean
+  fingering?: 'off' | 'special' | 'all'
+  source?: Source
+  tempo?: number
+  barClick?: boolean
+  rhythmClick?: boolean
+}
+
+export interface Task {
+  id: string
+  kind: TaskKind
+  title: string
+  detail: string
+  minutes: number
+  pieceId?: string
+  phraseKey?: string // "a-b" playOrder range, or "all"
+  preset: Preset
+  done: boolean
+  moved?: boolean
+}
+
+export interface DayPlan {
+  date: string // YYYY-MM-DD
+  kind: 'voorbereiding' | 'zinnen' | 'generale'
+  tasks: Task[]
+}
+
+export interface WeekPlan {
+  created: string
+  lessonDate: string // the Thursday
+  les: number
+  pieces: string[]
+  note: string
+  budget: number
+  days: DayPlan[]
+  skipped?: number // second phrase sessions dropped because days were missed
+}
+
+export interface CarryItem { pieceId: string; pieceTitle: string; phrase: Phrase | null; color: string }
+
+// ---------- dates ----------
+export const iso = (d: Date): string =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+export const parseIso = (s: string): Date => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d) }
+export const addDays = (s: string, n: number): string => { const d = parseIso(s); d.setDate(d.getDate() + n); return iso(d) }
+const DAY_NAMES = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag']
+export const dayName = (s: string): string => DAY_NAMES[parseIso(s).getDay()]
+
+/** Most recent Thursday on or before the given date. */
+export function lastThursday(today: string): string {
+  const d = parseIso(today)
+  while (d.getDay() !== 4) d.setDate(d.getDate() - 1)
+  return iso(d)
+}
+
+// ---------- estimates ----------
+function pieceSeconds(p: Piece, tempo = 1): number {
+  const tm = p.audio?.timemap
+  if (tm && tempo === 1) return tm.end - (tm.countIn?.start ?? 0)
+  const quarters = p.playOrder.reduce((s, mi) => s + frac(p.measures[mi].length), 0)
+  const bpm = p.tempo ?? tm?.bpm ?? 90
+  return (quarters * 60) / (bpm * tempo)
+}
+
+/** Higher = harder. Uses accidentals, new notes, rhythm (dots, short notes, syncopes) and slurs. */
+export function phraseDifficulty(p: Piece, ph: Phrase): number {
+  const newMidi = p.newNotes.map(letterToMidi)
+  const measures = new Set(p.playOrder.slice(ph.start, ph.end + 1))
+  let score = 0
+  for (const n of p.notes) {
+    if (!measures.has(n.measure)) continue
+    const pos = frac(n.pos), dur = frac(n.dur)
+    if (n.alter !== 0) score += 1
+    if (newMidi.includes(n.midi)) score += 2
+    if (dur < 0.5) score += 0.5 // sixteenths
+    if ([1.5, 0.75, 3].includes(dur)) score += 1 // dotted values
+    if (pos % 1 !== 0 && dur >= 1) score += 1.5 // syncope: starts between beats, lasts over the beat
+    if (n.slurStart) score += 0.5
+    if (n.staccato) score += 0.25
+  }
+  return score / Math.max(1, measures.size)
+}
+
+// ---------- plan ----------
+let seq = 0
+const tid = () => `t${Date.now().toString(36)}${(seq++).toString(36)}`
+
+export function makePlan(opts: {
+  lessonDate: string
+  les: number
+  pieces: Piece[]
+  note: string
+  carry: CarryItem[]
+  budget: number
+  progressColor: (pieceId: string, key: string) => string | undefined
+}): WeekPlan {
+  const { lessonDate, les, pieces, note, carry, budget } = opts
+  const dates = [1, 2, 3, 4, 5, 6].map((i) => addDays(lessonDate, i)) // Fri..Wed
+  const days: DayPlan[] = dates.map((date, i) => ({
+    date, kind: i === 0 ? 'voorbereiding' : i === 5 ? 'generale' : 'zinnen', tasks: [],
+  }))
+  const load = (d: DayPlan) => d.tasks.reduce((s, t) => s + t.minutes, 0)
+
+  // Friday: intro + rhythm of every piece (preparation pieces played once completely)
+  days[0].tasks.push({
+    id: tid(), kind: 'intro', title: `Les ${les}: nieuwe noten en begrippen`, detail: 'Bekijk, beluister en speel de nieuwe noten.',
+    minutes: 3, preset: {}, done: false,
+  })
+  for (const p of pieces) {
+    const prep = ['voorbereiding', 'toonladder'].includes(p.type)
+    days[0].tasks.push({
+      id: tid(), kind: 'ritme', pieceId: p.id, phraseKey: 'all',
+      title: prep ? `${p.title}: rustig doorspelen` : `${p.title}: ritme`,
+      detail: prep ? 'Met vingerzetting en notennamen, traag.' : 'Ritmelaag aan: klap of tik mee, daarna op één toon spelen. Maat- en ritmetik aan.',
+      minutes: Math.round(1 + (pieceSeconds(p, 0.7) * 2) / 60),
+      preset: prep ? { rhythm: false, names: true, fingering: 'all', source: 'synth', tempo: 0.6 }
+        : { rhythm: true, source: p.audio?.timemap ? 'track' : 'synth', tempo: 0.7, barClick: true, rhythmClick: true },
+      done: false,
+    })
+  }
+
+  // Sat-Tue: phrases (two sessions each, on different days), hardest first; carry-over first
+  type Session = { task: Task; minDay: number }
+  const sessions: Session[] = []
+  for (const c of carry) {
+    sessions.push({
+      minDay: 1,
+      task: {
+        id: tid(), kind: 'herhaling', pieceId: c.pieceId, phraseKey: c.phrase ? `${c.phrase.start}-${c.phrase.end}` : 'all',
+        title: `${c.pieceTitle}${c.phrase ? `, ${c.phrase.label}` : ''} (vorige week ${c.color === 'red' ? 'rood' : 'oranje'})`,
+        detail: 'Nog eens: traag beginnen, tempotrainer gebruiken.', minutes: 3,
+        preset: { fingering: 'special', tempo: 0.6, barClick: true }, done: false,
+      },
+    })
+  }
+  const phraseList: { p: Piece; ph: Phrase; diff: number }[] = []
+  for (const p of pieces) {
+    if (['voorbereiding', 'toonladder'].includes(p.type)) continue
+    for (const ph of p.phrases) {
+      let diff = phraseDifficulty(p, ph)
+      const col = opts.progressColor(p.id, `${ph.start}-${ph.end}`)
+      if (col === 'red') diff += 5
+      if (col === 'orange') diff += 2
+      if (col === 'green') diff -= 3
+      phraseList.push({ p, ph, diff })
+    }
+  }
+  phraseList.sort((a, b) => b.diff - a.diff)
+  const track = (p: Piece): Source => (p.audio?.timemap ? 'track' : 'synth')
+  phraseList.forEach(({ p, ph }) => {
+    const key = `${ph.start}-${ph.end}`
+    sessions.push({
+      minDay: 1,
+      task: {
+        id: tid(), kind: 'zin', pieceId: p.id, phraseKey: key, title: `${p.title}, ${ph.label}: noten en vingers`,
+        detail: 'Vingerzetting en notennamen aan, traag in een lus. Daarna zonder namen.', minutes: 3,
+        preset: { rhythm: false, names: true, fingering: 'special', source: 'synth', tempo: 0.6, barClick: true }, done: false,
+      },
+    })
+  })
+  phraseList.forEach(({ p, ph }) => {
+    const key = `${ph.start}-${ph.end}`
+    sessions.push({
+      minDay: 2,
+      task: {
+        id: tid(), kind: 'zin2', pieceId: p.id, phraseKey: key, title: `${p.title}, ${ph.label}: op tempo`,
+        detail: 'Tempotrainer: bij elk geslaagd rondje ✓ Gelukt (+5%). Geef daarna een kleur.', minutes: 3,
+        preset: { rhythm: false, names: false, fingering: 'special', source: track(p), tempo: 0.75 }, done: false,
+      },
+    })
+  })
+  for (const p of pieces) {
+    if (['voorbereiding', 'toonladder'].includes(p.type)) continue
+    sessions.push({
+      minDay: 4,
+      task: {
+        id: tid(), kind: 'ketting', pieceId: p.id, phraseKey: 'all', title: `${p.title}: zinnen aan elkaar`,
+        detail: 'Het hele stuk, iets trager dan het boek. Let op het verloop (herhalingen, sprongen).',
+        minutes: Math.round(1 + (pieceSeconds(p, 0.85) * 2) / 60),
+        preset: { fingering: 'special', source: track(p), tempo: 0.85 }, done: false,
+      },
+    })
+  }
+  // greedy placement on Sat(1)..Tue(4) within budget; a second session never on the same day as the first
+  const firstDayOf = new Map<string, number>()
+  for (const s of sessions) {
+    const k = `${s.task.pieceId}:${s.task.phraseKey}`
+    let min = s.minDay
+    if (s.task.kind === 'zin2' && firstDayOf.has(k)) min = Math.max(min, firstDayOf.get(k)! + 1)
+    min = Math.min(min, 4)
+    let day = -1
+    for (let d = min; d <= 4; d++) if (load(days[d]) + s.task.minutes <= budget) { day = d; break }
+    if (day < 0) { // no room: least loaded allowed day
+      day = min
+      for (let d = min; d <= 4; d++) if (load(days[d]) < load(days[day])) day = d
+    }
+    days[day].tasks.push(s.task)
+    if (s.task.kind === 'zin' || s.task.kind === 'herhaling') firstDayOf.set(k, day)
+  }
+
+  // Wednesday: dress rehearsal
+  for (const p of pieces) {
+    days[5].tasks.push({
+      id: tid(), kind: 'doorspelen', pieceId: p.id, phraseKey: 'all', title: `${p.title}: generale repetitie`,
+      detail: p.audio?.timemap ? 'Van begin tot einde met de boek-track op 100%, zonder te stoppen. Geef daarna een kleur.'
+        : 'Van begin tot einde op tempo, zonder te stoppen. Geef daarna een kleur.',
+      minutes: Math.round(1 + (pieceSeconds(p) * 2) / 60),
+      preset: { rhythm: false, names: false, fingering: 'off', source: track(p), tempo: 1 }, done: false,
+    })
+  }
+  return { created: new Date().toISOString(), lessonDate, les, pieces: pieces.map((p) => p.id), note, budget, days }
+}
+
+/**
+ * Missed days: unfinished tasks of days before `today` are re-planned together with the
+ * remaining practice days (today..Tuesday), within the daily budget. Order: intro, rhythm,
+ * carry-over, first phrase sessions, chaining, second sessions. A second session is never on the
+ * same day as the first. If it does not fit, second sessions are dropped first (counted in `skipped`).
+ * Wednesday stays the dress rehearsal (unless it is the only day left).
+ */
+export function rebalance(plan: WeekPlan, today: string): boolean {
+  const past = plan.days.filter((d) => d.date < today)
+  const missed = past.flatMap((d) => d.tasks.filter((t) => !t.done && t.kind !== 'doorspelen'))
+  if (!missed.length) return false
+  const future = plan.days.filter((d) => d.date >= today)
+  if (!future.length) return false
+  for (const d of past) d.tasks = d.tasks.filter((t) => t.done || t.kind === 'doorspelen')
+  let targets = future.filter((d) => d.kind !== 'generale')
+  if (!targets.length) targets = future
+  const pending: Task[] = [
+    ...missed.map((t) => ({ ...t, moved: true })),
+    ...targets.flatMap((d) => d.tasks.filter((t) => !t.done && t.kind !== 'doorspelen')),
+  ]
+  for (const d of targets) d.tasks = d.tasks.filter((t) => t.done || t.kind === 'doorspelen')
+  const rank: Record<TaskKind, number> = { intro: 0, ritme: 1, herhaling: 2, zin: 3, ketting: 4, zin2: 5, doorspelen: 6 }
+  pending.sort((a, b) => rank[a.kind] - rank[b.kind])
+  const load = (d: DayPlan) => d.tasks.filter((t) => !t.done).reduce((s, t) => s + t.minutes, 0)
+  const firstDay = new Map<string, number>()
+  const overflow: Task[] = []
+  for (const t of pending) {
+    const key = `${t.pieceId}:${t.phraseKey}`
+    const min = t.kind === 'zin2' && firstDay.has(key) ? firstDay.get(key)! + 1 : 0
+    let placed = false
+    for (let i = min; i < targets.length; i++) {
+      if (load(targets[i]) + t.minutes <= plan.budget) {
+        targets[i].tasks.push(t)
+        if (t.kind === 'zin' || t.kind === 'herhaling') firstDay.set(key, i)
+        placed = true
+        break
+      }
+    }
+    if (!placed) overflow.push(t)
+  }
+  // what does not fit: drop second sessions, squeeze the rest onto the least loaded allowed day
+  plan.skipped = (plan.skipped ?? 0) + overflow.filter((t) => t.kind === 'zin2').length
+  for (const t of overflow.filter((t) => t.kind !== 'zin2')) {
+    let best = targets[0]
+    for (const d of targets) if (load(d) < load(best)) best = d
+    best.tasks.push(t)
+  }
+  return true
+}

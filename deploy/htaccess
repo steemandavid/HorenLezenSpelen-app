@@ -1,0 +1,14 @@
+# Horen, Lezen & Spelen: enkel voor persoonlijk gebruik, afgeschermd met login
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+AuthType Basic
+AuthName "Horen Lezen Spelen"
+AuthUserFile /var/www/steeman.be/htdocs/trompet/.htpasswd
+Require valid-user
+
+<IfModule mod_headers.c>
+  Header set X-Robots-Tag "noindex, nofollow"
+</IfModule>
+Options -Indexes

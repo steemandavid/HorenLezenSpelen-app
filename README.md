@@ -1,0 +1,106 @@
+# Horen, Lezen & Spelen: oefenapp trompet
+
+Persoonlijke oefenapp bij *Horen, lezen & spelen, Complete uitgave trompet* (De Haske). Functionele specificatie: [SPEC.md](SPEC.md).
+
+## Code publiek, lesmateriaal privaat
+
+Deze repo bevat enkel de app en de tools. Het lesmateriaal is auteursrechtelijk beschermd en staat daarom **niet** in deze repo: de omgezette stukken (`.hls`), de lesgegevens, de bronfoto's en de boek-tracks. Het zit in de private repo `steemandavid/HorenLezenSpelen-content`, die gekloond wordt als map `content/` (staat in `.gitignore`):
+
+```bash
+git clone git@github.com:steemandavid/HorenLezenSpelen-app.git
+cd HorenLezenSpelen-app
+git clone git@github.com:steemandavid/HorenLezenSpelen-content.git content   # enkel met toegang
+```
+
+De mp3's worden door `tools/build_content.py` van de NAS gekopieerd en nooit in git gezet. Ook de online versie staat achter een login. Wie het boek niet heeft, krijgt dus enkel de app zonder inhoud.
+
+## Structuur
+
+```
+content/                     PRIVATE repo (zie boven)
+content/deel1/src/*.hls      bron per stuk (compacte notatie, één maat per regel), handmatig omgezet uit de scan
+content/deel1/sync/NNN.json  synchronisatie-instellingen per track (aftellen, handmatige correcties)
+content/deel1/xml/           gegenereerde MusicXML (ter controle, bv. openen in MuseScore)
+tools/hls2musicxml.py        .hls -> MusicXML 4.0
+tools/build_content.py       bouwt de app-content: MusicXML + JSON (noten, speelvolgorde, zinnen, tijdskaart) + kopieert mp3
+tools/headpitch.py           hulp bij omzetten: berekent toonhoogtes van nootkoppen op een (scheve) foto
+content/deel1/lessen.json    per les: nieuwe noten, begrippen (lesintro + woordenlijst)
+app/                         de app (Vite + TypeScript, Verovio voor de notatie)
+app/src/main.ts              oefenscherm + tabbladen; planner.ts (weekplan-logica), today.ts (tab Vandaag), lesson.ts (tab Les)
+app/public/sw.js             service worker (offline), manifest.webmanifest + icon-*.png (installeren)
+app/.tests/                  Playwright-tests (week.mjs: weekplanner; offline.mjs: offline tegen `npm run preview`; phone.mjs)
+app/public/content, audio    gegenereerd door build_content.py (niet met de hand bewerken)
+```
+
+## Werken
+
+```bash
+# eenmalig
+python3 -m venv tools/.venv && tools/.venv/bin/pip install verovio librosa music21
+(cd app && npm install)
+
+# content bouwen (na elke wijziging in content/)
+tools/.venv/bin/python tools/build_content.py deel1          # met tijdskaarten (beat-tracking, traag)
+tools/.venv/bin/python tools/build_content.py deel1 --no-sync # zonder tijdskaarten (snel, laat 'Boek-track' weg)
+
+# app starten (ook bereikbaar op tablet/gsm in het thuisnetwerk)
+cd app && npm run dev      # http://<pc-ip>:5180/
+```
+
+## Online (https://www.steeman.be/trompet/)
+
+De app staat achter een login (Apache basic auth) op de LWS-hosting van steeman.be, niet vindbaar voor zoekmachines.
+De inhoud (boek en audio) is auteursrechtelijk beschermd: alleen persoonlijke accounts, nooit een open link.
+
+- Accounts en wachtwoorden: `deploy/accounts.txt` (lokaal, niet in git). Gehashte versie: `deploy/.htpasswd`.
+- Account toevoegen: `openssl passwd -apr1 '<wachtwoord>'` → regel `naam:<hash>` in `deploy/.htpasswd`, dan `tools/deploy.sh --no-audio`.
+- Publiceren: `tools/build_content.py deel1` en daarna `tools/deploy.sh` (FTP-gegevens uit `~/.netrc`). `--no-audio` slaat de mp3's over.
+- `deploy/htaccess` gebruikt het echte serverpad `/var/www/steeman.be/htdocs/trompet/.htpasswd` (PHP toont `/htdocs/...`, maar dat werkt niet voor Apache).
+- De website-deploy (Hugo, `mirror --delete`) slaat `trompet/` over. Laat die uitzondering staan.
+
+## Het .hls-formaat
+
+Kop met `sleutel: waarde`, dan `---`, dan één maat per regel die begint met `|`.
+
+```
+title: Voorbeeldstuk (verzonnen)
+les: 19
+track: 95
+key: -1          # aantal kruisen (+) / mollen (-)
+time: 3/4
+tempo: 92        # kwartnoot per minuut (optioneel, anders uit de track)
+newnotes: C#4
+---
+| rest:4 Intro
+| segno |: p C4:h E4:q
+| G4:q. F4:e (E4:e D4:e) tocoda
+| [1 C4:h. :|
+| [2 C4:h , f C#4:q ]
+```
+
+- Noot: `Toon[♯/♭]Octaaf:duur` met duur `w h q e s`, punten `.`, triool `t` (`te`). Rust: `r:q`.
+- Achter de duur: `'` staccato, `>` accent, `-` tenuto, `^` fermate, `~` overbinding, `=` waardestreep naar de volgende noot (anders per tel gegroepeerd).
+- `(` voor een noot = legatoboog begint, `)` erna = boog eindigt. `,` = ademhalingskomma.
+- `p mp mf f ff pp cresc dim rit "tekst"`, `|: :|`, `[1 [2 ]`, `segno tocoda coda fine ds-al-coda ds-al-fine dc-al-coda dc-al-fine`, `||` slotstreep, `//` nieuwe notenbalk (boekindeling).
+- Voortekens schrijf je zoals ze klinken in de toonsoort (`Eb4` in Es groot): het script bepaalt zelf of er een voorteken getekend moet worden. Een opmaat wordt automatisch maat 0.
+
+## Fase 0 (proef): resultaten, 2026-12-13
+
+Omgezet: les 19, *Melodie van Carmen* (track 94) en *Melodie van de taiga* (track 95), vanaf de foto's.
+
+| Onderdeel | Resultaat |
+|---|---|
+| Omzetten vanaf foto | Werkt, maar foto's zijn scheef/gebogen en hebben potloodnotities; toonhoogtes zijn gecontroleerd met `headpitch.py` en tegen de potlood-vingerzettingen. Met de PDF-scan gaat dit sneller. Notenherkenning (Audiveris) nog niet getest: pas zinvol op de PDF. |
+| Notatie (Verovio) | Geschikt: herhalingen, volta's, segno/coda, dynamiek, bogen, staccato, fermate, multirust; noot-id's blijven behouden, dus noten zijn afzonderlijk in te kleuren. |
+| Speelvolgorde | Automatisch berekend en bevestigd door de audio: taiga = 2 maten aftellen + intro 4 + A + A + B + B + A + Coda (46 maten). |
+| Tijdskaart track | Beat-tracking + akkoordherkenning (chroma) bevestigt de structuur; tempo taiga ♩=92, Carmen ♩=99. Rit./fermate aan het einde: 1 handmatige correctie. |
+| App | Lagen (ritme op 1 lijn met telling, notennamen do-re-mi, vingerzetting moeilijke/alle, kleur voorteken/nieuw/zelf), 2 metronomen (maat: 880/1320 Hz, ritme: 2637 Hz), boek-track vertraagd zonder toonhoogteverandering, trompetklank (klinkend), zinnen + eigen zinnen, tempotrainer, voortgangskleur, speelvolgorde-balk. |
+
+Bekende beperkingen van het prototype: trompetklank is eenvoudig (synthese, geen samples); in trompet-modus geldt een tempowijziging pas vanaf de volgende herhaling; scherm-aan (wake lock), installeren als app en offline gebruik vragen HTTPS.
+
+## V1 zonder PDF (2026-12-13)
+
+- **Tabbladen:** Vandaag (weekplan), Oefenen (partituur), Les (lesintro, woordenlijst, vingerzettingen).
+- **Weekplanner:** huiswerk invoeren na de les (les, stukken, notitie van de leraar, minuten per dag), plan vrijdag tot woensdag, afvinken, gemiste dagen inhalen, rood/oranje overdragen naar de volgende week. Opgeslagen in de browser (`localStorage`, per toestel; synchronisatie is V2).
+- **Offline:** de service worker bewaart wat geopend werd; knop "Offline beschikbaar maken" (tab Vandaag) downloadt alle stukken en tracks. Getest: offline herladen, boek-track vanaf maat 5 (Range-verzoek) speelt met cursor. Installeren: in Chrome op Android "Toevoegen aan startscherm".
+- Een nieuwe versie online wordt bij het volgende openen met netwerk opgehaald (index.html en content: eerst netwerk; JS/CSS hebben een hash in de naam).

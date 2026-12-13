@@ -1,0 +1,92 @@
+export interface Measure {
+  idx: number
+  number: string
+  intro: boolean
+  repeatStart: boolean
+  repeatEnd: boolean
+  ending: number[] | null
+  segno: boolean
+  toCoda: boolean
+  coda: boolean
+  fine: boolean
+  jump: 'ds' | 'dc' | null
+  beats: number
+  beatType: number
+  breathEnd: boolean
+  dynamics: { pos: string; mark: string }[]
+  length: string // quarters, as fraction string ("3", "3/2")
+  beatsActual: number
+  pickup: boolean
+}
+
+export interface Note {
+  id: string
+  measure: number
+  pos: string // quarters from measure start (fraction string)
+  dur: string
+  step: string
+  alter: number
+  octave: number
+  midi: number // written pitch
+  accidental: string | null
+  staccato: boolean
+  accent: boolean
+  tenuto: boolean
+  breath: boolean
+  tieStart: boolean
+  tieStop: boolean
+  slurStart: boolean
+  slurStop: boolean
+  fermata: boolean
+}
+
+export interface Phrase {
+  start: number // index into playOrder
+  end: number // inclusive
+  label: string
+  measures: string[]
+  custom?: boolean
+}
+
+export interface TimeMap {
+  countIn: { start: number; beats: number }
+  beatPeriod: number
+  bpm: number
+  starts: number[] // seconds, one per playOrder entry
+  end: number
+}
+
+export interface Piece {
+  id: string
+  title: string
+  deel: number
+  les: number
+  track: number | null
+  page: number | null
+  type: string
+  composer: string | null
+  key: number
+  time: string
+  tempo: number | null
+  newNotes: string[]
+  measures: Measure[]
+  notes: Note[]
+  playOrder: number[]
+  phrases: Phrase[]
+  audio: { file: string; timemap?: TimeMap } | null
+}
+
+export interface IndexEntry {
+  id: string
+  title: string
+  les: number
+  track: number | null
+  page: number | null
+  type: string
+  hasSync: boolean
+}
+
+export const frac = (s: string): number => {
+  const [a, b] = s.split('/')
+  return b ? Number(a) / Number(b) : Number(a)
+}

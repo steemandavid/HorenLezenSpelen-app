@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#16324f" />
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials" />
+  <link rel="icon" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>Horen, Lezen &amp; Spelen</title>
+</head>
+<body>
+  <header id="top">
+    <nav class="tabs" role="tablist">
+      <button data-view="today" role="tab">Vandaag</button>
+      <button data-view="practice" role="tab">Oefenen</button>
+      <button data-view="lesson" role="tab">Les</button>
+    </nav>
+    <select id="piece" aria-label="Stuk" class="practice-only"></select>
+    <span id="where" class="where"></span>
+  </header>
+
+  <section id="view-today" class="view"></section>
+  <section id="view-lesson" class="view"></section>
+
+  <div id="view-practice" class="view">
+  <div id="taskBar" hidden>
+    <span id="taskTitle"></span>
+    <span id="taskDetail" class="hint"></span>
+    <button id="taskDone" class="ok">✓ Taak klaar</button>
+    <button id="taskBack">← Vandaag</button>
+  </div>
+  <section id="controls">
+    <div class="row">
+      <button id="play" class="big" aria-label="Afspelen">▶</button>
+      <div class="seg" id="source" role="radiogroup" aria-label="Bron">
+        <button data-v="track">Boek-track</button>
+        <button data-v="synth">Trompet</button>
+        <button data-v="none">Stil</button>
+      </div>
+      <div class="tempo">
+        <button id="tempoDown" aria-label="Trager">−</button>
+        <span id="tempoVal">100%</span>
+        <button id="tempoUp" aria-label="Sneller">+</button>
+      </div>
+      <div class="trainer">
+        <button id="ok" class="ok" title="Gelukt: tempo +5%">✓ Gelukt</button>
+        <button id="nok" class="nok" title="Nog niet">✗ Nog niet</button>
+      </div>
+      <label class="tog"><input type="checkbox" id="countIn" checked /> Aftellen</label>
+      <label class="tog"><input type="checkbox" id="loop" checked /> Herhalen</label>
+      <button id="more" class="more-btn" aria-expanded="true">Opties ▴</button>
+    </div>
+    <div class="row more">
+      <span class="lbl">Lagen</span>
+      <label class="tog"><input type="checkbox" id="lRhythm" /> Ritme</label>
+      <label class="tog"><input type="checkbox" id="lNames" /> Notennamen</label>
+      <div class="seg small" id="lFing" role="radiogroup" aria-label="Vingerzetting">
+        <button data-v="off">Vingers uit</button>
+        <button data-v="special">Moeilijke</button>
+        <button data-v="all">Alle</button>
+      </div>
+      <label class="tog"><input type="checkbox" id="markMode" /> Noten markeren</label>
+      <span class="sep"></span>
+      <span class="lbl">Metronoom</span>
+      <label class="tog click-bar"><input type="checkbox" id="barClick" /> Maat</label>
+      <input type="range" id="barVol" min="0" max="1" step="0.05" value="0.7" aria-label="Volume maattik" />
+      <label class="tog click-rhythm"><input type="checkbox" id="rhythmClick" /> Ritme</label>
+      <input type="range" id="rhythmVol" min="0" max="1" step="0.05" value="0.6" aria-label="Volume ritmetik" />
+      <span class="lbl">Klank</span>
+      <input type="range" id="synthVol" min="0" max="1" step="0.05" value="0.8" aria-label="Volume klank" />
+    </div>
+    <div class="row phrases">
+      <span class="lbl">Zinnen</span>
+      <div id="phraseList"></div>
+      <span id="selHint" class="hint"></span>
+    </div>
+    <div class="row progress more">
+      <span class="lbl">Hoe ging het?</span>
+      <button class="pr red" data-c="red">Rood</button>
+      <button class="pr orange" data-c="orange">Oranje</button>
+      <button class="pr green" data-c="green">Groen</button>
+      <span id="best" class="hint"></span>
+    </div>
+    <div id="strip" class="more" aria-label="Speelvolgorde"></div>
+  </section>
+
+  <main id="score"></main>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

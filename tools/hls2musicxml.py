@@ -1,0 +1,359 @@
+#!/usr/bin/env python3
+"""Compile a .hls piece description (compact, one measure per line) to MusicXML 4.0.
+
+Format
+------
+Header lines `key: value` until a line `---`. Known keys:
+  title, deel, les, track, page, type, composer, key (fifths, e.g. -3),
+  time (e.g. 3/4), tempo (quarter bpm), tempotext (e.g. Moderato)
+
+Body: one measure per line, starting with `|`. Tokens separated by spaces:
+  G4:h  Eb4:q.  F#4:e  r:q        note / rest, durations w h q e s (+ dots), t-prefix
+                                  for triplets (te = triplet eighth)
+  suffixes on a note token (after the duration, any order):
+      '  staccato    >  accent    -  tenuto    ^  fermata
+      ~  tie to next note
+  (  before a note: slur start     )  after a note: slur end
+  ,           breath mark after the previous note
+  p mp mf f ff pp  cresc dim     dynamics / hairpin words before the next note
+  |: :|       repeat start / end
+  [1 [2       volta start;   ]  volta ends open (discontinue) at this measure
+  segno       segno sign at measure start
+  tocoda      coda sign at measure end (jump point "naar Coda")
+  coda        coda section starts here (sign + "Coda")
+  fine        Fine at measure end
+  ds-al-coda ds-al-fine dc-al-coda dc-al-fine   jump instruction at measure end
+  rit         "rit." text below the next note
+  "text"      free text above the measure
+  //          start a new system (book layout)
+  rest:N      a multi-measure rest of N measures (this line produces N measures);
+              optionally followed by "Intro"
+  ||          final barline (light-heavy) at measure end
+"""
+import re, sys, json
+from fractions import Fraction
+from xml.sax.saxutils import escape
+
+DIV = 12  # divisions per quarter (allows triplet eighths and sixteenths)
+DUR = {'w': 48, 'h': 24, 'q': 12, 'e': 6, 's': 3}
+TYPE = {'w': 'whole', 'h': 'half', 'q': 'quarter', 'e': 'eighth', 's': '16th'}
+STEP_ALTER_KEY_ORDER_SHARP = ['F', 'C', 'G', 'D', 'A', 'E', 'B']
+DYN = {'pp', 'p', 'mp', 'mf', 'f', 'ff'}
+JUMPS = {'ds-al-coda': ('D.S. al Coda', 'dalsegno'), 'ds-al-fine': ('D.S. al Fine', 'dalsegno'),
+         'dc-al-coda': ('D.C. al Coda', 'dacapo'), 'dc-al-fine': ('D.C. al Fine', 'dacapo')}
+NOTE_RE = re.compile(r"^(\()?([A-G])(bb|b|##|#|n)?(\d)?:?(t?)([whqes])(\.{0,2})([\'>\-^~=]*)(\))?$")
+REST_RE = re.compile(r"^r:(t?)([whqes])(\.{0,2})$")
+
+
+def key_alters(fifths):
+    alt = {s: 0 for s in 'ABCDEFG'}
+    if fifths > 0:
+        for s in STEP_ALTER_KEY_ORDER_SHARP[:fifths]: alt[s] = 1
+    elif fifths < 0:
+        for s in list(reversed(STEP_ALTER_KEY_ORDER_SHARP))[:-fifths]: alt[s] = -1
+    return alt
+
+
+def dur_of(trip, d, dots):
+    base = DUR[d]
+    total, add = base, base
+    for _ in dots:
+        add //= 2; total += add
+    if trip: total = total * 2 // 3
+    return total
+
+
+def parse(path):
+    head, body, in_body = {}, [], False
+    for raw in open(path, encoding='utf-8'):
+        # comments: a line starting with '#', or ' #' after content (so 'C#4' stays intact)
+        line = raw.rstrip() if raw.lstrip().startswith('|') else re.sub(r'(^|\s)#.*$', '', raw).rstrip()
+        if not line.strip(): continue
+        if not in_body:
+            if line.strip() == '---': in_body = True; continue
+            k, v = line.split(':', 1); head[k.strip()] = v.strip(); continue
+        if line.lstrip().startswith('|'):
+            body.append(line.strip()[1:].strip())
+    return head, body
+
+
+def tokenize(s):
+    return re.findall(r'"[^"]*"|\S+', s)
+
+
+def compile_piece(path):
+    head, body = parse(path)
+    fifths = int(head.get('key', 0))
+    beats, beat_type = map(int, head.get('time', '4/4').split('/'))
+    measure_len = beats * DIV * 4 // beat_type
+    tempo = head.get('tempo')
+    out = []
+    out.append('<?xml version="1.0" encoding="UTF-8"?>')
+    out.append('<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" '
+               '"http://www.musicxml.org/dtds/partwise.dtd">')
+    out.append('<score-partwise version="4.0">')
+    out.append(f'<work><work-title>{escape(head.get("title", ""))}</work-title></work>')
+    out.append('<identification>')
+    if head.get('composer'):
+        out.append(f'<creator type="composer">{escape(head["composer"])}</creator>')
+    meta = {k: head[k] for k in ('deel', 'les', 'track', 'page', 'type') if k in head}
+    out.append('<miscellaneous>' + ''.join(
+        f'<miscellaneous-field name="hls-{k}">{escape(str(v))}</miscellaneous-field>' for k, v in meta.items())
+        + '</miscellaneous>')
+    out.append('</identification>')
+    out.append('<part-list><score-part id="P1"><part-name>Trompet in Bes</part-name>'
+               '<score-instrument id="P1-I1"><instrument-name>Trumpet in Bb</instrument-name></score-instrument>'
+               '</score-part></part-list>')
+    out.append('<part id="P1">')
+
+    mno = 0          # sequential measure counter (MusicXML number)
+    label_no = 0     # musical measure number as shown to the user (intro excluded)
+    volta_open = None
+    slur_no = 0
+    first = True
+    note_id = 0
+    for line in body:
+        toks = tokenize(line)
+        # multi-measure rest
+        mr = next((t for t in toks if t.startswith('rest:')), None)
+        if mr:
+            n = int(mr.split(':')[1])
+            label = 'Intro' if 'Intro' in toks else None
+            for i in range(n):
+                mno += 1
+                num = f'X{mno}' if label else str(label_no + 1)
+                if not label: label_no += 1
+                out.append(f'<measure number="{num}"' + (' implicit="yes"' if label else '') + '>')
+                if first:
+                    out.append(attributes(fifths, beats, beat_type, mrest=n)); first = False
+                elif i == 0:
+                    out.append(f'<attributes><measure-style><multiple-rest>{n}</multiple-rest></measure-style></attributes>')
+                if i == 0 and label:
+                    out.append(words(label, 'above', italic=True))
+                if i == 0 and tempo:
+                    out.append(f'<direction placement="above"><direction-type><words> </words></direction-type>'
+                               f'<sound tempo="{tempo}"/></direction>')
+                out.append(f'<note><rest measure="yes"/><duration>{measure_len}</duration><voice>1</voice></note>')
+                out.append('</measure>')
+            continue
+
+        mno += 1; label_no += 1
+        body_xml, left_bar, right_bar = [], [], []
+        pending_dirs = []
+        start_dirs = []
+        end_dirs = []
+        cur_alter = key_alters(fifths)
+        pos = 0
+        last_note_idx = None  # index in body_xml of the last <note> (for breath marks)
+        new_system = False
+        repeat_start = repeat_end = False
+        volta_start = None
+        volta_close = None
+        notes_xml = []  # list of dicts to render later
+        for t in toks:
+            if t == '//': new_system = True; continue
+            if t == '|:': repeat_start = True; continue
+            if t == ':|': repeat_end = True; continue
+            if t in ('[1', '[2', '[3'): volta_start = t[1]; continue
+            if t == ']': volta_close = 'discontinue'; continue
+            if t == '||': right_bar.append('final'); continue
+            if t == 'segno':
+                start_dirs.append('<direction placement="above"><direction-type><segno/></direction-type>'
+                                  '<sound segno="segno"/></direction>'); continue
+            if t == 'coda':
+                start_dirs.append('<direction placement="above"><direction-type><coda/></direction-type>'
+                                  '<direction-type><words font-weight="bold" font-style="italic">Coda</words>'
+                                  '</direction-type><sound coda="coda"/></direction>'); continue
+            if t == 'tocoda':
+                end_dirs.append('<direction placement="above"><direction-type><coda/></direction-type>'
+                                '<sound tocoda="coda"/></direction>'); continue
+            if t == 'fine':
+                end_dirs.append('<direction placement="above"><direction-type><words font-weight="bold" '
+                                'font-style="italic">Fine</words></direction-type><sound fine="yes"/></direction>'); continue
+            if t in JUMPS:
+                text, attr = JUMPS[t]
+                val = 'segno' if attr == 'dalsegno' else 'yes'
+                end_dirs.append(f'<direction placement="above"><direction-type><words font-weight="bold" '
+                                f'font-style="italic">{text}</words></direction-type><sound {attr}="{val}"/></direction>'); continue
+            if t in DYN:
+                pending_dirs.append(f'<direction placement="below"><direction-type><dynamics><{t}/></dynamics>'
+                                    f'</direction-type></direction>'); continue
+            if t in ('cresc', 'dim'):
+                pending_dirs.append(words('cresc.' if t == 'cresc' else 'dim.', 'below', italic=True)); continue
+            if t == 'rit':
+                pending_dirs.append(words('rit.', 'below', italic=True)); continue
+            if t.startswith('"'):
+                pending_dirs.append(words(t.strip('"'), 'above', italic=True)); continue
+            if t == ',':
+                if notes_xml: notes_xml[-1]['breath'] = True
+                continue
+            m = REST_RE.match(t)
+            if m:
+                trip, d, dots = m.groups()
+                dur = dur_of(trip, d, dots)
+                notes_xml.append(dict(rest=True, dur=dur, type=TYPE[d], dots=len(dots), trip=bool(trip),
+                                      dirs=pending_dirs)); pending_dirs = []
+                pos += dur; continue
+            m = NOTE_RE.match(t)
+            if not m:
+                raise SystemExit(f'{path}: measure {label_no}: unknown token {t!r}')
+            sl_start, step, acc, octv, trip, d, dots, sfx, sl_end = m.groups()
+            if octv is None:
+                raise SystemExit(f'{path}: measure {label_no}: octave missing in {t!r}')
+            alter = {'bb': -2, 'b': -1, None: None, 'n': 0, '#': 1, '##': 2}[acc]
+            if alter is None: alter = cur_alter[step] if acc is None else 0
+            show_acc = None
+            if acc is not None or alter != cur_alter[step]:
+                if alter != cur_alter[step]:
+                    show_acc = {-2: 'flat-flat', -1: 'flat', 0: 'natural', 1: 'sharp', 2: 'double-sharp'}[alter]
+            cur_alter[step] = alter
+            dur = dur_of(trip, d, dots)
+            note_id += 1
+            n = dict(rest=False, step=step, alter=alter, octave=int(octv), dur=dur, type=TYPE[d],
+                     dots=len(dots), trip=bool(trip), acc=show_acc, staccato="'" in sfx, accent='>' in sfx,
+                     tenuto='-' in sfx, fermata='^' in sfx, beamnext='=' in sfx, tie='~' in sfx, slur_start=bool(sl_start),
+                     slur_end=bool(sl_end), dirs=pending_dirs, id=f'n{note_id}')
+            pending_dirs = []
+            notes_xml.append(n)
+            pos += dur
+        if pos != measure_len and not (mno == 1 and pos < measure_len):
+            # allow pickup (anacrusis) only in the first measure and the last
+            if pos < measure_len and line is body[-1]:
+                pass
+            else:
+                print(f'WARNING {path}: measure {label_no} has {Fraction(pos, DIV)} quarters, expected '
+                      f'{Fraction(measure_len, DIV)}', file=sys.stderr)
+
+        assign_beams(notes_xml, DIV * 4 // beat_type if beat_type == 4 else DIV * 3 // 2)
+        if not any(t == 'rest' for t in toks) and pos < measure_len and label_no == 1:
+            label_no = 0  # pickup (anacrusis) is measure 0
+        out.append(f'<measure number="{label_no}"' + (' implicit="yes"' if label_no == 0 else '') + '>')
+        if new_system:
+            out.append('<print new-system="yes"/>')
+        if first:
+            out.append(attributes(fifths, beats, beat_type)); first = False
+        # left barline: repeat start and/or volta start
+        if repeat_start or volta_start:
+            bl = '<barline location="left">'
+            if repeat_start and not volta_start: bl += '<bar-style>heavy-light</bar-style>'
+            if volta_start:
+                bl += f'<ending number="{volta_start}" type="start">{volta_start}.</ending>'
+                volta_open = volta_start
+            if repeat_start: bl += '<repeat direction="forward"/>'
+            bl += '</barline>'
+            out.append(bl)
+        out.extend(start_dirs)
+        tie_carry = getattr(compile_piece, '_tie_carry', False)
+        for i_n, n in enumerate(notes_xml):
+            out.extend(n['dirs'])
+            if i_n == len(notes_xml) - 1:
+                out.extend(end_dirs)  # end-of-measure signs above the last note (else drawn in the next measure)
+            out.append(note_xml(n, tie_stop=tie_carry))
+            tie_carry = (not n['rest']) and n['tie']
+        compile_piece._tie_carry = tie_carry
+        if not notes_xml:
+            out.extend(end_dirs)
+        # right barline
+        if volta_open and 'final' in right_bar and not (repeat_end or volta_close):
+            volta_close = 'discontinue'  # an ending still open at the final barline ends there
+        if repeat_end or volta_close or volta_open and (repeat_end or volta_close) or 'final' in right_bar:
+            bl = '<barline location="right">'
+            if repeat_end or 'final' in right_bar: bl += '<bar-style>light-heavy</bar-style>'
+            if volta_open and (repeat_end or volta_close):
+                typ = 'stop' if repeat_end else volta_close
+                bl += f'<ending number="{volta_open}" type="{typ}"/>'
+                volta_open = None
+            if repeat_end: bl += '<repeat direction="backward"/>'
+            bl += '</barline>'
+            out.append(bl)
+        out.append('</measure>')
+    out.append('</part></score-partwise>')
+    compile_piece._tie_carry = False
+    return head, '\n'.join(out)
+
+
+def assign_beams(notes, beat_len):
+    """Beam eighths/16ths per beat, or explicitly with '=' (beam to next) if used in the measure."""
+    explicit = any(n.get('beamnext') for n in notes)
+    groups, cur, pos = [], [], 0
+    for i, n in enumerate(notes):
+        short = (not n['rest']) and n['type'] in ('eighth', '16th')
+        if explicit:
+            if short:
+                cur.append(n)
+                if not n.get('beamnext'):
+                    groups.append(cur); cur = []
+            else:
+                groups.append(cur); cur = []
+        else:
+            beat = pos // beat_len
+            if short and cur and (cur[-1]['_beat'] != beat):
+                groups.append(cur); cur = []
+            if short:
+                n['_beat'] = beat; cur.append(n)
+            else:
+                groups.append(cur); cur = []
+        pos += n['dur']
+    groups.append(cur)
+    for g in groups:
+        if len(g) < 2: continue
+        for j, n in enumerate(g):
+            n['beam'] = 'begin' if j == 0 else ('end' if j == len(g) - 1 else 'continue')
+
+
+def attributes(fifths, beats, beat_type, mrest=None):
+    s = (f'<attributes><divisions>{DIV}</divisions><key><fifths>{fifths}</fifths></key>'
+         f'<time><beats>{beats}</beats><beat-type>{beat_type}</beat-type></time>'
+         f'<clef><sign>G</sign><line>2</line></clef>'
+         f'<transpose><diatonic>-1</diatonic><chromatic>-2</chromatic></transpose>')
+    s += '</attributes>'
+    if mrest:  # separate block: Verovio otherwise draws an extra clef inside the multi-rest
+        s += f'<attributes><measure-style><multiple-rest>{mrest}</multiple-rest></measure-style></attributes>'
+    return s
+
+
+def words(text, placement, italic=False):
+    st = ' font-style="italic"' if italic else ''
+    return (f'<direction placement="{placement}"><direction-type><words{st}>{escape(text)}</words>'
+            f'</direction-type></direction>')
+
+
+def note_xml(n, tie_stop=False):
+    if n['rest']:
+        s = f'<note><rest/><duration>{n["dur"]}</duration><voice>1</voice><type>{n["type"]}</type>'
+        s += '<dot/>' * n['dots']
+        if n['trip']: s += '<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>'
+        return s + '</note>'
+    s = f'<note id="{n["id"]}"><pitch><step>{n["step"]}</step>'
+    if n['alter']: s += f'<alter>{n["alter"]}</alter>'
+    s += f'<octave>{n["octave"]}</octave></pitch><duration>{n["dur"]}</duration>'
+    if tie_stop: s += '<tie type="stop"/>'
+    if n['tie']: s += '<tie type="start"/>'
+    s += f'<voice>1</voice><type>{n["type"]}</type>' + '<dot/>' * n['dots']
+    if n['acc']: s += f'<accidental>{n["acc"]}</accidental>'
+    if n['trip']: s += '<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>'
+    s += f'<stem>{"down" if (n["octave"], "CDEFGAB".index(n["step"])) >= (4, 6) else "up"}</stem>'
+    if n.get('beam'):
+        s += f'<beam number="1">{n["beam"]}</beam>'
+        if n['type'] == '16th': s += f'<beam number="2">{n["beam"]}</beam>'
+    nots = []
+    if tie_stop: nots.append('<tied type="stop"/>')
+    if n['tie']: nots.append('<tied type="start"/>')
+    if n['slur_start']: nots.append('<slur type="start" number="1"/>')
+    if n['slur_end']: nots.append('<slur type="stop" number="1"/>')
+    arts = []
+    if n['staccato']: arts.append('<staccato/>')
+    if n['accent']: arts.append('<accent/>')
+    if n['tenuto']: arts.append('<tenuto/>')
+    if n.get('breath'): arts.append('<breath-mark/>')
+    if arts: nots.append('<articulations>' + ''.join(arts) + '</articulations>')
+    if n['fermata']: nots.append('<fermata type="upright"/>')
+    if nots: s += '<notations>' + ''.join(nots) + '</notations>'
+    return s + '</note>'
+
+
+if __name__ == '__main__':
+    src, dst = sys.argv[1], sys.argv[2]
+    head, xml = compile_piece(src)
+    open(dst, 'w', encoding='utf-8').write(xml)
+    print(f'{src} -> {dst}')

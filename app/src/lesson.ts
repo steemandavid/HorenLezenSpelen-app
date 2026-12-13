@@ -1,0 +1,93 @@
+import { fingering, letterToMidi, solfege } from './music'
+import type { Player } from './player'
+import { toolkit } from './score'
+import type { IndexEntry } from './types'
+
+export interface Lesson {
+  les: number
+  pages: number[]
+  newNotes: { note: string; book: string }[]
+  concepts: { term: string; explain: string }[]
+}
+
+/** "C#4" -> step/alter/octave */
+function parseLetter(s: string) {
+  const m = /^([A-G])(#|b)?(\d)$/.exec(s)!
+  return { step: m[1], alter: m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0, octave: Number(m[3]) }
+}
+
+const CHART = ['F#3', 'G3', 'Ab3', 'A3', 'Bb3', 'B3', 'C4', 'C#4', 'D4', 'Eb4', 'E4', 'F4', 'F#4', 'G4', 'Ab4', 'A4',
+  'Bb4', 'B4', 'C5', 'C#5', 'D5', 'Eb5', 'E5', 'F5', 'F#5', 'G5', 'Ab5', 'A5', 'Bb5', 'B5', 'C6']
+
+/** One-note score (whole note, fingering above) as SVG. */
+async function noteSvg(letter: string): Promise<string> {
+  const { step, alter, octave } = parseLetter(letter)
+  const acc = alter === 1 ? 'sharp' : alter === -1 ? 'flat' : ''
+  const xml = `<?xml version="1.0" encoding="UTF-8"?><score-partwise version="4.0"><part-list><score-part id="P1"><part-name print-object="no">T</part-name></score-part></part-list>
+<part id="P1"><measure number="1"><attributes><divisions>1</divisions><key><fifths>0</fifths></key><time print-object="no"><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>
+<note><pitch><step>${step}</step>${alter ? `<alter>${alter}</alter>` : ''}<octave>${octave}</octave></pitch><duration>4</duration><type>whole</type>${acc ? `<accidental>${acc}</accidental>` : ''}</note>
+<barline location="right"><bar-style>none</bar-style></barline></measure></part></score-partwise>`
+  const tk = await toolkit()
+  tk.setOptions({ scale: 45, pageWidth: 500, pageHeight: 2000, adjustPageHeight: true, adjustPageWidth: true, header: 'none', footer: 'none',
+    pageMarginLeft: 10, pageMarginRight: 10, pageMarginTop: 10, pageMarginBottom: 10, breaks: 'none' })
+  tk.loadData(xml)
+  return tk.renderToSVG(1)
+}
+
+export class LessonView {
+  private lessons: Lesson[] = []
+  private pieces: IndexEntry[] = []
+  current = 0
+  onOpenPiece: ((id: string) => void) | null = null
+  /** set while the lesson intro is opened as a task from the week plan */
+  onTaskDone: (() => void) | null = null
+
+  constructor(private el: HTMLElement, private player: Player) {}
+
+  setData(lessons: Lesson[], pieces: IndexEntry[]) {
+    this.lessons = lessons.sort((a, b) => a.les - b.les)
+    this.pieces = pieces
+    if (!this.current) this.current = Math.max(...pieces.map((p) => p.les), this.lessons[0]?.les ?? 1)
+  }
+
+  async show(les?: number) {
+    if (les) this.current = les
+    const L = this.lessons.find((l) => l.les === this.current)
+    const opts = this.lessons.map((l) => `<option value="${l.les}" ${l.les === this.current ? 'selected' : ''}>Les ${l.les}</option>`).join('')
+    const learned = this.lessons.filter((l) => l.les <= this.current)
+    const newSet = new Set((L?.newNotes ?? []).map((n) => n.note))
+    const learnedNotes = new Set(learned.flatMap((l) => l.newNotes.map((n) => n.note)))
+    const pieces = this.pieces.filter((p) => p.les === this.current)
+    const cards = await Promise.all((L?.newNotes ?? []).map(async (n) => {
+      const midi = letterToMidi(n.note)!
+      return `<div class="nn"><div class="svgwrap">${await noteSvg(n.note)}</div>
+        <div class="name">${solfege(parseLetter(n.note))}</div><div class="book">in het boek: ${n.book}</div>
+        <div class="fing">${fingering(midi)}</div>
+        <button data-midi="${midi}">▶ Beluister</button></div>`
+    }))
+    const bar = this.onTaskDone
+      ? `<div class="card note-box" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>Taak: nieuwe noten en begrippen van les ${this.current}</b><span class="hint">Beluister elke nieuwe noot, speel ze na met de juiste vingerzetting.</span><button class="primary" id="lesTaskDone">✓ Taak klaar</button></div>`
+      : ''
+    this.el.innerHTML = bar + `
+      <h2>Les <select id="lesSel">${opts}</select>${L?.pages?.length ? ` <span class="hint">blz. ${L.pages.join('–')}</span>` : ''}</h2>
+      <h3>Nieuwe noten</h3>
+      ${cards.length ? `<div class="newnotes">${cards.join('')}</div>` : '<p class="hint">Geen nieuwe noten in deze les.</p>'}
+      <h3>Nieuwe begrippen</h3>
+      ${L?.concepts.length ? `<table class="terms">${L.concepts.map((c) => `<tr><td>${c.term}</td><td>${c.explain}</td></tr>`).join('')}</table>` : '<p class="hint">Geen nieuwe begrippen in deze les.</p>'}
+      <h3>Stukken in deze les</h3>
+      ${pieces.length ? pieces.map((p) => `<div class="task"><div class="t-main"><div class="t-title">${p.title}</div><div class="t-detail">${p.track ? `Track ${p.track} · ` : ''}blz. ${p.page ?? '?'}</div></div><button class="start" data-piece="${p.id}">Oefenen</button></div>`).join('')
+        : '<p class="hint">Nog geen stukken van deze les in de app (volgt uit de PDF-scan).</p>'}
+      <h3>Woordenlijst tot en met les ${this.current}</h3>
+      <table class="terms">${learned.flatMap((l) => l.concepts.map((c) => `<tr class="${l.les === this.current ? 'new' : ''}"><td>${c.term}</td><td>${c.explain} <span class="hint">(les ${l.les})</span></td></tr>`)).join('')}</table>
+      <h3>Vingerzettingen</h3>
+      <p class="hint">Tik op een noot om ze te horen. Paars = nieuw in deze les, vet = al geleerd.</p>
+      <div class="chart">${CHART.map((c) => {
+        const midi = letterToMidi(c)!
+        return `<div class="c ${newSet.has(c) ? 'isnew' : ''}" data-midi="${midi}"><b style="${learnedNotes.has(c) ? '' : 'font-weight:400'}">${solfege(parseLetter(c))}${parseLetter(c).octave >= 5 ? '′' : ''}</b><span>${fingering(midi)}</span></div>`
+      }).join('')}</div>`
+    this.el.querySelector<HTMLSelectElement>('#lesSel')!.onchange = (e) => this.show(Number((e.target as HTMLSelectElement).value))
+    this.el.querySelectorAll<HTMLElement>('[data-midi]').forEach((b) => (b.onclick = () => this.player.preview(Number(b.dataset.midi))))
+    this.el.querySelector<HTMLButtonElement>('#lesTaskDone')?.addEventListener('click', () => this.onTaskDone?.())
+    this.el.querySelectorAll<HTMLElement>('[data-piece]').forEach((b) => (b.onclick = () => this.onOpenPiece?.(b.dataset.piece!)))
+  }
+}

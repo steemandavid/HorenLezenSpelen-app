@@ -1,0 +1,14 @@
+node_modules/
+app/dist/
+tools/.venv/
+__pycache__/
+# generated content (rebuild with tools/build_content.py); audio is copyrighted and large
+app/public/content/
+app/public/audio/
+deploy/accounts.txt
+deploy/.htpasswd
+
+# copyrighted book material: lives in the PRIVATE repo steemandavid/HorenLezenSpelen-content (cloned into content/)
+content/
+foto's boek/
+tracks/
