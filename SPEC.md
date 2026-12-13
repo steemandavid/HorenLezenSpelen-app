@@ -76,6 +76,7 @@ Prioriteit: **V1** = eerste bruikbare versie, **V2** = tweede fase, **Later** = 
 ### 4.2 Partituurweergave (V1)
 - Weergave van het stuk als notenschrift, geoptimaliseerd voor tablet in liggende stand (grote noten, schermvullend, scherm blijft aan). Op de telefoon ook bruikbaar.
 - Meelopende cursor tijdens het afspelen, die bij herhalingen en sprongen mee springt. Rusten (ook hele-maat-rusten en de intro-rustmaten) lichten net zo lang op als ze duren (2026-12-13).
+- **Maatnummer boven elke maat** (2026-12-13), op het begin van de maat: "0" voor een opmaat, "i" voor intro-maten. Het nummer van de maat die speelt licht op; de maten van een gekozen zin hebben een lichte achtergrond. Altijd aan. De balk met de speelvolgorde (tab Oefenen, onder Opties) blijft die naam dragen en toont bovendien herhalingen, volta's en sprongen, en is aantikbaar voor eigen zinnen.
 - Tikken op een maat = afspelen vanaf die maat; slepen over maten = tijdelijke zin.
 - Notennamen in do-re-mi (do, re, mi, fa, sol, la, si; met kruis/mol: fa♯, sib, mib …), optioneel onder de noten.
 
@@ -90,6 +91,9 @@ De lagen zijn **vrije schakelaars** die de gebruiker in elke combinatie aan- en 
 | **Articulatie** (V2) | legatobogen en staccato's in kleur uitgelicht; staccato-punt en verlengingspunt (gepunteerde noot) duidelijk verschillend | afspelen volgt articulatie |
 | **Dynamiek** (V2) | p/mp/mf/f en cresc./decresc. groot en in kleur + kleurband onder de notenbalk (licht = zacht, donker = luid) | gegenereerde klank volgt de dynamiek |
 | **Verloop** | zie §4.6 | |
+
+**Vingerzetting: welke noten worden gemarkeerd:**
+De vingerzetting is zelf een laag met drie standen in de rij Lagen: **Vingers: uit / Moeilijke / Alle**. "Uit" haalt alle vingerzettingen weg; de kleur van gemarkeerde noten blijft.
 
 **Vingerzetting: welke noten worden gemarkeerd:**
 - alle noten met ♯ of ♭, ook die uit de **voortekening** (bv. mib in een stuk met 3 mollen);
@@ -115,6 +119,7 @@ De lagen zijn **vrije schakelaars** die de gebruiker in elke combinatie aan- en 
     - **Stuk dat met een opmaat begint** (gevraagd 2026-12-13): de opmaat wordt als een volle maat geteld, "kwartrust kwartrust tik tik". De ontbrekende tellen (1, 2) zijn stil, de tellen 3 en 4 vallen precies op de opmaatnoten, daarna komt maat 1. De kop toont "Tel – – 3 4", de rusten gedimd. Bij de boek-track wordt de eigen aftelling van de opname overgeslagen en begint de track pas bij de opmaat; met Herhalen komt de stille inleiding terug. Vóór deze wijziging waren het vier tikken en kwam de opmaat pas daarna, alsof die op 1 en 2 viel. De tikken op 3 en 4 klinken ook met de maattik uit.
     - Intro-rustmaten (bv. "Intro 4" bij de taiga) worden met de telling aan als vier losse rustmaten getoond, elk met 1 2 3, zodat je ze ziet meetellen. Met de telling uit blijft het één teken.
     - Buiten een gekozen zin staan de tellen gedimd; de tel waarop wordt afgeteld niet.
+    - In de ritmelaag vervalt de geschreven telling "1 & 2 &" onder de noten als Tellen aan staat; de laag toont daar altijd de "&"-markeringen (met een kleine "&"). Aan- en uitzetten van Tellen mag de notenbalk niet laten verspringen (fix 2026-12-13).
     - Test: `app/.tests/beats.mjs` (tegen de dev-server).
 
 ### 4.5 Boek-audio gesynchroniseerd (V1)

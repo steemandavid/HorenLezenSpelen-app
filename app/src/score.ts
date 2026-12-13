@@ -82,7 +82,8 @@ export class ScoreView {
       const n = notesById.get(noteEl.getAttribute('id')!)
       if (!n) continue
       const lyricTexts: string[] = []
-      if (o.rhythm) {
+      // the written count "1 & 2 &" only without the Tellen layer: that layer shows the same counts
+      if (o.rhythm && o.beats === 'off') {
         const m = this.piece.measures[n.measure]
         const beatUnit = 4 / m.beatType
         const offset = m.pickup ? m.beats - Math.round(frac(m.length) / beatUnit) : 0
@@ -141,6 +142,7 @@ export class ScoreView {
     for (let p = 1; p <= this.tk.getPageCount(); p++) html += this.tk.renderToSVG(p)
     this.el.innerHTML = html
     this.beats.mode = o.beats
+    this.beats.rhythm = o.rhythm
     this.beats.build(this.el.querySelector('svg')!, this.piece, this.rests)
     // colour special notes
     if (o.colorSpecial && !o.rhythm) {

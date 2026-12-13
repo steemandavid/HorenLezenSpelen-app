@@ -91,12 +91,23 @@ button.pr.on { border-color: var(--ink); outline: 2px solid #fff; outline-offset
 #score g.beatlayer .bt.cur text { fill: #fff; }
 #score g.beatlayer .bt.cur .tk { stroke: var(--accent); stroke-width: .2em; }
 #score g.beatlayer .bt.ob .tk { stroke-width: .06em; }
+#score g.beatlayer .bt.ob text { fill: #7b8a99; font-weight: 500; }
+#score g.beatlayer .bt.ob.cur text { fill: var(--accent); }
 #score g.beatlayer .bt.ob.cur .tk { stroke: var(--accent); stroke-width: .12em; }
 #score g.beatlayer .bt.dim, #score g.beatlayer .rr.dim { opacity: .25; }
 #score g.beatlayer .bt.dim.cur { opacity: 1; }
 #score g.beatlayer .rr ellipse { fill: none; stroke: var(--special); stroke-width: .12em; opacity: 0; transition: opacity .25s ease .1s; }
 #score g.beatlayer .rr ellipse.w { stroke: #fff; stroke-width: .36em; }
 #score g.beatlayer .rr.cur ellipse { opacity: 1; transition: none; }
+
+/* measure numbers above the staff (beats.ts) */
+#score g.mnumlayer { pointer-events: none; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+#score g.mnumlayer text { fill: #4a5d73; font-weight: 700; }
+#score g.mnumlayer g.i text { fill: #8a97a5; font-style: italic; }
+#score g.mnumlayer .nbg { fill: transparent; }
+#score g.mnumlayer g.insel .nbg { fill: #d0ebff; }
+#score g.mnumlayer g.cur .nbg { fill: var(--accent); }
+#score g.mnumlayer g.cur text { fill: #fff; font-style: normal; }
 .count { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
 .count[hidden] { display: none; }
 .count .c { display: inline-grid; place-items: center; min-width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.15); font-variant-numeric: tabular-nums; }

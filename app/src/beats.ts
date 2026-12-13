@@ -41,6 +41,7 @@ interface Geo {
 export class BeatLayer {
   mode: BeatMode = 'off'
   showRhythm = false
+  rhythm = false // the rhythm layer is on: its written count is replaced by "&" markers
   private piece!: Piece
   private layer: SVGGElement | null = null
   private byMeasure = new Map<number, SVGGElement>()
@@ -58,17 +59,26 @@ export class BeatLayer {
     this.marks.clear()
     this.rings.clear()
     this.byMeasure.clear()
-    if (this.mode === 'off') return
+    this.numbers.clear()
+    const measures = [...svg.querySelectorAll<SVGGElement>('g.measure')]
+    if (!measures.length) return
     const ls = lineSpacing(svg)
-    // the row hangs below the last system: make room for it
-    svg.setAttribute('height', String(svg.getBoundingClientRect().height + ls * 2.1))
+    // the drawing is centred in a taller box (another height means another layer): keep it at the top,
+    // so the staff does not move when a layer is switched
+    svg.querySelector('svg')?.setAttribute('preserveAspectRatio', 'xMidYMin meet')
+    // measure numbers above the staff, whether or not the beats are shown
+    this.numbersLayer?.remove()
+    this.numbersLayer = this.drawNumbers(svg, measures, piece, ls)
+    if (this.mode === 'off') return
+    // the row hangs below the last system: make room for it, in css pixels (ls is in svg units)
+    const scale = measures[0].getBoundingClientRect().width / measures[0].getBBox().width
+    svg.setAttribute('height', String(Math.round(svg.getBoundingClientRect().height + ls * scale * 2.1)))
 
     const layer = svgEl<SVGGElement>('g', { class: 'beatlayer', 'font-size': ls })
     const notesById = new Map(piece.notes.map((n) => [n.id, n]))
     const restPos = new Map(rests.map((r) => [r.id, frac(r.pos)]))
     const geo = new Map<number, Geo>()
     const systemOf = new Map<number, Element>()
-    const measures = [...svg.querySelectorAll<SVGGElement>('g.measure')]
     measures.forEach((m, i) => {
       const mi = Number(m.id.slice(1))
       const box = m.getBBox()
@@ -124,8 +134,9 @@ export class BeatLayer {
         const x = xAt(g, j * u, ls)
         // keyed by the real beat number, so a pickup measure ("3 4") matches the ticks of the player
         grp.appendChild(this.marker(`b${mi}:${j + off}`, x, rowY.get(systemOf.get(mi)!)!, ls, String(j + off + 1), j + off === 0))
-        if (this.mode === 'offbeats' && u === 1 && j * u + 0.5 < g.len) {
-          grp.appendChild(this.marker(`o${mi}:${j + off}`, xAt(g, j * u + 0.5, ls), rowY.get(systemOf.get(mi)!)!, ls, '', false, true))
+        // "&" markers: when asked for, and always in the rhythm layer, where they replace the written count "1 & 2 &"
+        if ((this.mode === 'offbeats' || this.rhythm) && u === 1 && j * u + 0.5 < g.len) {
+          grp.appendChild(this.marker(`o${mi}:${j + off}`, xAt(g, j * u + 0.5, ls), rowY.get(systemOf.get(mi)!)!, ls, this.rhythm ? '&' : '', false, true))
         }
       }
       layer.appendChild(grp)
@@ -157,17 +168,59 @@ export class BeatLayer {
     this.update(this.lastQ)
   }
 
+  /**
+   * The number of every measure above its first barline, like the strip of the play order:
+   * "0" for a pickup, "i" for an intro rest measure. The number of the measure being played
+   * lights up (setCurrentMeasure), the numbers of a chosen phrase get a light background.
+   */
+  private drawNumbers(svg: SVGSVGElement, measures: SVGGElement[], piece: Piece, ls: number): SVGGElement {
+    const layer = svgEl<SVGGElement>('g', { class: 'mnumlayer', 'font-size': ls })
+    for (const m of measures) {
+      const mi = Number(m.id.slice(1))
+      const pm = piece.measures[mi]
+      if (!pm) continue
+      const d = m.querySelector('g.staff > path')?.getAttribute('d') ?? ''
+      const top = Number((/^M\s*[-\d.]+\s+([-\d.]+)/.exec(d)?.[1] ?? NaN))
+      if (!Number.isFinite(top)) continue
+      const label = pm.intro ? 'i' : pm.number
+      const g = svgEl<SVGGElement>('g', { class: 'mn' + (pm.intro ? ' i' : ''), 'data-m': mi })
+      const x = m.getBBox().x + ls * 0.15
+      const w = ls * (0.48 * label.length + 0.36)
+      g.appendChild(svgEl('rect', { class: 'nbg', x: x - ls * 0.12, y: top - ls * 0.88, width: w, height: ls * 0.9, rx: ls * 0.14 }))
+      const t = svgEl<SVGTextElement>('text', { x, y: top - ls * 0.26, 'font-size': ls * 0.7 })
+      t.textContent = label
+      g.appendChild(t)
+      layer.appendChild(g)
+      this.numbers.set(mi, g)
+    }
+    ;(measures[0].closest('g.system')?.parentElement ?? svg).appendChild(layer)
+    this.applyFocus()
+    if (this.curMeasure !== null) this.setCurrentMeasure(this.curMeasure)
+    return layer
+  }
+
+  private numbersLayer: SVGGElement | null = null
+  private numbers = new Map<number, SVGGElement>()
+  private curMeasure: number | null = null
+
+  /** Highlight the number of the measure being played (measure index, null = none). */
+  setCurrentMeasure(mi: number | null) {
+    this.curMeasure = mi
+    for (const [k, g] of this.numbers) g.classList.toggle('cur', k === mi)
+  }
+
   private marker(key: string, x: number, yTop: number, ls: number, label: string, one: boolean, offbeat = false): SVGGElement {
     const g = svgEl<SVGGElement>('g', { class: 'bt' + (one ? ' one' : '') + (offbeat ? ' ob' : '') })
     const top = yTop + (offbeat ? ls * 0.18 : 0)
     const cy = yTop + ls * 1.1
+    if (label && !offbeat) g.appendChild(svgEl('circle', { class: 'halo', cx: x, cy, r: ls * (one ? 0.72 : 0.64) }))
     if (label) {
-      g.appendChild(svgEl('circle', { class: 'halo', cx: x, cy, r: ls * (one ? 0.72 : 0.64) }))
-      const t = svgEl<SVGTextElement>('text', { x, y: cy + ls * 0.3, 'font-size': ls * (one ? 0.95 : 0.84) })
+      const t = svgEl<SVGTextElement>('text', { x, y: cy + ls * (offbeat ? 0.22 : 0.3), 'font-size': ls * (offbeat ? 0.6 : one ? 0.95 : 0.84) })
       t.textContent = label
       g.appendChild(t)
     }
-    g.appendChild(svgEl('line', { class: 'tk', x1: x, y1: top, x2: x, y2: yTop + ls * (offbeat ? 0.5 : 0.42) }))
+    // a short stub for an "&" with a label, a longer one without
+    g.appendChild(svgEl('line', { class: 'tk', x1: x, y1: top, x2: x, y2: yTop + ls * (offbeat ? (label ? 0.3 : 0.5) : 0.42) }))
     this.marks.set(key, g)
     return g
   }
@@ -226,6 +279,8 @@ export class BeatLayer {
       const n = this.piece.notes.find((x) => x.id === r.dataset.id)
       r.classList.toggle('dim', !!this.focus && (!!n && !this.focus.has(n.measure)))
     }
+    // the numbers of the measures of a chosen phrase get a light background
+    for (const [mi, g] of this.numbers) g.classList.toggle('insel', !!this.focus && this.focus.has(mi))
   }
 }
 

@@ -106,3 +106,4 @@ Bekende beperkingen van het prototype: trompetklank is eenvoudig (synthese, geen
 - Een nieuwe versie online wordt bij het volgende openen met netwerk opgehaald (index.html en content: eerst netwerk; JS/CSS hebben een hash in de naam).
 - **Zichtbare metronoom (2026-12-13):** onder elke maat de tellen 1 2 3 op de plaats waar ze vallen; de tel die klinkt licht op. Laag "Tellen" in de rij Lagen, met "met &" voor de halve tellen. Met "Ritme" aan krijgt elke noot een ring op de aanslag. Rusten lichten op zoals noten. Zie SPEC §4.4.
 - **Opmaat als volle maat geteld (2026-12-13):** bij een stuk dat met een opmaat begint is het aftellen "kwartrust kwartrust tik tik": tellen 1 en 2 stil, 3 en 4 op de opmaatnoten ("Tel – – 3 4" in de kop).
+- **Maatnummers (2026-12-13):** boven elke maat in de partituur, "0" voor de opmaat en "i" voor intro-maten; het nummer van de maat die speelt licht op. Vingerzetting is een laag: "Vingers: uit / Moeilijke / Alle" in de rij Lagen.

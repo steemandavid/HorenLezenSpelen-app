@@ -307,6 +307,8 @@ player.onState = (s) => {
   $('where').textContent = s.playing ? (s.counting ? 'Aftellen…' : labels[s.k] ?? '') : ''
   document.querySelectorAll('#strip .box.cur').forEach((e) => e.classList.remove('cur'))
   if (s.playing) document.querySelector(`#strip .box[data-k="${s.k}"]`)?.classList.add('cur')
+  // the number of the measure being played lights up above the staff
+  score.beats.setCurrentMeasure(s.playing ? piece.playOrder[s.k] : null)
   if (!s.playing) stop()
 }
 // visible metronome: beats on the staff and the "Tel 1 2 3" display while counting in

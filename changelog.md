@@ -21,12 +21,29 @@ Typecheck OK; `beats.mjs`, `week.mjs`, `phone.mjs` en `offline.mjs` (tegen `vite
 - Op de tablet nog niet bekeken door David: grootte van de cijfers en de afstand tot de notenbalk (met notennamen eronder staat de rij lager). Aan te passen in `marker()` in `beats.ts`.
 - De dev-server op 5180 draait nog (van sessie 1). Een achtergebleven `vite preview` op poort 4173 is tijdens de test gestopt.
 
+## 2026-12-13 (sessie 2, fix na kijken op de tablet): notenbalk verspringt niet, geen dubbele telling
+
+### Doel
+Davids controle van de telling: bij aanzetten van Tellen schoof de notenbalk een eind naar beneden, en in de ritmelaag stond de telling dubbel.
+
+### Wat
+
+Opmerkingen van David na de tweede kijk op de tablet: vingerzetting afzetten, en de maatnummers boven de notenbalk in plaats van alleen in de balk onder de instellingen.
+1. **Notenbalk verspringt niet:** de tellenrij maakte de SVG 378 px hoger in plaats van ca. 18 px (de regelafstand in SVG-eenheden werd als pixels opgeteld), en de tekening wordt in een hogere SVG gecentreerd. Nu: omgerekend naar pixels via de werkelijke schaal, en de binnenste SVG krijgt `preserveAspectRatio="xMidYMin"` zodat de tekening bovenaan blijft. De notenbalk staat bij Tellen aan en uit op dezelfde hoogte.
+2. **Geen dubbele telling in de ritmelaag:** de geschreven telling "1 & 2 &" onder de noten vervalt als Tellen aan staat; de laag toont dan in de ritmelaag altijd de "&"-markeringen, met een kleine "&" als tekst.
+3. **Maatnummers boven de notenbalk** (gevraagd door David): het nummer van elke maat staat nu boven het begin van die maat in de partituur ("0" voor de opmaat, "i" voor de intro-maten), altijd, ook met Tellen uit. Het nummer van de maat die speelt licht op; de maten van een gekozen zin krijgen een lichte achtergrond. Verovio's eigen maatnummers leverden hier alleen lege tekst op, dus de laag tekent ze zelf (`drawNumbers` in `beats.ts`). De balk met de speelvolgorde onder de instellingen blijft staan, want die toont ook de herhalingen, volta's en sprongen.
+4. **Vingerzetting is al een laag:** schakelaar in de rij Lagen, hernoemd naar "Vingers: uit / Moeilijke / Alle". "Vingers: uit" haalt alle vingerzettingen weg; de kleur van de gemarkeerde noten blijft.
+5. De tekening in de SVG wordt altijd bovenaan vastgezet (`xMidYMin`), zodat ook andere lagen de balk niet laten verspringen.
+6. Test `beats.mjs`: hoogte van de notenbalk gelijk bij aan/uit, in de ritmelaag geen tel-tekst als Tellen aan staat, maatnummers op de goede plaats en oplichtend, "Vingers: uit" verwijdert de vingerzettingen.
+
 ## 2026-12-13 (sessie 2, vervolg): rusten licht op, opmaat als volle maat, Tellen als laag
 
 ### Doel
 Opmerkingen van David na de zichtbare tellen: rusten lichten nog niet op, een opmaat aan het begin van het stuk moet als een volle maat geteld worden ("kwartrust kwartrust tik tik"), en de tellen moeten een gewone laag zijn naast Ritme en Notennamen.
 
 ### Wat
+
+Opmerkingen van David na de tweede kijk op de tablet: vingerzetting afzetten, en de maatnummers boven de notenbalk in plaats van alleen in de balk onder de instellingen.
 1. **Rusten licht op:** `readRests` (was `indexRests`) leest elke rust uit de MusicXML met id, positie en duur en zet ze in `piece.rests`; de tijdlijn krijgt `rests`; de cursor kiest de laatst begonnen noot of rust. Geldt ook voor hele-maat-rusten (`g.mRest`) en de intro-rustmaten van de taiga.
 2. **Opmaat als volle maat** (`Player`): bij een slice die op maat 0 begint en een opmaat heeft, is het aftellen de opmaat zelf: de ontbrekende tellen zijn stil (trompetklank) of de track start pas na een stille inleiding (`beginTrack`, `trackStartAt`); de eigen aftelling van de opname wordt overgeslagen. De tikken op de opmaatbeaten klinken ook met de maattik uit (`TickEvent.countIn`). De kop toont "Tel – – 3 4" (`VisTick.countIndex`, `rest`). Stukken zonder opmaat (taiga) tellen onveranderd.
 3. **Laag Tellen:** checkbox "Tellen" en "met &" in de rij Lagen, in plaats van de schakelaar bij Opties.
@@ -48,6 +65,8 @@ Op verzoek van David gecommit en gedeployd (`tools/deploy.sh --no-audio`, mp3's 
 Oefen-webapp voor trompet bij *Horen, lezen & spelen, Complete uitgave trompet* (De Haske), voor David en zijn lerares, op Pixel 6, Pixel 7 Pro en Galaxy-tablet (liggend). Instructies stonden onderaan `/storage/fileshare/transfer.txt`.
 
 ### Wat
+
+Opmerkingen van David na de tweede kijk op de tablet: vingerzetting afzetten, en de maatnummers boven de notenbalk in plaats van alleen in de balk onder de instellingen.
 1. **Functionele spec via interview** (`SPEC.md` v0.2): content via eigen omzetting naar MusicXML, do-re-mi, twee metronomen (maattik en ritmetik, apart aan/uit, andere toonhoogte), weekplanner (les donderdag, niet spelen; vrijdag tot dinsdag oefenen; woensdagnamiddag generale), zinnen (app stelt voor, gebruiker past aan), vingerzetting boven moeilijke noten (voorteken/nieuw/zelf gemarkeerd), voortgang rood/oranje/groen + tempo, V1 offline. Geen Android-app: web-app volstaat.
 2. **Contentpipeline** (`tools/`): compact `.hls`-formaat, `hls2musicxml.py` (naar MusicXML 4.0), `build_content.py` (noten-JSON, speelvolgorde met herhalingen/volta/D.S./coda, zinsvoorstellen, tijdskaart via librosa beat-tracking + handmatige overrides), `headpitch.py` (toonhoogte van nootkoppen op scheve foto's).
 3. **Fase 0, les 19:** *Melodie van Carmen* (track 94) en *Melodie van de taiga* (track 95) omgezet vanaf foto's; structuur bevestigd met de audio (taiga: 46 maten speelvolgorde, ♩=92; Carmen ♩≈99).

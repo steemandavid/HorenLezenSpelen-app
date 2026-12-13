@@ -21,6 +21,7 @@ const state = () =>
       lit: [...document.querySelectorAll('#score g.beatlayer .bt.cur')].map((e) => `${e.parentElement.dataset.m}:${e.querySelector('text')?.textContent ?? '&'}`),
       rings: document.querySelectorAll('#score g.beatlayer .rr.cur').length,
       cur: [...document.querySelectorAll('#score g.note.current, #score g.rest.current, #score g.mRest.current')].map((e) => e.id).join(','),
+      num: document.querySelector('#score g.mnumlayer g.cur')?.dataset.m ?? '',
       count: count.hidden ? null : [...document.querySelectorAll('#count .c')].map((e) => (e.classList.contains('on') ? `[${e.textContent}]` : e.textContent)).join(' '),
     }
   })
@@ -125,6 +126,50 @@ check((await page.$$('#score g.beatlayer')).length === 0, 'telling uit: geen laa
 await page.check('#lOffbeats')
 await page.waitForTimeout(200)
 check((await page.$$('#score g.beatlayer')).length === 1 && (await page.$$('#score g.beatlayer .bt.ob')).length > 0, 'laag Tellen staat in de rij Lagen; "met &" zet hem aan met halve tellen')
+
+// the staff stays where it is when Tellen is switched on or off
+const staffTop = () => page.evaluate(() => Math.round(document.querySelector('#score g.measure').getBoundingClientRect().top))
+const topOn = await staffTop()
+await page.uncheck('#lBeats'); await page.waitForTimeout(250)
+const topOff = await staffTop()
+await page.check('#lBeats'); await page.waitForTimeout(250)
+check(topOn === topOff && (await staffTop()) === topOn, `Tellen aan en uit: de notenbalk blijft op dezelfde hoogte (${topOn} / ${topOff})`)
+
+// rhythm layer: its written count "1 & 2 &" makes way for the markers, so the count is not there twice
+await page.check('#lRhythm'); await page.waitForTimeout(250)
+const doubled = await page.evaluate(() => [document.querySelectorAll('#score g.syl').length, document.querySelectorAll('#score g.beatlayer .bt.ob text').length])
+check(doubled[0] === 0 && doubled[1] > 0, 'ritmelaag met Tellen: de telling staat één keer ("&" als markering, geen tekst onder de noten)')
+await page.uncheck('#lRhythm'); await page.uncheck('#lOffbeats'); await page.waitForTimeout(250)
+
+// measure numbers sit above the staff, on the place of each measure (also with Tellen off)
+const numbers = () => page.evaluate(() => [...document.querySelectorAll('#score g.mnumlayer g.mn')].map((g) => `${g.dataset.m}=${g.querySelector('text').textContent}`).join(' '))
+// (the taiga is loaded here: "i" for its four intro measures, then 1, 2, ...)
+const pieceNow = await page.evaluate((id) => fetch(`content/deel1/${id}.json`).then((r) => r.json()), await page.inputValue('#piece'))
+const wantNumbers = pieceNow.measures.map((m, i) => `${i}=${m.intro ? 'i' : m.number}`).join(' ')
+await page.uncheck('#lBeats'); await page.waitForTimeout(250)
+const numsOff = await numbers()
+// with Tellen off the intro rests are one multi-rest sign, so only its first measure is drawn
+const wantMap = new Map(pieceNow.measures.map((m, i) => [String(i), m.intro ? 'i' : m.number]))
+const drawn = await page.$$('#score g.measure')
+check(
+  drawn.length > 0 && numsOff.split(' ').length === drawn.length && numsOff.split(' ').every((e) => wantMap.get(e.split('=')[0]) === e.split('=')[1]),
+  `maatnummers boven de notenbalk, ook met Tellen uit ("i" voor de intro-maten)${numsOff.split(' ').every((e) => wantMap.get(e.split('=')[0]) === e.split('=')[1]) ? '' : `: got ${numsOff}`}`,
+)
+check(await page.evaluate(() => { const n = document.querySelector('#score g.mnumlayer g.mn[data-m="5"]').getBoundingClientRect(); const s = document.querySelector('#score g.measure#m5 g.staff').getBoundingClientRect(); return n.right > s.left && n.left < s.left + 80 && n.bottom <= s.top + 1 }), 'maatnummer staat boven het begin van zijn maat')
+await page.check('#lBeats'); await page.waitForTimeout(250)
+// the number of the measure being played lights up
+await page.click('#source button[data-v="none"]')
+await page.click('#strip .box[data-k="12"]'); await page.click('#strip .box[data-k="12"]')
+await page.click('#play')
+const t5 = await sample(7000)
+await page.click('#play')
+const playing = t5.filter((s) => s.k !== null && !s.where.startsWith('Aftellen'))
+check(playing.length > 0 && playing.every((s) => s.num === String(pieceNow.playOrder[s.k])), 'het nummer van de maat die speelt licht op')
+// fingering is a layer too: "Vingers: uit" removes every fingering
+await page.click('#lFing button[data-v="off"]'); await page.waitForTimeout(250)
+check((await page.$$('#score g.fing')).length === 0, 'laag Vingers: "uit" verwijdert alle vingerzettingen')
+await page.click('#lFing button[data-v="special"]'); await page.waitForTimeout(250)
+check((await page.$$('#score g.fing')).length > 0, 'laag Vingers: "moeilijke" toont ze weer')
 
 // phone
 await page.setViewportSize({ width: 412, height: 915 })
