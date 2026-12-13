@@ -1,5 +1,11 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-13 (beslissing, geen codewijziging): sync tussen toestellen via de eigen site
+
+David zag dat "× geoefend" op zijn laptop (14) en tablet (22) verschilt. Dat klopt: de voortgang, het weekplan en de eigen zinnen staan per toestel in `localStorage`; samen is het 36. "× geoefend" telt elke herhaling van de lus, niet elke oefenbeurt.
+
+**Beslissing:** synchroniseren via de eigen site (PHP-script op de LWS-hosting, achter dezelfde login, per account), in plaats van een aparte server. David: "als dat pas in een latere fase is gepland, wacht daar dan op." Het blijft dus in fase 3 (V2). Vastgelegd in SPEC §4.13, §6 en §9, en in CLAUDE.md. Werkwijze vanaf nu: na elke wijziging direct committen, pushen en deployen zonder het te vragen (opdracht van David).
+
 ## 2026-12-13 (sessie 2, derde ronde op de tablet): aftellen uit het boek, grotere cijfers, laag Maatnummers
 
 ### Doel

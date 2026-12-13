@@ -185,10 +185,11 @@ De vingerzetting is zelf een laag met drie standen in de rij Lagen: **Vingers: u
 - Een eenvoudige oefenkalender (welke dagen geoefend, hoeveel minuten).
 
 ### 4.13 Synchronisatie tussen toestellen (V2)
-- Voortgang, weekplan, huiswerk, zinsindeling en markeringen worden gesynchroniseerd tussen tablet en telefoons via een **eigen server, publiek bereikbaar** (bv. een VPS), zodat het ook buitenshuis werkt (bv. bij de les huiswerk invoeren op de telefoon).
+- Voortgang, weekplan, huiswerk, zinsindeling en markeringen worden gesynchroniseerd tussen tablet en telefoons, zodat het ook buitenshuis werkt (bv. bij de les huiswerk invoeren op de telefoon).
+- **Beslissing van David (2026-12-13): via de eigen site**, niet via een aparte server. Een klein script op de LWS-hosting van steeman.be (PHP, zoals de site zelf), achter dezelfde login, bewaart de gegevens per account: de toestellen van david delen ze met elkaar, eline heeft haar eigen gegevens. Elk toestel met internet stuurt zijn wijzigingen en haalt die van de andere op. Nog te testen: mag dat script op de hosting bestanden schrijven. David: "als dat pas in een latere fase is gepland, wacht daar dan op", dus het blijft in fase 3 (V2) staan.
 - De app blijft **offline-first**: alles werkt zonder verbinding en synchroniseert zodra er verbinding is.
-- Eenvoudige beveiliging (één gebruiker, token), verbinding via HTTPS.
-- V1: gegevens lokaal per toestel, met handmatige export/import als tussenoplossing.
+- Eenvoudige beveiliging: dezelfde login als de site, verbinding via HTTPS.
+- V1: gegevens lokaal per toestel (browser, `localStorage`). Daardoor telt elk toestel apart: "14× geoefend" op het ene toestel en "22×" op het andere is samen 36. "× geoefend" telt bovendien elke herhaling (elke keer dat de lus opnieuw begint), niet elke oefenbeurt. Een export/import-knop als tussenoplossing is niet gebouwd.
 
 ### 4.14 Later
 - **Microfoonfeedback:** de app luistert mee en kleurt noten groen of rood op toonhoogte en timing; ingebouwde stemapparaat.
@@ -211,7 +212,7 @@ De vingerzetting is zelf een laag met drie standen in de rij Lagen: **Vingers: u
 - **Audio:** Web Audio API voor de gegenereerde trompetklank (sample-based) en voor sample-nauwkeurige metronomen. Tracks vertraagd met behoud van toonhoogte (time-stretching).
 - **Herhalingen en sprongen:** de speelvolgorde wordt één keer berekend in de contentpipeline (Python) en meegeleverd in de JSON. De app gebruikt die lijst voor de cursor, de zinnen, de speelvolgorde-balk en de audiotijdskaart.
 - **Hosting:** https://www.steeman.be/trompet/ op de LWS-hosting (Apache, FTP-deploy), afgeschermd met persoonlijke logins (basic auth; nu: david, eline/lerares). Eventuele andere leerlingen met een eigen boek krijgen een eigen account.
-- **Sync-server (V2):** kleine REST-service (bv. Node of Python + SQLite) in een container op een VPS, achter HTTPS.
+- **Sync (V2):** een klein script op de bestaande LWS-hosting (PHP), achter dezelfde login, met de gegevens in een bestand per account (beslissing 2026-12-13, §4.13). Een aparte VPS is niet nodig; een REST-service in een container blijft de optie als de hosting het schrijven van bestanden niet toelaat.
 - **Contentpipeline:** scripts in de repo (PDF naar afbeeldingen, Audiveris, validatie van MusicXML, generator voor de tijdskaarten), met de resultaten als versiebeheerde contentbestanden.
 
 ## 7. Fasering
@@ -235,5 +236,5 @@ Gebruikt als acceptatietest voor V1:
 1. Hoeveel lessen telt deel 1, en waar eindigt deel 1 in de PDF? (Volgt uit de scan.)
 2. Bevat de Complete uitgave aparte pagina's met extra ritme-oefeningen (bv. "zie bladzijde 55") die als eigen oefeningen in de app moeten?
 3. Welke vingerzettingsvarianten gebruikt de leraar (bv. alternatieve grepen voor hoge noten)?
-4. Welke server wordt gebruikt voor de sync (V2), en onder welke domeinnaam?
+4. Welke server wordt gebruikt voor de sync (V2), en onder welke domeinnaam? **Beantwoord 2026-12-13:** de eigen site (script op de LWS-hosting, achter de bestaande login), zie §4.13. Open: of die hosting het script bestanden mag laten schrijven.
 5. Moet de gegenereerde trompetklank realistisch zijn (samples), of volstaat een eenvoudige klank?
