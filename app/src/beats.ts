@@ -1,0 +1,330 @@
+import type { Piece, Rest } from './types'
+import { frac } from './types'
+
+/**
+ * Visible metronome (SPEC §4.4): under every measure a row with one marker per beat,
+ * at the horizontal place where the beat falls; "&" markers between them; a ring on the
+ * notehead at every rhythm tick. Everything lights up from the same clock as the cursor.
+ */
+
+/** A tick of the current play slice, in quarter notes from the slice start (negative = count-in). */
+export interface VisTick {
+  kind: 'bar' | 'rhythm'
+  t: number
+  accent: boolean
+  m: number // measure index, -1 for a count-in tick without a measure on the score
+  j: number // beat inside the measure
+  label?: string // count-in ticks only
+  id?: string // rhythm ticks: note id
+  rest?: boolean // a beat of the count-in bar that is silent (the rests of a pickup measure)
+  countIndex?: number // position in the count-in bar shown in the header ("Tel 1 2 3 4")
+  beatUnit?: number // with countIndex: length of one beat in quarters
+}
+
+export type BeatMode = 'off' | 'beats' | 'offbeats'
+
+const NS = 'http://www.w3.org/2000/svg'
+const svgEl = <T extends SVGElement>(tag: string, attrs: Record<string, string | number> = {}): T => {
+  const e = document.createElementNS(NS, tag)
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v))
+  return e as T
+}
+
+interface Geo {
+  x0: number
+  x1: number
+  bottom: number
+  len: number
+  anchors: { pos: number; x: number }[] // notes and rests
+}
+
+export class BeatLayer {
+  mode: BeatMode = 'off'
+  showRhythm = false
+  private piece!: Piece
+  private layer: SVGGElement | null = null
+  private byMeasure = new Map<number, SVGGElement>()
+  private marks = new Map<string, SVGGElement>() // `b<measure>:<beat>` and `o<measure>:<beat>`
+  private rings = new Map<string, SVGGElement>() // note id
+  private lit = new Set<SVGElement>()
+  private vis: VisTick[] = []
+  private focus: Set<number> | null = null
+
+  /** Draw the layer in the freshly rendered score. rests: the piece's rests with their position. */
+  build(svg: SVGSVGElement, piece: Piece, rests: Rest[]) {
+    this.piece = piece
+    this.lit.clear()
+    this.layer?.remove()
+    this.marks.clear()
+    this.rings.clear()
+    this.byMeasure.clear()
+    if (this.mode === 'off') return
+    const ls = lineSpacing(svg)
+    // the row hangs below the last system: make room for it
+    svg.setAttribute('height', String(svg.getBoundingClientRect().height + ls * 2.1))
+
+    const layer = svgEl<SVGGElement>('g', { class: 'beatlayer', 'font-size': ls })
+    const notesById = new Map(piece.notes.map((n) => [n.id, n]))
+    const restPos = new Map(rests.map((r) => [r.id, frac(r.pos)]))
+    const geo = new Map<number, Geo>()
+    const systemOf = new Map<number, Element>()
+    const measures = [...svg.querySelectorAll<SVGGElement>('g.measure')]
+    measures.forEach((m, i) => {
+      const mi = Number(m.id.slice(1))
+      const box = m.getBBox()
+      const anchors: Geo['anchors'] = []
+      m.querySelectorAll('g.note').forEach((g0) => {
+        const g = g0 as SVGGElement
+        const n = notesById.get(g.id)
+        const head = g.querySelector('g.notehead') as SVGGElement | null
+        if (n && head) {
+          const h = head.getBBox()
+          anchors.push({ pos: frac(n.pos), x: h.x + h.width / 2 })
+        }
+      })
+      m.querySelectorAll('g.rest').forEach((g0) => {
+          const g = g0 as SVGGElement
+        const pos = restPos.get(g.id)
+        if (pos !== undefined) {
+          const r = g.getBBox()
+          anchors.push({ pos, x: r.x + r.width / 2 })
+        }
+      })
+      anchors.sort((a, b) => a.pos - b.pos)
+      geo.set(mi, { x0: box.x, x1: box.x + box.width, bottom: box.y + box.height, len: frac(piece.measures[mi].length), anchors })
+      systemOf.set(mi, m.closest('g.system') ?? (svg as unknown as Element))
+      // measures folded into a multi-rest: each gets its share of the width
+      const multi = m.querySelector('.multiRest')
+      if (multi) {
+        const next = Number((measures[i + 1]?.id ?? 'm' + piece.measures.length).slice(1))
+        const w = box.width / (next - mi)
+        geo.get(mi)!.x1 = box.x + w
+        for (let s = 1; mi + s < next; s++) {
+          geo.set(mi + s, { x0: box.x + s * w, x1: box.x + (s + 1) * w, bottom: box.y + box.height, len: frac(piece.measures[mi + s].length), anchors: [] })
+          systemOf.set(mi + s, systemOf.get(mi)!)
+        }
+      }
+    })
+    if (!geo.size) return
+
+    // one row per system, below the lowest measure content (lyrics, dynamics)
+    const rowY = new Map<Element, number>()
+    for (const [mi, g] of geo) {
+      const s = systemOf.get(mi)!
+      rowY.set(s, Math.max(rowY.get(s) ?? 0, g.bottom + ls * 0.25))
+    }
+
+    for (const [mi, g] of geo) {
+      const m = piece.measures[mi]
+      const u = 4 / m.beatType
+      const beats = m.beatsActual
+      const off = m.pickup ? m.beats - beats : 0
+      const grp = svgEl<SVGGElement>('g', { 'data-m': mi })
+      for (let j = 0; j < beats; j++) {
+        const x = xAt(g, j * u, ls)
+        // keyed by the real beat number, so a pickup measure ("3 4") matches the ticks of the player
+        grp.appendChild(this.marker(`b${mi}:${j + off}`, x, rowY.get(systemOf.get(mi)!)!, ls, String(j + off + 1), j + off === 0))
+        if (this.mode === 'offbeats' && u === 1 && j * u + 0.5 < g.len) {
+          grp.appendChild(this.marker(`o${mi}:${j + off}`, xAt(g, j * u + 0.5, ls), rowY.get(systemOf.get(mi)!)!, ls, '', false, true))
+        }
+      }
+      layer.appendChild(grp)
+      this.byMeasure.set(mi, grp)
+    }
+    if (this.showRhythm) {
+      const ring = svgEl<SVGGElement>('g', { class: 'rings' })
+      for (const m of measures) {
+        m.querySelectorAll('g.note').forEach((g0) => {
+          const g = g0 as SVGGElement
+          const n = notesById.get(g.id)
+          const head = g.querySelector('g.notehead') as SVGGElement | null
+          if (!n || n.tieStop || !head) return
+          const h = head.getBBox()
+          const cx = h.x + h.width / 2, cy = h.y + h.height / 2
+          const e = svgEl<SVGGElement>('g', { class: 'rr', 'data-id': n.id })
+          // white gap first, so the ring also stands out on an orange (marked) note
+          e.appendChild(svgEl('ellipse', { class: 'w', cx, cy, rx: ls * 0.8, ry: ls * 0.58 }))
+          e.appendChild(svgEl('ellipse', { cx, cy, rx: ls * 0.8, ry: ls * 0.58 }))
+          ring.appendChild(e)
+          this.rings.set(n.id, e)
+        })
+      }
+      layer.appendChild(ring)
+    }
+    ;(measures[0].closest('g.system')?.parentElement ?? svg).appendChild(layer)
+    this.layer = layer
+    this.applyFocus()
+    this.update(this.lastQ)
+  }
+
+  private marker(key: string, x: number, yTop: number, ls: number, label: string, one: boolean, offbeat = false): SVGGElement {
+    const g = svgEl<SVGGElement>('g', { class: 'bt' + (one ? ' one' : '') + (offbeat ? ' ob' : '') })
+    const top = yTop + (offbeat ? ls * 0.18 : 0)
+    const cy = yTop + ls * 1.1
+    if (label) {
+      g.appendChild(svgEl('circle', { class: 'halo', cx: x, cy, r: ls * (one ? 0.72 : 0.64) }))
+      const t = svgEl<SVGTextElement>('text', { x, y: cy + ls * 0.3, 'font-size': ls * (one ? 0.95 : 0.84) })
+      t.textContent = label
+      g.appendChild(t)
+    }
+    g.appendChild(svgEl('line', { class: 'tk', x1: x, y1: top, x2: x, y2: yTop + ls * (offbeat ? 0.5 : 0.42) }))
+    this.marks.set(key, g)
+    return g
+  }
+
+  /** Ticks of the slice that is playing now. */
+  setTicks(vis: VisTick[]) {
+    this.vis = vis
+    this.update(this.lastQ)
+  }
+
+  private lastQ: number | null = null
+
+  /** Light what sounds at quarter position q (null = not playing). */
+  update(q: number | null) {
+    this.lastQ = q
+    const next = new Set<SVGElement>()
+    if (q !== null) {
+      let bar: VisTick | null = null
+      for (const v of this.vis) {
+        if (v.kind !== 'bar' || v.t > q + 1e-3) continue
+        if (!bar || v.t >= bar.t) bar = v
+      }
+      if (bar && bar.m >= 0) {
+        const b = this.marks.get(`b${bar.m}:${bar.j}`)
+        if (b) next.add(b)
+        // the "&" marker takes over halfway through the beat
+        const unit = 4 / this.piece.measures[bar.m].beatType
+        const o = this.marks.get(`o${bar.m}:${bar.j}`)
+        if (o && q >= bar.t + unit / 2 - 1e-3) next.add(o)
+      }
+      for (const v of this.vis) {
+        if (v.kind !== 'rhythm' || !v.id) continue
+        if (v.t <= q && q < v.t + 0.3) {
+          const r = this.rings.get(v.id)
+          if (r) next.add(r)
+        }
+      }
+    }
+    for (const e of this.lit) if (!next.has(e)) e.classList.remove('cur')
+    for (const e of next) if (!this.lit.has(e)) e.classList.add('cur')
+    this.lit = next
+  }
+
+  setFocus(measures: Set<number> | null) {
+    this.focus = measures
+    this.applyFocus()
+  }
+
+  private applyFocus() {
+    // per marker, not per group: a count-in tick outside the phrase still lights up at full strength
+    for (const [mi, g] of this.byMeasure) {
+      const dim = !!this.focus && !this.focus.has(mi)
+      for (const c of g.children) c.classList.toggle('dim', dim)
+    }
+    for (const r of this.rings.values()) {
+      const n = this.piece.notes.find((x) => x.id === r.dataset.id)
+      r.classList.toggle('dim', !!this.focus && (!!n && !this.focus.has(n.measure)))
+    }
+  }
+}
+
+/** Horizontal place of quarter position t inside the measure: on a note or rest, else evenly between the neighbours. */
+function xAt(g: Geo, t: number, ls: number): number {
+  const a = g.anchors
+  const endPad = ls * 0.8
+  const start = a.length ? a[0] : { pos: 0, x: g.x0 + ls * 0.6 }
+  const end = a.length ? { pos: g.len, x: g.x1 - endPad } : { pos: g.len, x: g.x1 - endPad }
+  let lo = start, hi = end
+  for (let i = 0; i < a.length; i++) {
+    if (Math.abs(a[i].pos - t) < 1e-6) return a[i].x
+    if (a[i].pos < t) lo = a[i]
+    else { hi = a[i]; break }
+  }
+  const f = (t - lo.pos) / (hi.pos - lo.pos || 1)
+  return lo.x + f * (hi.x - lo.x)
+}
+
+function lineSpacing(svg: SVGSVGElement): number {
+  const ys = [...svg.querySelectorAll<SVGPathElement>('g.measure path')].slice(0, 5).map((p) => {
+    const m = /M\s*[-\d.]+\s+([-\d.]+)/.exec(p.getAttribute('d') || '')
+    return m ? Number(m[1]) : NaN
+  })
+  const d = ys[1] - ys[0]
+  return Number.isFinite(d) && d > 0 ? d : 180
+}
+
+/** The count-in bar in the header ("Tel 1 2 3 4"): every tick with a countIndex, silent beats shown as rests. */
+export class CountView {
+  private boxes: HTMLSpanElement[] = []
+  private on = -1
+  constructor(private el: HTMLElement) {}
+  /** Returns true when the display is visible. */
+  update(vis: VisTick[], q: number | null): boolean {
+    const ticks = vis.filter((v) => v.countIndex !== undefined).sort((a, b) => a.countIndex! - b.countIndex!)
+    const last = ticks[ticks.length - 1]
+    const active = q !== null && !!last && q < last.t + (last.beatUnit ?? 1) - 1e-3
+    this.el.hidden = !active
+    if (!active) return false
+    if (this.boxes.length !== ticks.length) {
+      this.el.innerHTML = 'Tel '
+      this.boxes = ticks.map((v) => {
+        const s = document.createElement('span')
+        s.className = 'c' + (v.rest ? ' r' : '')
+        this.el.appendChild(s)
+        return s
+      })
+    }
+    let cur = -1
+    ticks.forEach((v, i) => {
+      this.boxes[i].textContent = v.rest ? '–' : v.label ?? String(v.j + 1)
+      if (v.t <= q! + 1e-3) cur = i
+    })
+    if (cur !== this.on) {
+      this.on = cur
+      this.boxes.forEach((b, i) => b.classList.toggle('on', i === cur))
+    }
+    return true
+  }
+}
+
+/**
+ * Give every rest in the MusicXML an id and find its position, walking the notes in order
+ * (notes have a known position, rests fill the gaps). Verovio keeps the id in the score SVG,
+ * so the cursor can light rests up like notes.
+ */
+export function readRests(doc: XMLDocument, piece: Piece): Rest[] {
+  const out: Rest[] = []
+  const f = (n: number, d: number) => {
+    const g = gcd(n, d)
+    n /= g; d /= g
+    return d === 1 ? String(n) : `${n}/${d}`
+  }
+  const notesById = new Map(piece.notes.map((n) => [n.id, n]))
+  let divisions = 1
+  let mi = -1
+  doc.querySelectorAll('part > measure').forEach((m) => {
+    mi++
+    const d = m.querySelector('attributes > divisions')
+    if (d) divisions = Number(d.textContent) || 1
+    const full = piece.measures[mi] ? frac(piece.measures[mi].length) : 0
+    let cursor = 0 // position inside the measure, in MusicXML duration units
+    m.querySelectorAll(':scope > note').forEach((n, i) => {
+      const units = Number(n.querySelector('duration')?.textContent ?? 0)
+      if (n.querySelector('rest')) {
+        const id = `r${mi}n${i}`
+        n.setAttribute('id', id)
+        out.push({ id, measure: mi, pos: f(cursor, divisions), dur: f(units, divisions) })
+        cursor = n.querySelector('rest')?.getAttribute('measure') === 'yes' ? Math.round(full * divisions) : cursor + units
+      } else {
+        const known = notesById.get(n.getAttribute('id')!)
+        cursor = known ? Math.round((frac(known.pos) + frac(known.dur)) * divisions) : cursor + units
+      }
+    })
+    // the SVG measure gets this id too, so the layer can find it back (multi-rests keep the first one)
+    m.setAttribute('id', `m${mi}`)
+  })
+  return out
+}
+
+const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a)

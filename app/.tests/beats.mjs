@@ -1,0 +1,138 @@
+// Visible metronome on the staff (SPEC §4.4): one marker per beat per measure, markers light up
+// in step with the cursor, rests lighting up, the count-in of a piece that starts with a pickup
+// ("Tel – – 3 4": the missing beats are silent rests, the ticks fall on the pickup notes), "&" markers, layer off.
+// Run against the dev server: node .tests/beats.mjs   (screenshots in $OUT, default /tmp)
+import { chromium } from 'playwright'
+const out = process.env.OUT || '/tmp'
+const browser = await chromium.launch()
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+const logs = []
+page.on('pageerror', (e) => logs.push('[pageerror] ' + e.message))
+const fails = []
+const check = (ok, msg) => { if (!ok) fails.push(msg); console.log((ok ? 'ok   ' : 'FAIL ') + msg) }
+
+const state = () =>
+  page.evaluate(() => {
+    const cur = document.querySelector('#strip .box.cur')
+    const count = document.querySelector('#count')
+    return {
+      k: cur ? Number(cur.dataset.k) : null,
+      where: document.querySelector('#where').textContent,
+      lit: [...document.querySelectorAll('#score g.beatlayer .bt.cur')].map((e) => `${e.parentElement.dataset.m}:${e.querySelector('text')?.textContent ?? '&'}`),
+      rings: document.querySelectorAll('#score g.beatlayer .rr.cur').length,
+      cur: [...document.querySelectorAll('#score g.note.current, #score g.rest.current, #score g.mRest.current')].map((e) => e.id).join(','),
+      count: count.hidden ? null : [...document.querySelectorAll('#count .c')].map((e) => (e.classList.contains('on') ? `[${e.textContent}]` : e.textContent)).join(' '),
+    }
+  })
+
+const sample = async (ms) => {
+  const seen = []
+  const until = Date.now() + ms
+  while (Date.now() < until) {
+    const s = await state()
+    const key = JSON.stringify(s)
+    if (seen[seen.length - 1]?.key !== key) seen.push({ key, s })
+  }
+  return seen.map((x) => x.s)
+}
+
+const ids = ['094-melodie-van-carmen', '095-melodie-van-de-taiga']
+await page.goto('http://localhost:5180/?view=practice')
+await page.waitForSelector('#score svg')
+await page.evaluate(() => localStorage.removeItem('hls:settings'))
+for (const id of ids) {
+  await page.selectOption('#piece', id)
+  await page.waitForSelector('#score svg g.beatlayer')
+  await page.waitForTimeout(300)
+  // expected beats straight from the content JSON
+  const piece = await page.evaluate((id) => fetch(`content/deel1/${id}.json`).then((r) => r.json()), id)
+  const got = await page.evaluate(() => [...document.querySelectorAll('#score g.beatlayer g[data-m]')].map((g) => `${g.dataset.m}=${g.querySelectorAll('.bt:not(.ob)').length}`).join(' '))
+  const want = piece.measures.map((m, i) => `${i}=${m.beatsActual}`).join(' ')
+  check(got === want, `${id}: één marker per tel per maat (${got === want ? piece.measures.length + ' maten' : `got ${got} want ${want}`})`)
+}
+
+// metronome only (synth clock), whole piece, 70 %: markers follow the cursor measure by measure
+await page.evaluate(() => localStorage.removeItem('hls:settings'))
+await page.selectOption('#piece', ids[0])
+await page.waitForSelector('#score svg g.beatlayer')
+await page.evaluate(() => document.querySelector('#controls').classList.remove('collapsed'))
+await page.click('#source button[data-v="none"]')
+await page.check('#lOffbeats')
+await page.click('#rhythmClick')
+await page.click('#play')
+const trace = await sample(9500)
+await page.screenshot({ path: `${out}/40-beats-playing.png` })
+await page.click('#play')
+console.log(trace.map((s) => `${s.where || '-'} | ${s.lit.join(' ') || '-'} | ring ${s.rings} | ${s.count ?? ''} | ${s.cur}`).join('\n'))
+const piece = await page.evaluate((id) => fetch(`content/deel1/${id}.json`).then((r) => r.json()), ids[0])
+const intro = trace.filter((s) => s.count !== null)
+check(intro.some((s) => s.count === '[–] – 3 4'), 'opmaat: aftellen als een volle maat, "Tel – – 3 4", de ontbrekende tellen als rust')
+check(trace.some((s) => s.count === '– – [3] 4' && s.cur === 'n1' && s.lit.includes('0:3')), 'opmaat: tel 3 licht op (kop en partituur) precies op de eerste opmaatnoot')
+check(!intro.some((s) => s.count.includes('[1]')), 'opmaat: geen tik op de rusten 1 en 2 in de telling')
+const inPiece = trace.filter((s) => s.k !== null && !s.where.startsWith('Aftellen'))
+check(inPiece.length > 10, 'metronoom: de maat loopt mee')
+const wrongMeasure = inPiece.filter((s) => s.lit.some((l) => Number(l.split(':')[0]) !== piece.playOrder[s.k]))
+check(wrongMeasure.length === 0, `oplichtende tel ligt in de maat van de cursor (${wrongMeasure.length} fout)`)
+const noBeat = inPiece.filter((s) => s.lit.length === 0)
+check(noBeat.length === 0, 'altijd een tel aan het licht')
+const both = inPiece.filter((s) => s.lit.length === 2)
+check(both.length > 0 && both.every((s) => s.lit.some((l) => l.endsWith(':&'))), '"&"-markering licht op na de halve tel')
+check(inPiece.some((s) => s.rings > 0), 'ritmetik: ring rond de nootkop op het moment van de aanslag')
+
+await page.evaluate(() => localStorage.removeItem('hls:settings'))
+await page.goto('http://localhost:5180/?view=practice')
+await page.waitForSelector('#score svg g.beatlayer')
+
+// with the book track the count-in is the real measure before the phrase, lit on the score
+await page.evaluate(() => document.querySelector('#controls').classList.remove('collapsed'))
+await page.click('#source button[data-v="track"]')
+await page.click('.chip[data-key="5-8"]')
+await page.waitForTimeout(200)
+const dimmed = await page.evaluate(() => document.querySelectorAll('#score g.beatlayer .bt.dim').length)
+check(dimmed > 0, `zin gekozen: tellen buiten de zin gedimd (${dimmed} tellen)`)
+await page.click('#play')
+const t2 = await sample(6000)
+await page.click('#play')
+console.log(t2.map((s) => `${s.where || '-'} | ${s.lit.join(' ') || '-'} | ${s.count ?? ''}`).join('\n'))
+const lead = piece.playOrder[4]
+check(t2.some((s) => s.where === 'Aftellen…' && s.lit.some((l) => l.startsWith(`${lead}:`))), 'aftellen: de maat vóór de zin (maat 4) licht op in de partituur')
+check(t2.some((s) => s.k === 5), 'boek-track: cursor in de zin na het aftellen')
+
+// rests light up like notes: the quarter rest in Carmen maat 4 (second time through, exactly on beat 2) and the intro of the taiga
+await page.click('#source button[data-v="none"]')
+await page.click('#strip .box[data-k="12"]'); await page.click('#strip .box[data-k="12"]')
+await page.click('#play')
+const t3 = await sample(9000)
+await page.click('#play')
+console.log(t3.map((s) => `${s.where || '-'} | ${s.lit.join(' ') || '-'} | ${s.count ?? ''} | ${s.cur}`).join('\n'))
+const onRest = t3.filter((s) => s.cur === 'r4n1')
+check(onRest.length > 0 && onRest.every((s) => s.lit.join(' ') === '4:2'), 'rust: de kwarttrust licht op, precies zolang als tel 2 brandt')
+check(t3.some((s) => s.where.startsWith('Maat 4') && s.lit.join(' ') === '4:1' && s.cur === 'n18') && t3.some((s) => s.where.startsWith('Maat 4') && s.lit.join(' ') === '4:3' && s.cur === 'n19'), 'rust: de noten vóór en na de rust lichten op tel 1 en 3')
+await page.evaluate(() => { const s = document.querySelector('#piece'); s.value = '095-melodie-van-de-taiga'; s.dispatchEvent(new Event('change')) })
+await page.waitForFunction(() => document.querySelectorAll('#score g.mRest').length > 0)
+await page.click('#source button[data-v="track"]')
+await page.click('#play')
+const t4 = await sample(11000)
+await page.click('#play')
+console.log(t4.map((s) => `${s.where || '-'} | ${s.count ?? ''} | ${s.cur}`).join('\n'))
+check(t4.some((s) => s.where === 'Intro 1' && s.cur === 'r0n0') && t4.some((s) => s.where === 'Intro 2' && s.cur === 'r1n0'), 'rust: de intro-rustmaten van de taiga lichten maat voor maat op')
+check(t4.some((s) => s.count === '[1] 2 3 1 2 3'), 'taiga (geen opmaat): aftellen blijft "Tel 1 2 3 1 2 3" (de tikken van de track)')
+
+// layer off, and "&" switches it on again
+await page.uncheck('#lOffbeats'); await page.uncheck('#lBeats')
+await page.waitForTimeout(200)
+check((await page.$$('#score g.beatlayer')).length === 0, 'telling uit: geen laag')
+await page.check('#lOffbeats')
+await page.waitForTimeout(200)
+check((await page.$$('#score g.beatlayer')).length === 1 && (await page.$$('#score g.beatlayer .bt.ob')).length > 0, 'laag Tellen staat in de rij Lagen; "met &" zet hem aan met halve tellen')
+
+// phone
+await page.setViewportSize({ width: 412, height: 915 })
+await page.evaluate(() => document.querySelector('#controls').classList.remove('collapsed'))
+await page.check('#lBeats')
+await page.waitForTimeout(400)
+await page.screenshot({ path: `${out}/41-beats-phone.png` })
+
+console.log(logs.join('\n') || 'geen paginafouten')
+await browser.close()
+if (fails.length || logs.length) { console.log(`\n${fails.length} gefaald`); process.exit(1) }

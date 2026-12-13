@@ -1,5 +1,47 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-13 (sessie 2): zichtbare tellen op de notenbalk
+
+### Doel
+Verder bouwen zonder de PDF-scan (nog niet op de fileshare). Gekozen: het bovenste backlog-item dat David zelf vroeg, de zichtbare metronoomtikken (SPEC §4.4).
+
+### Wat
+1. **`app/src/beats.ts` (nieuw):** `BeatLayer` tekent onder elke notenbalkregel per maat een markering per tel (streepje + nummer, tel 1 groter en blauw). De x-positie komt van de nootkoppen en rusten in de Verovio-SVG; valt een tel tussen twee elementen, dan wordt de plaats ertussen verdeeld. `CountView` toont "Tel 1 2 3" in de kop bij het aftellen zonder track. `indexRests` geeft elke rust een id en een positie.
+2. **Schakelaar "Tellen op de notenbalk"** bij Opties: Uit / 1 2 3 / 1 & 2 &. Staat los van het geluid (maattik mag uit staan).
+3. **Oplichten:** `Player.clock()` is nu de gemeenschappelijke klok van de cursor en de tellen (met correctie voor de uitgangslatentie van de AudioContext). `Player.visTicks` somt de tikken van de lopende zin op, inclusief het aftellen. De tel die klinkt krijgt een blauwe cirkel; met "Ritme" aan krijgt de noot een oranje ring (met witte tussenruimte, zodat hij ook op een oranje noot zichtbaar is).
+4. **Aftellen:** bij de boek-track is dat de echte maat vóór de zin, die licht op in de partituur. Zonder track (trompetklank of stil) telt de kop "Tel 1 2 3 4"; de labels van de maattellen bij een opmaat waren fout ("1 2 1 2") en zijn gecorrigeerd.
+5. **Intro-rustmaten** ("Intro 4") worden met de telling aan als losse rustmaten getoond, elk met 1 2 3. Met de telling uit blijft het één teken.
+6. **Test:** `app/.tests/beats.mjs`: één marker per tel per maat (beide stukken), tellen lopen synchroon met de cursormaat, "&" na de halve tel, ring bij de aanslag, aftellen in de kop, aftellen op de maat vóór de zin bij de track, gedimd buiten de zin, laag weg bij Uit.
+
+### Resultaat
+Typecheck OK; `beats.mjs`, `week.mjs`, `phone.mjs` en `offline.mjs` (tegen `vite preview`) slagen. `npm run build` OK.
+
+### Notes / follow-ups
+- Gecommit en gedeployd samen met de opvolgende sessie (zie boven).
+- Op de tablet nog niet bekeken door David: grootte van de cijfers en de afstand tot de notenbalk (met notennamen eronder staat de rij lager). Aan te passen in `marker()` in `beats.ts`.
+- De dev-server op 5180 draait nog (van sessie 1). Een achtergebleven `vite preview` op poort 4173 is tijdens de test gestopt.
+
+## 2026-12-13 (sessie 2, vervolg): rusten licht op, opmaat als volle maat, Tellen als laag
+
+### Doel
+Opmerkingen van David na de zichtbare tellen: rusten lichten nog niet op, een opmaat aan het begin van het stuk moet als een volle maat geteld worden ("kwartrust kwartrust tik tik"), en de tellen moeten een gewone laag zijn naast Ritme en Notennamen.
+
+### Wat
+1. **Rusten licht op:** `readRests` (was `indexRests`) leest elke rust uit de MusicXML met id, positie en duur en zet ze in `piece.rests`; de tijdlijn krijgt `rests`; de cursor kiest de laatst begonnen noot of rust. Geldt ook voor hele-maat-rusten (`g.mRest`) en de intro-rustmaten van de taiga.
+2. **Opmaat als volle maat** (`Player`): bij een slice die op maat 0 begint en een opmaat heeft, is het aftellen de opmaat zelf: de ontbrekende tellen zijn stil (trompetklank) of de track start pas na een stille inleiding (`beginTrack`, `trackStartAt`); de eigen aftelling van de opname wordt overgeslagen. De tikken op de opmaatbeaten klinken ook met de maattik uit (`TickEvent.countIn`). De kop toont "Tel – – 3 4" (`VisTick.countIndex`, `rest`). Stukken zonder opmaat (taiga) tellen onveranderd.
+3. **Laag Tellen:** checkbox "Tellen" en "met &" in de rij Lagen, in plaats van de schakelaar bij Opties.
+4. **Bugfix onderweg:** de positie van een rust stond op 1/divisions van de juiste plaats (cursor te vroeg, ankers van de tellenlaag fout).
+5. **Test** `beats.mjs` uitgebreid: opmaat-telling (kop en partituur), kwarttrust precies op tel 2, intro-rustmaten, laag aan/uit.
+
+### Resultaat
+Typecheck OK; `beats.mjs`, `week.mjs`, `phone.mjs` en `offline.mjs` slagen; `npm run build` OK. Getest in headless Chromium, niet op de tablet.
+
+### Resultaat live
+Op verzoek van David gecommit en gedeployd (`tools/deploy.sh --no-audio`, mp3's ongewijzigd). Gecontroleerd op https://www.steeman.be/trompet/: zonder login en met fout wachtwoord 401, david en eline 200, geen paginefouten, laag Tellen aan, aftellen "Tel – – 3 4" met de noten van de opmaat op tel 3 en 4. Niet gepusht naar GitHub (niet gevraagd).
+
+### Notes / follow-ups
+- Interpretatie om te bevestigen door David: bij "kwartrust kwartrust tik tik" vallen de tikken 3 en 4 samen met de opmaatnoten; de opmaat komt dus niet ná de telmaat.
+
 ## 2026-12-13: Spec, prototype les 19, online achter login, weekplanner, lesintro, offline, git
 
 ### Doel

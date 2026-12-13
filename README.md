@@ -26,9 +26,9 @@ tools/build_content.py       bouwt de app-content: MusicXML + JSON (noten, speel
 tools/headpitch.py           hulp bij omzetten: berekent toonhoogtes van nootkoppen op een (scheve) foto
 content/deel1/lessen.json    per les: nieuwe noten, begrippen (lesintro + woordenlijst)
 app/                         de app (Vite + TypeScript, Verovio voor de notatie)
-app/src/main.ts              oefenscherm + tabbladen; planner.ts (weekplan-logica), today.ts (tab Vandaag), lesson.ts (tab Les)
+app/src/main.ts              oefenscherm + tabbladen; planner.ts (weekplan-logica), today.ts (tab Vandaag), lesson.ts (tab Les), beats.ts (zichtbare tellen op de notenbalk)
 app/public/sw.js             service worker (offline), manifest.webmanifest + icon-*.png (installeren)
-app/.tests/                  Playwright-tests (week.mjs: weekplanner; offline.mjs: offline tegen `npm run preview`; phone.mjs)
+app/.tests/                  Playwright-tests (week.mjs: weekplanner; offline.mjs: offline tegen `npm run preview`; phone.mjs; beats.mjs: zichtbare metronoom)
 app/public/content, audio    gegenereerd door build_content.py (niet met de hand bewerken)
 ```
 
@@ -104,3 +104,5 @@ Bekende beperkingen van het prototype: trompetklank is eenvoudig (synthese, geen
 - **Weekplanner:** huiswerk invoeren na de les (les, stukken, notitie van de leraar, minuten per dag), plan vrijdag tot woensdag, afvinken, gemiste dagen inhalen, rood/oranje overdragen naar de volgende week. Opgeslagen in de browser (`localStorage`, per toestel; synchronisatie is V2).
 - **Offline:** de service worker bewaart wat geopend werd; knop "Offline beschikbaar maken" (tab Vandaag) downloadt alle stukken en tracks. Getest: offline herladen, boek-track vanaf maat 5 (Range-verzoek) speelt met cursor. Installeren: in Chrome op Android "Toevoegen aan startscherm".
 - Een nieuwe versie online wordt bij het volgende openen met netwerk opgehaald (index.html en content: eerst netwerk; JS/CSS hebben een hash in de naam).
+- **Zichtbare metronoom (2026-12-13):** onder elke maat de tellen 1 2 3 op de plaats waar ze vallen; de tel die klinkt licht op. Laag "Tellen" in de rij Lagen, met "met &" voor de halve tellen. Met "Ritme" aan krijgt elke noot een ring op de aanslag. Rusten lichten op zoals noten. Zie SPEC §4.4.
+- **Opmaat als volle maat geteld (2026-12-13):** bij een stuk dat met een opmaat begint is het aftellen "kwartrust kwartrust tik tik": tellen 1 en 2 stil, 3 en 4 op de opmaatnoten ("Tel – – 3 4" in de kop).

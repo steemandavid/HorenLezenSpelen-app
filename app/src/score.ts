@@ -2,6 +2,7 @@ import createVerovioModule from 'verovio/wasm'
 import { VerovioToolkit } from 'verovio/esm'
 import { fingering, solfege, specialReason } from './music'
 import { frac, type Piece } from './types'
+import { BeatLayer, type BeatMode, readRests } from './beats'
 
 export interface LayerOptions {
   rhythm: boolean // rhythm only: one line, no pitches, counting below
@@ -9,6 +10,7 @@ export interface LayerOptions {
   fingering: 'off' | 'special' | 'all'
   colorSpecial: boolean
   bookLayout: boolean // keep the book's line breaks
+  beats: BeatMode // visible metronome under the staff
   zoom: number // 30..70
 }
 
@@ -36,6 +38,8 @@ export class ScoreView {
   private xml = ''
   piece!: Piece
   userMarks = new Set<number>()
+  readonly beats = new BeatLayer()
+  private rests: import('./types').Rest[] = []
   onNoteClick: ((noteId: string, measureIdx: number) => void) | null = null
   onMeasureClick: ((measureIdx: number) => void) | null = null
 
@@ -47,6 +51,9 @@ export class ScoreView {
     this.tk = await toolkit()
     this.piece = piece
     this.xml = xml
+    // rests are not in the content JSON: read them here, the player needs them for the cursor
+    piece.rests = readRests(new DOMParser().parseFromString(xml, 'application/xml'), piece)
+    this.rests = piece.rests
   }
 
   private transform(o: LayerOptions): string {
@@ -103,6 +110,9 @@ export class ScoreView {
         noteEl.appendChild(ly) // MusicXML order: ... notations, lyric
       })
     }
+    // with the visible metronome the intro rests are spread out: every rest measure gets its own beats
+    if (o.beats !== 'off') doc.querySelectorAll('measure-style').forEach((ms) => ms.parentElement?.remove())
+    this.rests = readRests(doc, this.piece)
     return new XMLSerializer().serializeToString(doc)
   }
 
@@ -130,6 +140,8 @@ export class ScoreView {
     let html = ''
     for (let p = 1; p <= this.tk.getPageCount(); p++) html += this.tk.renderToSVG(p)
     this.el.innerHTML = html
+    this.beats.mode = o.beats
+    this.beats.build(this.el.querySelector('svg')!, this.piece, this.rests)
     // colour special notes
     if (o.colorSpecial && !o.rhythm) {
       for (const n of this.piece.notes) {
@@ -143,9 +155,9 @@ export class ScoreView {
     return this.el.querySelector(`g#${id}`)
   }
 
-  /** Highlight the currently sounding note(s). */
+  /** Highlight the currently sounding note or rest. */
   setCurrent(id: string | null) {
-    this.el.querySelectorAll('g.note.current').forEach((e) => e.classList.remove('current'))
+    this.el.querySelectorAll('g.note.current, g.rest.current, g.mRest.current').forEach((e) => e.classList.remove('current'))
     if (!id) return
     const e = this.noteEl(id)
     if (e) {
@@ -160,7 +172,8 @@ export class ScoreView {
 
   /** Dim everything outside the given set of measure indices (selected phrase). */
   setFocus(measureIdx: Set<number> | null) {
-    for (const n of this.piece.notes) {
+    this.beats.setFocus(measureIdx)
+    for (const n of [...this.piece.notes, ...(this.piece.rests ?? [])]) {
       const e = this.noteEl(n.id)
       if (!e) continue
       e.classList.toggle('dim', !!measureIdx && !measureIdx.has(n.measure))

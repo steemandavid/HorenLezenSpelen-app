@@ -40,6 +40,13 @@ export interface Note {
   fermata: boolean
 }
 
+export interface Rest {
+  id: string // `r<measure>n<index>`, assigned by the app (readRests): the same id as in the score SVG
+  measure: number
+  pos: string // quarters from measure start
+  dur: string
+}
+
 export interface Phrase {
   start: number // index into playOrder
   end: number // inclusive
@@ -71,6 +78,7 @@ export interface Piece {
   newNotes: string[]
   measures: Measure[]
   notes: Note[]
+  rests?: Rest[] // filled in by the app from the MusicXML (score.ts)
   playOrder: number[]
   phrases: Phrase[]
   audio: { file: string; timemap?: TimeMap } | null

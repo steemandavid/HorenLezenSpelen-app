@@ -2,6 +2,7 @@ import './style.css'
 import { Player, type PlayOptions, type Source } from './player'
 import { ScoreView, type LayerOptions } from './score'
 import { orderLabels } from './timeline'
+import { CountView } from './beats'
 import type { IndexEntry, Phrase, Piece } from './types'
 import { LessonView, type Lesson } from './lesson'
 import { TodayView, savePlan } from './today'
@@ -30,7 +31,7 @@ let tapStart: number | null = null // playOrder index of first tap
 let nokStreak = 0
 let wakeLock: any = null
 
-const layers: LayerOptions = { rhythm: false, names: false, fingering: 'special', colorSpecial: true, bookLayout: false, zoom: 48 }
+const layers: LayerOptions = { rhythm: false, names: false, fingering: 'special', colorSpecial: true, bookLayout: false, zoom: 48, beats: 'beats' }
 const opts: PlayOptions = {
   source: 'track', tempo: 0.7, barClick: false, rhythmClick: false, barVolume: 0.7, rhythmVolume: 0.6,
   synthVolume: 0.8, countIn: true, loop: true, rhythmOnly: false,
@@ -40,6 +41,7 @@ Object.assign(layers, JSON.parse(localStorage.getItem(settingsKey) || '{}').laye
 const persistSettings = () => localStorage.setItem(settingsKey, JSON.stringify({ opts, layers }))
 
 const score = new ScoreView($('score'))
+const countView = new CountView($('count'))
 const player = new Player()
 const pieceCache = new Map<string, Piece>()
 const fetchPiece = async (id: string): Promise<Piece> => {
@@ -155,6 +157,7 @@ async function openPiece(id: string) {
 
 function render() {
   if (!piece || !document.body.classList.contains('in-practice')) return
+  score.beats.showRhythm = opts.rhythmClick
   score.render(layers)
   applyFocus()
   renderStrip()
@@ -287,6 +290,7 @@ function setTempo(t: number) {
 // ---------- playback ----------
 function play() {
   player.start(sel.a, sel.b, opts)
+  score.beats.setTicks(player.visTicks)
   $('play').textContent = '■'
   $('play').classList.add('on')
   try { (navigator as any).wakeLock?.request('screen').then((w: any) => (wakeLock = w)).catch(() => {}) } catch { /* */ }
@@ -304,6 +308,11 @@ player.onState = (s) => {
   document.querySelectorAll('#strip .box.cur').forEach((e) => e.classList.remove('cur'))
   if (s.playing) document.querySelector(`#strip .box[data-k="${s.k}"]`)?.classList.add('cur')
   if (!s.playing) stop()
+}
+// visible metronome: beats on the staff and the "Tel 1 2 3" display while counting in
+player.onClock = (q) => {
+  score.beats.update(q)
+  $('where').hidden = countView.update(player.visTicks, q)
 }
 player.onLoop = () => {
   const pr = (stored.progress[sel.key] ||= {})
@@ -338,8 +347,10 @@ function syncControls() {
   }
   chk('lRhythm', () => layers.rhythm, (v) => { layers.rhythm = v; opts.rhythmOnly = v; player.update({ rhythmOnly: v }); render() })
   chk('lNames', () => layers.names, (v) => { layers.names = v; render() })
+  chk('lBeats', () => layers.beats !== 'off', (v) => { layers.beats = v ? (layers.beats === 'off' ? 'beats' : layers.beats) : 'off'; render() })
+  chk('lOffbeats', () => layers.beats === 'offbeats', (v) => { layers.beats = v ? 'offbeats' : 'beats'; render() })
   chk('barClick', () => opts.barClick, (v) => player.update({ barClick: (opts.barClick = v) }))
-  chk('rhythmClick', () => opts.rhythmClick, (v) => player.update({ rhythmClick: (opts.rhythmClick = v) }))
+  chk('rhythmClick', () => opts.rhythmClick, (v) => { player.update({ rhythmClick: (opts.rhythmClick = v) }); render() })
   chk('countIn', () => opts.countIn, (v) => (opts.countIn = v))
   chk('loop', () => opts.loop, (v) => player.update({ loop: (opts.loop = v) }))
   const rng = (id: string, get: () => number, set: (v: number) => void) => {

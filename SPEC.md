@@ -75,7 +75,7 @@ Prioriteit: **V1** = eerste bruikbare versie, **V2** = tweede fase, **Later** = 
 
 ### 4.2 Partituurweergave (V1)
 - Weergave van het stuk als notenschrift, geoptimaliseerd voor tablet in liggende stand (grote noten, schermvullend, scherm blijft aan). Op de telefoon ook bruikbaar.
-- Meelopende cursor tijdens het afspelen, die bij herhalingen en sprongen mee springt.
+- Meelopende cursor tijdens het afspelen, die bij herhalingen en sprongen mee springt. Rusten (ook hele-maat-rusten en de intro-rustmaten) lichten net zo lang op als ze duren (2026-12-13).
 - Tikken op een maat = afspelen vanaf die maat; slepen over maten = tijdelijke zin.
 - Notennamen in do-re-mi (do, re, mi, fa, sol, la, si; met kruis/mol: fa♯, sib, mib …), optioneel onder de noten.
 
@@ -103,12 +103,19 @@ De lagen zijn **vrije schakelaars** die de gebruiker in elke combinatie aan- en 
   2. **Ritmetik:** tikt het ritme van de noten zelf.
 - **Inleidend aftellen:** 1 of 2 maten (instelbaar); intro-rustmaten uit het boek worden zichtbaar meegeteld ("Tel: 1 2 3, 2 2 3, 3 2 3").
 - Bronnen: gegenereerde klank, boek-track (§4.5) of enkel metronoom(en), elk te combineren.
-- **Zichtbare tellen** (gepland, V2; gevraagd 2026-12-13): tijdens het afspelen (boek-track of trompetklank) worden de metronoomtikken ook **op de notenbalk getoond**. Zo zie je waar de tellen vallen: op een noot, tussen twee noten, of midden in een lange of gepunteerde noot.
+- **Zichtbare tellen** (V2, **gebouwd 2026-12-13**; gevraagd door David): tijdens het afspelen (boek-track of trompetklank) worden de metronoomtikken ook **op de notenbalk getoond**. Zie "Gebouwd" onderaan dit punt. Zo zie je waar de tellen vallen: op een noot, tussen twee noten, of midden in een lange of gepunteerde noot.
   - **Telstreepjes:** onder (of boven) de notenbalk een rij markeringen op de juiste horizontale plaats per tel, met het telnummer (1, 2, 3 …). Tel 1 is groter of in accentkleur. Desgewenst ook de tussentellen ("&") kleiner.
   - **Oplichten op het moment zelf:** de markering van de tel die nu klinkt, licht op, synchroon met de maattik (zelfde kleur als de maattik). De ritmetik krijgt een eigen kleur bij de nootkop (die van de ritmemetronoom), zodat je bv. ziet dat tel 2 *in* een gepunteerde kwartnoot valt.
   - **Plaats tussen noten:** valt een tel niet samen met een nootbegin, dan wordt de x-positie geïnterpoleerd tussen de omliggende noten of rusten in die maat. Bij een lange noot (halve, gepunteerde) verdelen de tellen de ruimte tot de volgende noot.
   - **Aan/uit:** werkt los van het geluid. Ook bij uitgeschakelde maattik kun je de tellen alleen visueel tonen ("stille metronoom").
-  - **Technisch:** de tijden zijn al bekend (maattikken uit de tijdlijn, tijdskaart van de track). Nodig: per maat de x-posities van noten en rusten uit de Verovio-SVG lezen, een eigen SVG-laag met telmarkeringen tekenen, en die laten oplichten vanuit dezelfde klok als de cursor.
+  - **Technisch:** per maat de x-posities van noten en rusten uit de Verovio-SVG lezen (rusten krijgen in `score.ts` een id en een positie), een eigen SVG-laag met telmarkeringen tekenen, en die laten oplichten vanuit dezelfde klok als de cursor.
+  - **Gebouwd (2026-12-13):** `app/src/beats.ts`. Onder elke notenbalkregel een rij met per maat een markering per tel (streepje met nummer, tel 1 groter en in de kleur van de maattik), op de hoogte van de noot of rust, of ertussen. Laag **Tellen** in de rij Lagen (naast Ritme en Notennamen, ook te combineren met die lagen), met "met &" voor de halve tellen (klein streepje). Werkt los van het geluid: ook met de maattik uit staan de tellen er en lichten ze op.
+    - Oplichten: de tel die nu klinkt krijgt een blauwe cirkel, vanuit dezelfde klok als de cursor (boek-track, trompetklank of alleen metronoom). Ritmetik aan = een oranje ring rond de nootkop op het moment van de aanslag.
+    - Aftellen: bij de boek-track is dat de echte maat vóór de zin, en die licht op in de partituur. Zonder track (trompetklank of stil) telt de kop van het scherm "Tel 1 2 3 4" mee.
+    - **Stuk dat met een opmaat begint** (gevraagd 2026-12-13): de opmaat wordt als een volle maat geteld, "kwartrust kwartrust tik tik". De ontbrekende tellen (1, 2) zijn stil, de tellen 3 en 4 vallen precies op de opmaatnoten, daarna komt maat 1. De kop toont "Tel – – 3 4", de rusten gedimd. Bij de boek-track wordt de eigen aftelling van de opname overgeslagen en begint de track pas bij de opmaat; met Herhalen komt de stille inleiding terug. Vóór deze wijziging waren het vier tikken en kwam de opmaat pas daarna, alsof die op 1 en 2 viel. De tikken op 3 en 4 klinken ook met de maattik uit.
+    - Intro-rustmaten (bv. "Intro 4" bij de taiga) worden met de telling aan als vier losse rustmaten getoond, elk met 1 2 3, zodat je ze ziet meetellen. Met de telling uit blijft het één teken.
+    - Buiten een gekozen zin staan de tellen gedimd; de tel waarop wordt afgeteld niet.
+    - Test: `app/.tests/beats.mjs` (tegen de dev-server).
 
 ### 4.5 Boek-audio gesynchroniseerd (V1)
 - De originele track speelt af met de meelopende cursor op de partituur.

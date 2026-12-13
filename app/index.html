@@ -18,6 +18,7 @@
       <button data-view="lesson" role="tab">Les</button>
     </nav>
     <select id="piece" aria-label="Stuk" class="practice-only"></select>
+    <span id="count" class="count" hidden></span>
     <span id="where" class="where"></span>
   </header>
 
@@ -56,6 +57,8 @@
       <span class="lbl">Lagen</span>
       <label class="tog"><input type="checkbox" id="lRhythm" /> Ritme</label>
       <label class="tog"><input type="checkbox" id="lNames" /> Notennamen</label>
+      <label class="tog"><input type="checkbox" id="lBeats" /> Tellen</label>
+      <label class="tog sub" title="Ook de halve tellen tonen (1 &amp; 2 &amp;)"><input type="checkbox" id="lOffbeats" /> met &amp;</label>
       <div class="seg small" id="lFing" role="radiogroup" aria-label="Vingerzetting">
         <button data-v="off">Vingers uit</button>
         <button data-v="special">Moeilijke</button>

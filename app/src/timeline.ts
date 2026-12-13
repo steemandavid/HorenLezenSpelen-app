@@ -14,13 +14,17 @@ export interface NoteEvent {
   slurToNext: boolean
   attack: boolean // false for a tied continuation (no new attack, no rhythm tick)
 }
-export interface TickEvent { t: number; accent: boolean; intro?: boolean }
+/** Metronome tick. Bar ticks: measure index k and beat j (counted from the start of a full measure, so a pickup starts at its real beat). */
+/** Like TickEvent.countIn: ticks that sound even with the bar click off. */
+export interface TickEvent { t: number; accent: boolean; intro?: boolean; countIn?: boolean; k?: number; j?: number; id?: string }
+export interface RestEvent { k: number; id: string; t: number; dur: number }
 export interface MeasureSpan { k: number; t: number; len: number; beats: number; beatUnit: number; offsetBeats: number }
 
 export interface Timeline {
   notes: NoteEvent[]
   barTicks: TickEvent[]
   rhythmTicks: TickEvent[]
+  rests: RestEvent[]
   measures: MeasureSpan[]
   total: number
 }
@@ -45,6 +49,7 @@ export function buildTimeline(piece: Piece, a: number, b: number): Timeline {
   const notes: NoteEvent[] = []
   const barTicks: TickEvent[] = []
   const rhythmTicks: TickEvent[] = []
+  const rests: RestEvent[] = []
   const measures: MeasureSpan[] = []
   let T = 0
   for (let k = a; k <= b; k++) {
@@ -54,7 +59,8 @@ export function buildTimeline(piece: Piece, a: number, b: number): Timeline {
     const beats = Math.round(len / beatUnit)
     const offsetBeats = m.pickup ? m.beats - beats : 0 // anacrusis: the missing beats are at the start
     measures.push({ k, t: T, len, beats, beatUnit, offsetBeats })
-    for (let j = 0; j < beats; j++) barTicks.push({ t: T + j * beatUnit, accent: j + offsetBeats === 0, intro: m.intro })
+    for (let j = 0; j < beats; j++) barTicks.push({ t: T + j * beatUnit, accent: j + offsetBeats === 0, intro: m.intro, countIn: k === a && m.pickup, k, j: j + offsetBeats })
+    for (const r of piece.rests ?? []) if (r.measure === m.idx) rests.push({ k, id: r.id, t: T + frac(r.pos), dur: frac(r.dur) })
     let level = atStart[k]
     const mNotes = piece.notes.filter((n) => n.measure === m.idx)
     for (const n of mNotes) {
@@ -72,7 +78,7 @@ export function buildTimeline(piece: Piece, a: number, b: number): Timeline {
         const prev = [...notes].reverse().find((e) => e.attack)
         if (prev) prev.dur += ev.dur
       } else {
-        rhythmTicks.push({ t: ev.t, accent: false })
+        rhythmTicks.push({ t: ev.t, accent: false, id: ev.id })
       }
       notes.push(ev)
     }
@@ -87,7 +93,7 @@ export function buildTimeline(piece: Piece, a: number, b: number): Timeline {
     notes[i].slurToNext = inSlur && !n.slurStop
     if (n.slurStop) inSlur = false
   }
-  return { notes, barTicks, rhythmTicks, measures, total: T }
+  return { notes, barTicks, rhythmTicks, rests, measures, total: T }
 }
 
 /** Human readable "where are we" label for a playOrder index: pass number and jumps. */

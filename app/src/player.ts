@@ -1,6 +1,7 @@
 import { midiToHz, sounding } from './music'
+import type { VisTick } from './beats'
 import { buildTimeline, type Timeline } from './timeline'
-import type { Piece } from './types'
+import { frac, type Piece } from './types'
 
 export type Source = 'track' | 'synth' | 'none'
 
@@ -49,7 +50,10 @@ export class Player {
   private nextNote = 0
   private nextBar = 0
   private nextRhythm = 0
-  private countInTicks: number[] = []
+  // track mode: a silent lead-in (the rests of a pickup measure) before the track starts
+  private trackStartAt: number | null = null
+  private waitStart = 0
+  private leadSec = 0
   // track mode
   private trackLoopStart = 0
   private trackLoopEnd = 0
@@ -58,6 +62,9 @@ export class Player {
   state: PlayState = { playing: false, k: 0, noteId: null, counting: false }
   onState: ((s: PlayState) => void) | null = null
   onLoop: (() => void) | null = null
+  onClock: ((q: number | null) => void) | null = null // every frame while "playing": quarter position for the visible metronome
+  /** Ticks of the slice being played, including the count-in (negative t). */
+  visTicks: VisTick[] = []
 
   constructor() {
     this.audio.preload = 'auto'
@@ -95,10 +102,12 @@ export class Player {
     this.a = a; this.b = b; this.o = { ...o }
     this.tl = buildTimeline(this.piece, a, b)
     this.state = { playing: true, k: a, noteId: null, counting: false }
-    if (o.source === 'track' && this.canUseTrack()) this.startTrack()
+    const track = o.source === 'track' && this.canUseTrack()
+    if (track) this.startTrack()
     else this.startSynth(ctx.currentTime + 0.1)
+    this.visTicks = this.buildVisTicks(track)
     this.timer = window.setInterval(() => this.tick(), TICK_MS)
-    const frame = () => { this.updateCursor(); this.raf = requestAnimationFrame(frame) }
+    const frame = () => { this.updateCursor(); this.onClock?.(this.clock().q); this.raf = requestAnimationFrame(frame) }
     this.raf = requestAnimationFrame(frame)
   }
 
@@ -110,15 +119,99 @@ export class Player {
   }
 
   stop() {
+    this.onClock?.(null)
     if (this.timer) clearInterval(this.timer)
     if (this.raf) cancelAnimationFrame(this.raf)
     this.timer = this.raf = null
     this.audio.pause()
+    this.trackStartAt = null
     this.scheduled.clear()
     if (this.state.playing) {
       this.state = { playing: false, k: this.state.k, noteId: null, counting: false }
       this.onState?.(this.state)
     }
+  }
+
+  /** Quarter position in the slice on the visual clock (negative = count-in); null when nothing moves. */
+  private clock(): { q: number | null; counting: boolean } {
+    if (!this.tl || !this.state.playing) return { q: null, counting: false }
+    const u = this.tl.measures[0].beatUnit
+    if (this.o.source === 'track' && this.canUseTrack()) {
+      if (this.audio.paused) {
+        if (this.trackStartAt === null) return { q: null, counting: false }
+        // the silent rests before the track starts
+        const lag = this.ctx!.outputLatency || this.ctx!.baseLatency || 0
+        const perBeat = (this.piece.audio!.timemap!.beatPeriod / this.audio.playbackRate)
+        return { q: -this.tl.measures[0].offsetBeats * u + ((this.ctx!.currentTime - lag - this.waitStart) / perBeat) * u, counting: true }
+      }
+      const cur = this.audio.currentTime
+      if (cur < this.trackTimeOf(this.a)) {
+        if (this.a > 0) {
+          // the measure before the slice is the count-in
+          const mi = this.piece.playOrder[this.a - 1]
+          const len = frac(this.piece.measures[mi].length)
+          const ts = this.trackTimeOf(this.a - 1), te = this.trackTimeOf(this.a)
+          return { q: -len + Math.max(0, (cur - ts) / (te - ts)) * len, counting: true }
+        }
+        const tm = this.piece.audio!.timemap!
+        return { q: ((cur - tm.countIn.start) / tm.beatPeriod - tm.countIn.beats) * u, counting: true }
+      }
+      let s = this.tl.measures[this.tl.measures.length - 1]
+      for (const sp of this.tl.measures) if (this.trackTimeOf(sp.k) <= cur) s = sp
+      const ts = this.trackTimeOf(s.k), te = this.trackTimeOf(s.k + 1)
+      return { q: s.t + Math.min(1, (cur - ts) / (te - ts)) * s.len, counting: false }
+    }
+    // what is audible now lags the context clock by the output latency
+    const lag = this.ctx!.outputLatency || this.ctx!.baseLatency || 0
+    const q = (this.ctx!.currentTime - lag - this.t0) / this.spq
+    return { q, counting: q < 0 }
+  }
+
+  /** Metronome ticks of the slice in slice quarters: the timeline ticks plus the count-in. */
+  private buildVisTicks(track: boolean): VisTick[] {
+    const v: VisTick[] = []
+    const P = this.piece
+    const order = P.playOrder
+    for (const b of this.tl.barTicks) v.push({ kind: 'bar', t: b.t, accent: b.accent, m: order[b.k!], j: b.j! })
+    for (const r of this.tl.rhythmTicks) v.push({ kind: 'rhythm', t: r.t, accent: false, m: -1, j: 0, id: r.id })
+    const u = this.tl.measures[0].beatUnit
+    if (this.a === 0) {
+      // the beats of the pickup measure are the last beats of the count-in bar in the header
+      for (const t of v) if (t.kind === 'bar' && t.m >= 0 && P.measures[t.m].pickup) { t.countIndex = t.j; t.beatUnit = u }
+    }
+    if (this.isPickupStart() && this.o.countIn) {
+      // ... its missing beats come first, as rests
+      const n = this.tl.measures[0].offsetBeats
+      for (let i = 0; i < n; i++) v.push({ kind: 'bar', t: -(n - i) * u, accent: false, m: -1, j: i, label: String(i + 1), rest: true, countIndex: i, beatUnit: u })
+      return v.sort((x, y) => x.t - y.t)
+    }
+    if (!this.o.countIn) return v.sort((x, y) => x.t - y.t)
+    if (track) {
+      if (this.a > 0) {
+        // one real measure of the track before the slice
+        const k = this.a - 1, mi = order[k]
+        const m = P.measures[mi]
+        const len = frac(m.length)
+        const beats = m.beatsActual
+        const off = m.pickup ? m.beats - beats : 0
+        for (let j = 0; j < beats; j++) v.push({ kind: 'bar', t: -len + (j * len) / beats, accent: j + off === 0, m: mi, j: j + off })
+      } else {
+        // the track's own count-in ("Tel: 1 2 3")
+        const tm = P.audio!.timemap!
+        const beats = P.measures[order[0]].beats
+        for (let j = 0; j < tm.countIn.beats; j++) {
+          v.push({ kind: 'bar', t: (j - tm.countIn.beats) * u, accent: j % beats === 0, m: -1, j, label: String((j % beats) + 1), countIndex: j, beatUnit: u })
+        }
+      }
+    } else {
+      // one full bar: the beats the pickup measure lacks come after the count
+      const m0 = this.tl.measures[0]
+      const total = m0.beats + m0.offsetBeats
+      for (let i = 0; i < total; i++) {
+        v.push({ kind: 'bar', t: -(total - i) * u, accent: i === 0, m: -1, j: i, label: String(i + 1), countIndex: i, beatUnit: u })
+      }
+    }
+    return v.sort((x, y) => x.t - y.t)
   }
 
   /** Play one written note (lesson screen, fingering chart). */
@@ -138,29 +231,27 @@ export class Player {
   // ---------------- synth mode ----------------
   private startSynth(at: number) {
     this.spq = 60 / (this.bpm * this.o.tempo) * 1 // quarter-based tempo
-    const firstMeasure = this.tl.measures[0]
-    const ciBeats = this.o.countIn ? this.countInBeats(firstMeasure.beats + firstMeasure.offsetBeats) : 0
-    const beatSec = this.spq * firstMeasure.beatUnit
-    this.countInTicks = []
-    for (let i = 0; i < ciBeats; i++) {
-      const t = at + i * beatSec
-      this.countInTicks.push(t)
-      this.click(t, 'bar', i === 0, true)
-    }
-    // pickup measures: the count-in continues over the missing beats
-    this.t0 = at + ciBeats * beatSec + firstMeasure.offsetBeats * beatSec * (this.o.countIn ? 1 : 0)
+    const f = this.tl.measures[0]
+    const beatSec = this.spq * f.beatUnit
+    this.t0 = at
     if (this.o.countIn) {
-      for (let i = 0; i < firstMeasure.offsetBeats; i++) {
-        const t = at + (ciBeats + i) * beatSec
-        this.countInTicks.push(t)
-        this.click(t, 'bar', false, true)
+      if (this.isPickupStart()) {
+        // a piece that starts with a pickup is counted as one full bar: its missing beats are silent rests
+        this.t0 = at + f.offsetBeats * beatSec
+      } else {
+        // one bar of clicks (a pickup later in the piece keeps its own beats after them)
+        const n = f.beats + f.offsetBeats
+        for (let i = 0; i < n; i++) this.click(at + i * beatSec, 'bar', i === 0, true)
+        this.t0 = at + n * beatSec
       }
     }
     this.nextNote = this.nextBar = this.nextRhythm = 0
   }
 
-  private countInBeats(beatsPerBar: number) {
-    return beatsPerBar
+  /** The slice starts at the beginning of the piece, on a pickup measure. */
+  private isPickupStart(): boolean {
+    const f = this.tl?.measures[0]
+    return this.a === 0 && !!f && f.offsetBeats > 0
   }
 
   private tick() {
@@ -175,7 +266,7 @@ export class Player {
     while (this.nextBar < tl.barTicks.length && this.t0 + tl.barTicks[this.nextBar].t * this.spq < until) {
       const b = tl.barTicks[this.nextBar++]
       // intro rests are counted audibly even with the bar click off (nothing else sounds there)
-      if (this.o.barClick || b.intro) this.click(this.t0 + b.t * this.spq, 'bar', b.accent, !!b.intro)
+      if (this.o.barClick || b.intro || b.countIn) this.click(this.t0 + b.t * this.spq, 'bar', b.accent, !!b.intro)
     }
     while (this.nextRhythm < tl.rhythmTicks.length && this.t0 + tl.rhythmTicks[this.nextRhythm].t * this.spq < until) {
       const r = tl.rhythmTicks[this.nextRhythm++]
@@ -244,15 +335,28 @@ export class Player {
 
   private startTrack() {
     const tm = this.piece.audio!.timemap!
-    // lead-in: one measure of the track before the slice (or the track's own count-in)
-    const lead = this.o.countIn ? (this.a > 0 ? this.trackTimeOf(this.a - 1) : tm.countIn.start) : this.trackTimeOf(this.a)
+    const pickup = this.isPickupStart()
+    // lead-in: the rests of a pickup measure (silent, and the track's own count-in is skipped),
+    // or one measure of the track before the slice, or the track's own count-in
+    const lead = this.o.countIn ? (this.a > 0 || pickup ? this.trackTimeOf(this.a) : tm.countIn.start) : this.trackTimeOf(this.a)
     this.trackLoopStart = Math.max(0, lead - 0.05)
     this.trackLoopEnd = this.trackTimeOf(this.b + 1)
     this.audio.playbackRate = Math.max(0.5, this.o.tempo)
     this.audio.volume = Math.min(1, this.o.synthVolume)
+    this.leadSec = this.o.countIn && pickup ? this.tl.measures[0].offsetBeats * this.tl.measures[0].beatUnit * (tm.beatPeriod / this.audio.playbackRate) : 0
+    this.beginTrack()
+  }
+
+  /** Start (or restart after a loop) at the lead-in; with a silent lead-in the track starts a little later. */
+  private beginTrack() {
     this.audio.currentTime = this.trackLoopStart
     this.scheduled.clear()
-    void this.audio.play()
+    this.trackStartAt = null
+    if (this.leadSec > 0) {
+      this.audio.pause()
+      this.waitStart = this.ctx!.currentTime
+      this.trackStartAt = this.waitStart + this.leadSec
+    } else void this.audio.play()
   }
 
   /** Track time (s) of a quarter position inside slice measure span. */
@@ -267,24 +371,29 @@ export class Player {
 
   private tickTrack() {
     const ctx = this.ctx!
+    if (this.trackStartAt !== null) {
+      // silent lead-in running: start the track when the rests are over
+      if (ctx.currentTime >= this.trackStartAt - 0.02) { this.trackStartAt = null; void this.audio.play() }
+      return
+    }
     const cur = this.audio.currentTime
     if (cur >= this.trackLoopEnd - 0.01 || this.audio.ended) {
       if (this.o.loop) {
         this.onLoop?.()
-        this.audio.currentTime = this.trackLoopStart
-        this.scheduled.clear()
-        if (this.audio.paused) void this.audio.play()
+        this.beginTrack()
       } else { this.stop(); return }
     }
     if (this.audio.paused) return
     const rate = this.audio.playbackRate
     const horizon = cur + LOOKAHEAD * rate
-    const sched = (key: string, trackT: number, kind: 'bar' | 'rhythm', accent: boolean) => {
+    const sched = (key: string, trackT: number, kind: 'bar' | 'rhythm', accent: boolean, force = false) => {
       if (trackT < cur || trackT > horizon || this.scheduled.has(key)) return
       this.scheduled.add(key)
-      this.click(ctx.currentTime + (trackT - cur) / rate, kind, accent)
+      this.click(ctx.currentTime + (trackT - cur) / rate, kind, accent, force)
     }
-    if (this.o.barClick) {
+    // the beats of a pickup at the start of the piece are counted, even with the bar click off
+    const pickup = this.isPickupStart()
+    if (this.o.barClick || pickup) {
       // bar ticks over lead-in measure too
       const tm = this.piece.audio!.timemap!
       const ks = [this.a - 1, ...this.tl.measures.map((m) => m.k)].filter((k) => k >= 0)
@@ -293,9 +402,9 @@ export class Player {
         const ts = this.trackTimeOf(k), te = this.trackTimeOf(k + 1)
         const beats = m.beatsActual
         const off = m.pickup ? m.beats - beats : 0
-        for (let j = 0; j < beats; j++) sched(`b${k}:${j}`, ts + (j * (te - ts)) / beats, 'bar', j + off === 0)
+        for (let j = 0; j < beats; j++) sched(`b${k}:${j}`, ts + (j * (te - ts)) / beats, 'bar', j + off === 0, pickup && k === 0)
       }
-      if (this.a === 0 && this.o.countIn) {
+      if (this.a === 0 && this.o.countIn && this.o.barClick && !pickup) {
         for (let j = 0; j < tm.countIn.beats; j++) {
           sched(`c${j}`, tm.countIn.start + j * tm.beatPeriod, 'bar', j % this.piece.measures[0].beats === 0)
         }
@@ -309,27 +418,15 @@ export class Player {
   // ---------------- cursor ----------------
   private updateCursor() {
     if (!this.ctx || !this.state.playing) return
-    let q: number // quarter position in slice
-    let counting = false
-    if (this.o.source === 'track' && this.canUseTrack()) {
-      const cur = this.audio.currentTime
-      const spans = this.tl.measures
-      if (cur < this.trackTimeOf(this.a)) { counting = true; q = -1 } else {
-        let s = spans[spans.length - 1]
-        for (const sp of spans) if (this.trackTimeOf(sp.k) <= cur) s = sp
-        const ts = this.trackTimeOf(s.k), te = this.trackTimeOf(s.k + 1)
-        q = s.t + Math.min(1, (cur - ts) / (te - ts)) * s.len
-      }
-    } else {
-      q = (this.ctx.currentTime - this.t0) / this.spq
-      if (q < 0) counting = true
-    }
+    const { q: clockQ, counting } = this.clock()
+    const q = clockQ ?? 0 // quarter position in slice
     let noteId: string | null = null
     let k = this.state.k
     if (!counting) {
       // keep the event itself: after a repeat the same note ids occur again later in the timeline
-      let last: Timeline['notes'][number] | null = null
+      let last: Timeline['notes'][number] | Timeline['rests'][number] | null = null
       for (const n of this.tl.notes) if (n.t <= q + 1e-6) last = n
+      for (const r of this.tl.rests) if (r.t <= q + 1e-6 && (!last || r.t >= last.t)) last = r
       for (const m of this.tl.measures) if (m.t <= q + 1e-6) k = m.k
       if (last) {
         noteId = last.id
