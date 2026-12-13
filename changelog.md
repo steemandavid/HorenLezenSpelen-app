@@ -11,7 +11,8 @@ Davids vraag wat de volgende stap is, zolang de PDF-scan er niet is. Gekozen (SP
 3. **Trompetklank volgt de dynamiek sterker:** piek 0,07 + 0,40 × niveau (vroeger 0,12 + 0,28), dus p ongeveer half zo luid als f. Het geluid zelf is niet beluisterd (alleen in headless Chromium getest).
 4. **Legenda** onder de laatste notenbalkregel, als svg-tekst met kleurvlakjes (`drawLegend`). Eerst stond ze als rij boven de partituur; dan schoof de notenbalk 25 px op bij aanzetten van de laag, en dat mag niet.
 5. De rij van de grote dynamiektekens kreeg meer hoogte (2,6 regelafstanden): de descender van de "p" raakte de tellenrij.
-6. Test `app/.tests/layers.mjs` (nieuw): lagen uit, taiga p f mf, band vanaf maat 4, luider is donkerder, geen overlap met de tellen, bogen, ringen, staccato bij Carmen, beide uit, ritmelaag.
+6. **Na Davids kijk:** bij aanzetten van Dynamiek schoven de tellenrij en de legenda naar onderen, want de grote letters kregen een rij boven de tellen. Nu staat alles onder de tellen op een vaste plaats: dynamiekletters, legenda Articulatie, legenda Dynamiek. De rij van de letters blijft vrij zolang een van beide lagen aanstaat, dus er verspringt niets.
+7. Test `app/.tests/layers.mjs` (nieuw): lagen uit, taiga p f mf, band vanaf maat 4, luider is donkerder, geen overlap met de tellen, bogen, ringen, staccato bij Carmen, beide uit, ritmelaag, en: tellenrij en legendaregel op dezelfde hoogte met Dynamiek aan en uit.
 
 ### Resultaat
 Typecheck OK; `layers.mjs`, `beats.mjs`, `week.mjs`, `phone.mjs` slagen; `npm run build` OK. Op verzoek van David direct gecommit, gepusht en gedeployd.

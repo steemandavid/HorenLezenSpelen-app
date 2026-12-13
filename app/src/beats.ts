@@ -139,24 +139,34 @@ export class BeatLayer {
     })
     if (!geo.size) return
     // dynamics: a band behind the notes and big letters in a row of their own under the staff
-    const dynSystems = this.dynamics ? this.drawDynamics(svg, measures, geo, piece, ls) : new Set<Element>()
+    // the row of beats per system, right under the lowest content (lyrics)
+    const beatRow = new Map<Element, number>()
+    for (const [mi, g] of geo) {
+      const s = systemOf.get(mi)!
+      beatRow.set(s, Math.max(beatRow.get(s) ?? 0, g.bottom + ls * 0.25))
+    }
+    // the big dynamics letters go under the beats: switching the layer never moves anything above it
+    const dynSystems = this.dynamics ? this.drawDynamics(svg, measures, geo, piece, ls, beatRow) : new Set<Element>()
     if (this.articulation) this.drawDotRings(svg, measures, ls)
-    // what the colours mean, under the last system (it scrolls along and pushes nothing aside)
-    const legendLines = this.drawLegend(svg, measures, geo, systemOf, dynSystems, ls)
+    // what the colours mean, under the last system (it scrolls along and pushes nothing aside).
+    // Fixed order, so that switching a layer never moves anything of another layer:
+    // beats, dynamics letters, legend (Articulatie, then Dynamiek).
+    // The row of the letters stays free as long as one of both layers is on.
+    const beatsH = this.mode !== 'off' ? 3.1 : 0
+    const legendAt = beatsH + (this.articulation || this.dynamics ? DYN_ROW : 0)
+    const legendLines =
+      (this.articulation ? this.drawLegend(svg, measures, geo, systemOf, ls, legendAt, 'artic') : 0) +
+      (this.dynamics ? this.drawLegend(svg, measures, geo, systemOf, ls, legendAt + (this.articulation ? LEGEND_LINE : 0), 'dyn') : 0)
     // the rows hang below the last system: make room for them, in css pixels (ls is in svg units)
     const scale = measures[0].getBoundingClientRect().width / measures[0].getBBox().width
-    const rows = (this.mode !== 'off' ? 3.1 : 0) + (this.dynamics ? DYN_ROW : 0) + legendLines * LEGEND_LINE
+    const rows = legendAt + legendLines * LEGEND_LINE
     svg.setAttribute('height', String(Math.round(svg.getBoundingClientRect().height + ls * scale * rows)))
     if (this.mode === 'off') return
 
     const layer = svgEl<SVGGElement>('g', { class: 'beatlayer', 'font-size': ls })
 
-    // one row per system, below the lowest measure content (lyrics), and under the row of dynamics where there is one
-    const rowY = new Map<Element, number>()
-    for (const [mi, g] of geo) {
-      const s = systemOf.get(mi)!
-      rowY.set(s, Math.max(rowY.get(s) ?? 0, g.bottom + ls * 0.25 + (dynSystems.has(s) ? ls * DYN_ROW : 0)))
-    }
+    // one row of beats per system, below the lowest measure content (lyrics)
+    const rowY = beatRow
 
     for (const [mi, g] of geo) {
       const m = piece.measures[mi]
@@ -204,21 +214,25 @@ export class BeatLayer {
 
   /**
    * Dynamics layer (SPEC §4.3): a coloured band behind the notes for as long as each mark holds
-   * (light is soft, dark is loud), and the marks p / mf / f big and in colour in a row under the staff.
+   * (light is soft, dark is loud), and the marks p / mf / f big and in colour in a row under the beats
+   * (or under the notes without the beats layer), so that switching this layer moves nothing.
    * Verovio's own small marks are hidden by css (#score.dynam). Returns the systems that got a row.
    * The band follows the marks as printed, from the first note onwards.
    */
-  private drawDynamics(svg: SVGSVGElement, measures: SVGGElement[], geo: Map<number, Geo>, piece: Piece, ls: number): Set<Element> {
+  private drawDynamics(svg: SVGSVGElement, measures: SVGGElement[], geo: Map<number, Geo>, piece: Piece, ls: number, beatRow: Map<Element, number>): Set<Element> {
     const layer = svgEl<SVGGElement>('g', { class: 'dynlayer' })
     const systemOf = (m: Element) => m.closest('g.system') ?? (svg as unknown as Element)
-    // the lowest content of every system: the letters of a system share one baseline
+    // the lowest content of every system: the letters of a system share one baseline.
+    // Under the row of beats when that is shown (so the beats never move), otherwise right under the notes
+    const beatsOn = this.mode !== 'off'
     const measureEl = new Map(measures.map((m) => [Number(m.id.slice(1)), m]))
     const rowY = new Map<Element, number>()
     for (const [mi, g] of geo) {
       const m = measureEl.get(mi)
       if (!m) continue
       const s = systemOf(m)
-      rowY.set(s, Math.max(rowY.get(s) ?? 0, g.bottom + ls * 0.3))
+      const top = beatsOn ? (beatRow.get(s) ?? 0) + ls * 3.1 : g.bottom + ls * 0.3
+      rowY.set(s, Math.max(rowY.get(s) ?? 0, top))
     }
     const systems = new Set<Element>()
     let level: number | null = null
@@ -276,17 +290,17 @@ export class BeatLayer {
    * Legend of the layers Articulatie and Dynamiek, as svg text with swatches under the last system
    * (so the staff does not move when a layer is switched on). Returns the number of lines.
    */
-  private drawLegend(svg: SVGSVGElement, measures: SVGGElement[], geo: Map<number, Geo>, systemOf: Map<number, Element>, dynSystems: Set<Element>, ls: number): number {
+  private drawLegend(svg: SVGSVGElement, measures: SVGGElement[], geo: Map<number, Geo>, systemOf: Map<number, Element>, ls: number, rowsBefore: number, which: 'artic' | 'dyn'): number {
     const lines: { kind: string; text: string }[][] = []
-    if (this.articulation)
-      lines.push([
-        { kind: 'slur', text: 'boog: legato, noten gebonden' },
-        { kind: 'stacc', text: 'punt boven of onder de noot: staccato, kort' },
-        { kind: 'dot', text: 'punt met ring naast de noot: noot langer' },
-      ])
-    if (this.dynamics)
-      lines.push([{ kind: 'p', text: 'p: zacht' }, { kind: 'mf', text: 'mf: middel' }, { kind: 'f', text: 'f: luid' }, { kind: 'plain', text: 'de band achter de noten toont hoe luid' }])
-    if (!lines.length) return 0
+    lines.push(
+      which === 'artic'
+        ? [
+            { kind: 'slur', text: 'boog: legato, noten gebonden' },
+            { kind: 'stacc', text: 'punt boven of onder de noot: staccato, kort' },
+            { kind: 'dot', text: 'punt met ring naast de noot: noot langer' },
+          ]
+        : [{ kind: 'p', text: 'p: zacht' }, { kind: 'mf', text: 'mf: middel' }, { kind: 'f', text: 'f: luid' }, { kind: 'plain', text: 'de band achter de noten toont hoe luid' }],
+    )
     const last = systemOf.get(Number(measures[measures.length - 1].id.slice(1)))!
     let bottom = -Infinity
     let x0 = Infinity
@@ -295,7 +309,7 @@ export class BeatLayer {
       bottom = Math.max(bottom, g.bottom)
       x0 = Math.min(x0, g.x0)
     }
-    const rows = (dynSystems.has(last) ? DYN_ROW : 0) + (this.mode !== 'off' ? 3.1 : 0)
+    const rows = rowsBefore
     const font = ls * 1.05
     const layer = svgEl<SVGGElement>('g', { class: 'scorelegend' })
     lines.forEach((items, li) => {

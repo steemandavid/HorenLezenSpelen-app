@@ -31,7 +31,11 @@ const state = () =>
       rings: document.querySelectorAll('#score g.dotlayer .ring').length,
       dotFill: cs('g.dots ellipse', 'fill'),
       legend: [...document.querySelectorAll('#score g.scorelegend text')].map((t) => t.textContent).join(' | '),
-      // the big dynamics letters must not touch the beat markers under them
+      // nothing above the dynamics row may move when the layer goes on: beats and the first legend line
+      beatsY: Math.round(document.querySelector('#score g.beatlayer .bt')?.getBoundingClientRect().top ?? -1),
+      legendY: Math.round(document.querySelector('#score g.scorelegend text')?.getBoundingClientRect().top ?? -1),
+      lettersY: Math.round(document.querySelector('#score .dyntext')?.getBoundingClientRect().top ?? -1),
+      // the big dynamics letters must not touch the beat markers
       overlap: [...document.querySelectorAll('#score .dyntext')].some((t) => { const a = t.getBoundingClientRect(); return [...document.querySelectorAll('#score g.beatlayer .bt')].some((b) => { const c = b.getBoundingClientRect(); return c.left < a.right && c.right > a.left && c.top < a.bottom && c.bottom > a.top }) }),
     }
   })
@@ -57,7 +61,12 @@ check(s.bandMax > s.bandMin, `Dynamiek: luider is donkerder (${s.bandMin.toFixed
 const before = await page.evaluate((n) => document.querySelectorAll('#score .dynband').length && [...document.querySelectorAll('#score g.measure')].slice(0, n).every((m) => !m.querySelector('.dynband')), first)
 check(before, 'Dynamiek: geen band vóór de eerste aanwijzing (de intro)')
 check(s.staffTop === off.staffTop, `Dynamiek aan: de notenbalk blijft op dezelfde hoogte (${off.staffTop} / ${s.staffTop})`)
-check(!s.overlap, 'Dynamiek met Tellen: de grote tekens raken de tellen niet')
+check(!s.overlap && s.lettersY >= s.beatsY, 'Dynamiek met Tellen: de grote tekens staan onder de tellen en raken ze niet')
+await page.uncheck('#lDynamiek'); await page.waitForTimeout(400)
+const noDyn = await state()
+await page.check('#lDynamiek'); await page.waitForTimeout(400)
+const again = await state()
+check(again.beatsY === noDyn.beatsY && again.beatsY === s.beatsY, `Dynamiek aan en uit: de tellenrij blijft op dezelfde hoogte (${noDyn.beatsY} / ${s.beatsY})`)
 
 // articulation
 await page.check('#lArtic'); await page.waitForTimeout(400)
@@ -66,6 +75,14 @@ check(s.slur === 'rgb(12, 166, 120)' && parseFloat(s.slurWidth) > 9, 'Articulati
 check(s.dots > 0 && s.rings === s.dots && s.dotFill === 'rgb(112, 72, 232)', 'Articulatie: elk verlengpunt heeft een ring en een eigen kleur')
 check(s.legend.includes('staccato') && s.legend.includes('noot langer'), 'Articulatie: de legenda legt boog, staccato en verlengpunt uit')
 check(s.staffTop === off.staffTop, 'Articulatie aan: de notenbalk blijft op dezelfde hoogte')
+// with Articulatie on too, its legend line must stay put when Dynamiek goes on and off
+await page.uncheck('#lDynamiek'); await page.waitForTimeout(400)
+const aOff = await state()
+await page.check('#lDynamiek'); await page.waitForTimeout(400)
+const aOn = await state()
+check(aOn.beatsY === aOff.beatsY && aOn.legendY === aOff.legendY, `Articulatie aan, Dynamiek aan en uit: de tellenrij en de legendaregel van Articulatie blijven op hun plaats (${aOff.legendY} / ${aOn.legendY})`)
+const lines = await page.evaluate(() => [...document.querySelectorAll('#score g.scorelegend text')].map((t) => Math.round(t.getBoundingClientRect().top)))
+check(new Set(lines).size === 2 && Math.min(...lines) === aOn.legendY, 'de volgorde onder de tellen is vast: dynamiekletters, legenda Articulatie, legenda Dynamiek')
 
 // staccato (Carmen)
 await open(CARMEN); await page.waitForTimeout(300)

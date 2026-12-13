@@ -94,9 +94,9 @@ De lagen zijn **vrije schakelaars** die de gebruiker in elke combinatie aan- en 
 
 **Articulatie en dynamiek (V2, gebouwd 2026-12-13):** twee lagen in de rij Lagen, die ook in de ritmelaag werken.
 - **Articulatie:** legatobogen groen en dikker; staccato-, accent- en tenutotekens roze; het punt dat een noot verlengt (gepunteerde noot) violet met een ring erom, zodat het niet voor een staccatopunt door kan gaan.
-- **Dynamiek:** p, mf en f groot in een eigen rij onder de notenbalk (boven de tellen), groen voor zacht tot rood voor luid; de kleine tekens van Verovio verdwijnen dan. Achter de noten loopt een band in dezelfde kleur van de ene aanwijzing tot de volgende, door maten en regels heen: lichtere band is zachter, donkere band luider. De band volgt de aanwijzingen zoals ze gedrukt staan (de eerste keer door het stuk). cresc., dim. en rit. zijn nog niet als aparte gegevens in de inhoud en komen later.
+- **Dynamiek:** p, mf en f groot in een eigen rij onder de tellen (zonder Tellen: direct onder de noten), groen voor zacht tot rood voor luid; de kleine tekens van Verovio verdwijnen dan. Achter de noten loopt een band in dezelfde kleur van de ene aanwijzing tot de volgende, door maten en regels heen: lichtere band is zachter, donkere band luider. De band volgt de aanwijzingen zoals ze gedrukt staan (de eerste keer door het stuk). cresc., dim. en rit. zijn nog niet als aparte gegevens in de inhoud en komen later.
 - **Klank:** de trompetklank volgde de dynamiek al; sinds 2026-12-13 klinkt p ongeveer half zo luid als f. Bij de boek-track komt het volume uiteraard uit de opname.
-- Een legenda met de kleuren staat onder de laatste notenbalkregel zodra een van beide lagen aanstaat. Daardoor verspringt de notenbalk niet als je de laag aanzet.
+- Onder de tellen staat alles op een vaste plaats, in deze volgorde: dynamiekletters, legenda Articulatie, legenda Dynamiek. De rij van de letters blijft vrij zolang een van beide lagen aanstaat. Zo verspringt er niets (notenbalk, tellen, legenda) als je een van de lagen aan- of uitzet. De legenda staat onder de laatste notenbalkregel.
 
 **Vingerzetting: welke noten worden gemarkeerd:**
 De vingerzetting is zelf een laag met drie standen in de rij Lagen: **Vingers: uit / Moeilijke / Alle**. "Uit" haalt alle vingerzettingen weg; de kleur van gemarkeerde noten blijft.
