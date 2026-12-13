@@ -31,7 +31,7 @@ let tapStart: number | null = null // playOrder index of first tap
 let nokStreak = 0
 let wakeLock: any = null
 
-const layers: LayerOptions = { rhythm: false, names: false, fingering: 'special', colorSpecial: true, bookLayout: false, zoom: 48, beats: 'beats' }
+const layers: LayerOptions = { rhythm: false, names: false, fingering: 'special', colorSpecial: true, bookLayout: false, zoom: 48, beats: 'beats', numbers: true }
 const opts: PlayOptions = {
   source: 'track', tempo: 0.7, barClick: false, rhythmClick: false, barVolume: 0.7, rhythmVolume: 0.6,
   synthVolume: 0.8, countIn: true, loop: true, rhythmOnly: false,
@@ -349,6 +349,7 @@ function syncControls() {
   }
   chk('lRhythm', () => layers.rhythm, (v) => { layers.rhythm = v; opts.rhythmOnly = v; player.update({ rhythmOnly: v }); render() })
   chk('lNames', () => layers.names, (v) => { layers.names = v; render() })
+  chk('lNums', () => layers.numbers, (v) => { layers.numbers = v; render() })
   chk('lBeats', () => layers.beats !== 'off', (v) => { layers.beats = v ? (layers.beats === 'off' ? 'beats' : layers.beats) : 'off'; render() })
   chk('lOffbeats', () => layers.beats === 'offbeats', (v) => { layers.beats = v ? 'offbeats' : 'beats'; render() })
   chk('barClick', () => opts.barClick, (v) => player.update({ barClick: (opts.barClick = v) }))

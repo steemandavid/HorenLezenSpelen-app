@@ -22,11 +22,18 @@ async function networkFirst(req) {
   const cache = await caches.open(CACHE)
   const key = stripSearch(req)
   try {
-    const res = await fetch(req)
-    if (res.ok) {
-      await cache.put(key, res.clone())
-      if (req.mode === 'navigate') pruneAssets(cache, await res.clone().text())
+    // no-cache: always ask the server (revalidate), otherwise the browser may keep using an older
+    // index.html from its own cache after a new version was put online
+    const res = await fetch(req, { cache: 'no-cache' })
+    if (res.ok && req.mode === 'navigate') {
+      // only keep our own app as the start page (not an error or challenge page of the hosting)
+      const html = await res.clone().text()
+      if (!html.includes('id="piece"')) return new Response(html, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } })
+      await cache.put(key, new Response(html, { status: 200, headers: res.headers }))
+      pruneAssets(cache, html)
+      return res
     }
+    if (res.ok) await cache.put(key, res.clone())
     return res
   } catch (err) {
     const hit = await cache.match(key)

@@ -1,5 +1,18 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-13 (sessie 2, derde ronde op de tablet): aftellen uit het boek, grotere cijfers, laag Maatnummers
+
+### Doel
+Davids kijk op de tablet: de maatnummers waren moeilijk zichtbaar en niet af te zetten, de telcijfers te klein, er was geen aftelling meer te horen, en bij "met &" staan streepjes in plaats van "&".
+
+### Wat
+1. **Aftellen volgt het boek.** De wijziging "opmaat als volle maat" (tellen 1 en 2 stil, 3 en 4 met de opmaatnoten, de track begon pas bij de opmaat) was een verkeerde lezing van "kwartrust kwartrust tik tik" en is teruggedraaid. David: "Volg het boek; dus voor dit nummer: half half kwart kwart si si-mol." Nu: bij de boek-track de aftelling van de opname (Carmen 6 tikken "1 2 3 4 | 1 2", taiga 2 maten), zonder track dezelfde lengte uit de tijdskaart (`Player.bookCountIn()`), altijd hoorbaar, ook met de maattik uit. De kop telt mee met een spleet per maat.
+2. **Laag Maatnummers** in de rij Lagen (aan/uit), en de cijfers ongeveer zo groot als de vingerzetting. Verovio's eigen maatnummer aan het begin van elke regel is verborgen (stond dubbel).
+3. **Telcijfers ongeveer 45 % groter** (tel 1 50 %), met een grotere oplichtcirkel.
+4. **"met &":** de halve tellen tonen een "&" in plaats van een streepje.
+5. **Nieuwe versie verschijnt betrouwbaar** (David zag na de vorige deploy met Ctrl-Shift-R eerst nog de oude versie): de server stuurde geen cache-regels mee, dus de browser en de service worker mochten `index.html` uit het geheugen blijven gebruiken. Nu `Cache-Control: no-cache` voor html, json, musicxml, het manifest en `sw.js` (`deploy/htaccess`), en de service worker haalt die bestanden altijd op met `cache: 'no-cache'`. Hij bewaart de startpagina ook alleen als het echt de app is, niet een fout- of verificatiepagina van de hoster. Een al geïnstalleerde oude service worker doet één keer mee als tussenstap: vanaf de tweede opening is alles weer vers.
+6. Test `beats.mjs`: aftellen "1 2 3 4 | 1 2" met de noten pas daarna, laag Maatnummers aan/uit, "&" op alle halve tellen. `offline.mjs` slaagt met de aangepaste service worker.
+
 ## 2026-12-13 (sessie 2): zichtbare tellen op de notenbalk
 
 ### Doel

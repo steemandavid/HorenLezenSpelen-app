@@ -16,8 +16,7 @@ export interface VisTick {
   j: number // beat inside the measure
   label?: string // count-in ticks only
   id?: string // rhythm ticks: note id
-  rest?: boolean // a beat of the count-in bar that is silent (the rests of a pickup measure)
-  countIndex?: number // position in the count-in bar shown in the header ("Tel 1 2 3 4")
+  countIndex?: number // position in the count-in of the book shown in the header ("Tel 1 2 3 4 | 1 2")
   beatUnit?: number // with countIndex: length of one beat in quarters
 }
 
@@ -42,6 +41,7 @@ export class BeatLayer {
   mode: BeatMode = 'off'
   showRhythm = false
   rhythm = false // the rhythm layer is on: its written count is replaced by "&" markers
+  showNumbers = true // layer: measure numbers above the staff
   private piece!: Piece
   private layer: SVGGElement | null = null
   private byMeasure = new Map<number, SVGGElement>()
@@ -66,13 +66,14 @@ export class BeatLayer {
     // the drawing is centred in a taller box (another height means another layer): keep it at the top,
     // so the staff does not move when a layer is switched
     svg.querySelector('svg')?.setAttribute('preserveAspectRatio', 'xMidYMin meet')
-    // measure numbers above the staff, whether or not the beats are shown
+    // measure numbers above the staff (a layer of their own), whether or not the beats are shown
     this.numbersLayer?.remove()
-    this.numbersLayer = this.drawNumbers(svg, measures, piece, ls)
+    this.numbersLayer = null
+    if (this.showNumbers) this.numbersLayer = this.drawNumbers(svg, measures, piece, ls)
     if (this.mode === 'off') return
     // the row hangs below the last system: make room for it, in css pixels (ls is in svg units)
     const scale = measures[0].getBoundingClientRect().width / measures[0].getBBox().width
-    svg.setAttribute('height', String(Math.round(svg.getBoundingClientRect().height + ls * scale * 2.1)))
+    svg.setAttribute('height', String(Math.round(svg.getBoundingClientRect().height + ls * scale * 3.1)))
 
     const layer = svgEl<SVGGElement>('g', { class: 'beatlayer', 'font-size': ls })
     const notesById = new Map(piece.notes.map((n) => [n.id, n]))
@@ -136,7 +137,7 @@ export class BeatLayer {
         grp.appendChild(this.marker(`b${mi}:${j + off}`, x, rowY.get(systemOf.get(mi)!)!, ls, String(j + off + 1), j + off === 0))
         // "&" markers: when asked for, and always in the rhythm layer, where they replace the written count "1 & 2 &"
         if ((this.mode === 'offbeats' || this.rhythm) && u === 1 && j * u + 0.5 < g.len) {
-          grp.appendChild(this.marker(`o${mi}:${j + off}`, xAt(g, j * u + 0.5, ls), rowY.get(systemOf.get(mi)!)!, ls, this.rhythm ? '&' : '', false, true))
+          grp.appendChild(this.marker(`o${mi}:${j + off}`, xAt(g, j * u + 0.5, ls), rowY.get(systemOf.get(mi)!)!, ls, '&', false, true))
         }
       }
       layer.appendChild(grp)
@@ -185,9 +186,9 @@ export class BeatLayer {
       const label = pm.intro ? 'i' : pm.number
       const g = svgEl<SVGGElement>('g', { class: 'mn' + (pm.intro ? ' i' : ''), 'data-m': mi })
       const x = m.getBBox().x + ls * 0.15
-      const w = ls * (0.48 * label.length + 0.36)
-      g.appendChild(svgEl('rect', { class: 'nbg', x: x - ls * 0.12, y: top - ls * 0.88, width: w, height: ls * 0.9, rx: ls * 0.14 }))
-      const t = svgEl<SVGTextElement>('text', { x, y: top - ls * 0.26, 'font-size': ls * 0.7 })
+      const w = ls * (1.0 * label.length + 0.5)
+      g.appendChild(svgEl('rect', { class: 'nbg', x: x - ls * 0.2, y: top - ls * 1.7, width: w, height: ls * 1.64, rx: ls * 0.18 }))
+      const t = svgEl<SVGTextElement>('text', { x, y: top - ls * 0.34, 'font-size': ls * 1.4 })
       t.textContent = label
       g.appendChild(t)
       layer.appendChild(g)
@@ -212,15 +213,15 @@ export class BeatLayer {
   private marker(key: string, x: number, yTop: number, ls: number, label: string, one: boolean, offbeat = false): SVGGElement {
     const g = svgEl<SVGGElement>('g', { class: 'bt' + (one ? ' one' : '') + (offbeat ? ' ob' : '') })
     const top = yTop + (offbeat ? ls * 0.18 : 0)
-    const cy = yTop + ls * 1.1
-    if (label && !offbeat) g.appendChild(svgEl('circle', { class: 'halo', cx: x, cy, r: ls * (one ? 0.72 : 0.64) }))
+    const cy = yTop + ls * (offbeat ? 1.2 : 1.32)
+    if (label && !offbeat) g.appendChild(svgEl('circle', { class: 'halo', cx: x, cy, r: ls * (one ? 1.06 : 0.96) }))
     if (label) {
-      const t = svgEl<SVGTextElement>('text', { x, y: cy + ls * (offbeat ? 0.22 : 0.3), 'font-size': ls * (offbeat ? 0.6 : one ? 0.95 : 0.84) })
+      const t = svgEl<SVGTextElement>('text', { x, y: cy + ls * (offbeat ? 0.3 : one ? 0.5 : 0.43), 'font-size': ls * (offbeat ? 0.85 : one ? 1.42 : 1.22) })
       t.textContent = label
       g.appendChild(t)
     }
-    // a short stub for an "&" with a label, a longer one without
-    g.appendChild(svgEl('line', { class: 'tk', x1: x, y1: top, x2: x, y2: yTop + ls * (offbeat ? (label ? 0.3 : 0.5) : 0.42) }))
+    // a short stub above the "&", a longer one for a beat
+    g.appendChild(svgEl('line', { class: 'tk', x1: x, y1: top, x2: x, y2: yTop + ls * (offbeat ? 0.34 : 0.42) }))
     this.marks.set(key, g)
     return g
   }
@@ -309,7 +310,7 @@ function lineSpacing(svg: SVGSVGElement): number {
   return Number.isFinite(d) && d > 0 ? d : 180
 }
 
-/** The count-in bar in the header ("Tel 1 2 3 4"): every tick with a countIndex, silent beats shown as rests. */
+/** The count-in of the book in the header ("Tel 1 2 3 4 | 1 2"): every tick with a countIndex, a gap at each new bar. */
 export class CountView {
   private boxes: HTMLSpanElement[] = []
   private on = -1
@@ -325,14 +326,14 @@ export class CountView {
       this.el.innerHTML = 'Tel '
       this.boxes = ticks.map((v) => {
         const s = document.createElement('span')
-        s.className = 'c' + (v.rest ? ' r' : '')
+        s.className = 'c' + (v.accent && v.countIndex! > 0 ? ' bar' : '')
+        s.textContent = v.label ?? String(v.j + 1)
         this.el.appendChild(s)
         return s
       })
     }
     let cur = -1
     ticks.forEach((v, i) => {
-      this.boxes[i].textContent = v.rest ? '–' : v.label ?? String(v.j + 1)
       if (v.t <= q! + 1e-3) cur = i
     })
     if (cur !== this.on) {

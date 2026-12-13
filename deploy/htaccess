@@ -10,5 +10,10 @@ Require valid-user
 
 <IfModule mod_headers.c>
   Header set X-Robots-Tag "noindex, nofollow"
+  # de app zelf, de service worker en de inhoud: altijd bij de server controleren,
+  # zodat een nieuwe versie bij de eerstvolgende opening verschijnt (script- en css-bestanden hebben een unieke naam)
+  <FilesMatch "\.(html|json|musicxml|webmanifest)$|^sw\.js$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
 </IfModule>
 Options -Indexes

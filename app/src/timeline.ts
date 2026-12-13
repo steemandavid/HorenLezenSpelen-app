@@ -15,8 +15,7 @@ export interface NoteEvent {
   attack: boolean // false for a tied continuation (no new attack, no rhythm tick)
 }
 /** Metronome tick. Bar ticks: measure index k and beat j (counted from the start of a full measure, so a pickup starts at its real beat). */
-/** Like TickEvent.countIn: ticks that sound even with the bar click off. */
-export interface TickEvent { t: number; accent: boolean; intro?: boolean; countIn?: boolean; k?: number; j?: number; id?: string }
+export interface TickEvent { t: number; accent: boolean; intro?: boolean; k?: number; j?: number; id?: string }
 export interface RestEvent { k: number; id: string; t: number; dur: number }
 export interface MeasureSpan { k: number; t: number; len: number; beats: number; beatUnit: number; offsetBeats: number }
 
@@ -59,7 +58,7 @@ export function buildTimeline(piece: Piece, a: number, b: number): Timeline {
     const beats = Math.round(len / beatUnit)
     const offsetBeats = m.pickup ? m.beats - beats : 0 // anacrusis: the missing beats are at the start
     measures.push({ k, t: T, len, beats, beatUnit, offsetBeats })
-    for (let j = 0; j < beats; j++) barTicks.push({ t: T + j * beatUnit, accent: j + offsetBeats === 0, intro: m.intro, countIn: k === a && m.pickup, k, j: j + offsetBeats })
+    for (let j = 0; j < beats; j++) barTicks.push({ t: T + j * beatUnit, accent: j + offsetBeats === 0, intro: m.intro, k, j: j + offsetBeats })
     for (const r of piece.rests ?? []) if (r.measure === m.idx) rests.push({ k, id: r.id, t: T + frac(r.pos), dur: frac(r.dur) })
     let level = atStart[k]
     const mNotes = piece.notes.filter((n) => n.measure === m.idx)

@@ -11,6 +11,7 @@ export interface LayerOptions {
   colorSpecial: boolean
   bookLayout: boolean // keep the book's line breaks
   beats: BeatMode // visible metronome under the staff
+  numbers: boolean // measure numbers above the staff
   zoom: number // 30..70
 }
 
@@ -143,6 +144,7 @@ export class ScoreView {
     this.el.innerHTML = html
     this.beats.mode = o.beats
     this.beats.rhythm = o.rhythm
+    this.beats.showNumbers = o.numbers
     this.beats.build(this.el.querySelector('svg')!, this.piece, this.rests)
     // colour special notes
     if (o.colorSpecial && !o.rhythm) {

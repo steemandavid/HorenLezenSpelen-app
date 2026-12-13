@@ -67,9 +67,10 @@ await page.click('#play')
 console.log(trace.map((s) => `${s.where || '-'} | ${s.lit.join(' ') || '-'} | ring ${s.rings} | ${s.count ?? ''} | ${s.cur}`).join('\n'))
 const piece = await page.evaluate((id) => fetch(`content/deel1/${id}.json`).then((r) => r.json()), ids[0])
 const intro = trace.filter((s) => s.count !== null)
-check(intro.some((s) => s.count === '[–] – 3 4'), 'opmaat: aftellen als een volle maat, "Tel – – 3 4", de ontbrekende tellen als rust')
-check(trace.some((s) => s.count === '– – [3] 4' && s.cur === 'n1' && s.lit.includes('0:3')), 'opmaat: tel 3 licht op (kop en partituur) precies op de eerste opmaatnoot')
-check(!intro.some((s) => s.count.includes('[1]')), 'opmaat: geen tik op de rusten 1 en 2 in de telling')
+// the count-in follows the book: Carmen has "half half kwart kwart" (6 beats) before the pickup si, sib
+check(intro.some((s) => s.count === '[1] 2 3 4 1 2') && trace.some((s) => s.count === '1 2 3 4 1 [2]'), 'aftellen zoals in het boek: "Tel 1 2 3 4 | 1 2", zes tellen vóór de opmaat')
+check(intro.every((s) => s.cur === ''), 'aftellen: de noten komen pas na de zes tellen')
+check(trace.some((s) => s.count === null && s.where === 'Maat 0' && s.cur === 'n1' && s.lit.includes('0:3')), 'daarna de opmaatnoten op tel 3 en 4 van de partituur')
 const inPiece = trace.filter((s) => s.k !== null && !s.where.startsWith('Aftellen'))
 check(inPiece.length > 10, 'metronoom: de maat loopt mee')
 const wrongMeasure = inPiece.filter((s) => s.lit.some((l) => Number(l.split(':')[0]) !== piece.playOrder[s.k]))
@@ -125,7 +126,15 @@ await page.waitForTimeout(200)
 check((await page.$$('#score g.beatlayer')).length === 0, 'telling uit: geen laag')
 await page.check('#lOffbeats')
 await page.waitForTimeout(200)
-check((await page.$$('#score g.beatlayer')).length === 1 && (await page.$$('#score g.beatlayer .bt.ob')).length > 0, 'laag Tellen staat in de rij Lagen; "met &" zet hem aan met halve tellen')
+const andMarks = await page.$$('#score g.beatlayer .bt.ob')
+check((await page.$$('#score g.beatlayer')).length === 1 && andMarks.length > 0, 'laag Tellen staat in de rij Lagen; "met &" zet hem aan met halve tellen')
+check(andMarks.length > 0 && (await page.evaluate(() => [...document.querySelectorAll('#score g.beatlayer .bt.ob text')].every((t) => t.textContent === '&'))), '"met &": de halve tellen tonen een "&", geen streepje')
+
+// measure numbers are a layer too
+await page.uncheck('#lNums'); await page.waitForTimeout(250)
+check((await page.$$('#score g.mnumlayer')).length === 0, 'laag Maatnummers uit: geen nummers boven de notenbalk')
+await page.check('#lNums'); await page.waitForTimeout(250)
+check((await page.$$('#score g.mnumlayer g.mn')).length > 0, 'laag Maatnummers aan: de nummers staan er weer')
 
 // the staff stays where it is when Tellen is switched on or off
 const staffTop = () => page.evaluate(() => Math.round(document.querySelector('#score g.measure').getBoundingClientRect().top))
@@ -155,7 +164,7 @@ check(
   drawn.length > 0 && numsOff.split(' ').length === drawn.length && numsOff.split(' ').every((e) => wantMap.get(e.split('=')[0]) === e.split('=')[1]),
   `maatnummers boven de notenbalk, ook met Tellen uit ("i" voor de intro-maten)${numsOff.split(' ').every((e) => wantMap.get(e.split('=')[0]) === e.split('=')[1]) ? '' : `: got ${numsOff}`}`,
 )
-check(await page.evaluate(() => { const n = document.querySelector('#score g.mnumlayer g.mn[data-m="5"]').getBoundingClientRect(); const s = document.querySelector('#score g.measure#m5 g.staff').getBoundingClientRect(); return n.right > s.left && n.left < s.left + 80 && n.bottom <= s.top + 1 }), 'maatnummer staat boven het begin van zijn maat')
+check(await page.evaluate(() => { const n = document.querySelector('#score g.mnumlayer g.mn[data-m="5"]').getBoundingClientRect(); const s = document.querySelector('#score g.measure#m5 g.staff').getBoundingClientRect(); return n.right > s.left && n.left < s.left + 80 && n.bottom <= s.top + 3 }), 'maatnummer staat boven het begin van zijn maat')
 await page.check('#lBeats'); await page.waitForTimeout(250)
 // the number of the measure being played lights up
 await page.click('#source button[data-v="none"]')

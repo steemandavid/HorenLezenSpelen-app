@@ -102,6 +102,7 @@ button.pr.on { border-color: var(--ink); outline: 2px solid #fff; outline-offset
 
 /* measure numbers above the staff (beats.ts) */
 #score g.mnumlayer { pointer-events: none; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+#score g.mNum { display: none; } /* Verovio's own number at the start of each system: the layer above draws all of them */
 #score g.mnumlayer text { fill: #4a5d73; font-weight: 700; }
 #score g.mnumlayer g.i text { fill: #8a97a5; font-style: italic; }
 #score g.mnumlayer .nbg { fill: transparent; }
@@ -112,8 +113,7 @@ button.pr.on { border-color: var(--ink); outline: 2px solid #fff; outline-offset
 .count[hidden] { display: none; }
 .count .c { display: inline-grid; place-items: center; min-width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.15); font-variant-numeric: tabular-nums; }
 .count .c.on { background: var(--accent); color: #fff; transform: scale(1.12); }
-.count .c.r { color: #9fb3c8; }
-.count .c.r.on { background: rgba(255,255,255,.28); color: #fff; }
+.count .c.bar { margin-left: 8px; }
 .where[hidden] { display: none; }
 
 .err { color: #c92a2a; white-space: pre-wrap; padding: 12px; }
