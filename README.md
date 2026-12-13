@@ -23,7 +23,9 @@ content/deel1/sync/NNN.json  synchronisatie-instellingen per track (aftellen, ha
 content/deel1/xml/           gegenereerde MusicXML (ter controle, bv. openen in MuseScore)
 tools/hls2musicxml.py        .hls -> MusicXML 4.0
 tools/build_content.py       bouwt de app-content: MusicXML + JSON (noten, speelvolgorde, zinnen, tijdskaart) + kopieert mp3
-tools/headpitch.py           hulp bij omzetten: berekent toonhoogtes van nootkoppen op een (scheve) foto
+tools/headpitch.py           hulp bij omzetten: toonhoogte van losse nootkoppen op een (scheve) foto
+tools/notescan.py            hulp bij omzetten: zoekt alle nootkoppen van één notenbalkregel op een foto en geeft hun geschreven toonhoogte (met een plaatje met nummers)
+tools/trackcheck.py          controle van een stuk met track tegen de mp3 (afteltikken, maatbegins, toonhoogtes) en schrijft `content/deel1/sync/NNN.json`
 content/deel1/lessen.json    per les: nieuwe noten, begrippen (lesintro + woordenlijst)
 app/                         de app (Vite + TypeScript, Verovio voor de notatie)
 app/src/main.ts              oefenscherm + tabbladen; planner.ts (weekplan-logica), today.ts (tab Vandaag), lesson.ts (tab Les), beats.ts (zichtbare tellen op de notenbalk)
@@ -97,6 +99,16 @@ Omgezet: les 19, *Melodie van Carmen* (track 94) en *Melodie van de taiga* (trac
 | App | Lagen (ritme op 1 lijn met telling, notennamen do-re-mi, vingerzetting moeilijke/alle, kleur voorteken/nieuw/zelf), 2 metronomen (maat: 880/1320 Hz, ritme: 2637 Hz), boek-track vertraagd zonder toonhoogteverandering, trompetklank (klinkend), zinnen + eigen zinnen, tempotrainer, voortgangskleur, speelvolgorde-balk. |
 
 Bekende beperkingen van het prototype: trompetklank is eenvoudig (synthese, geen samples); in trompet-modus geldt een tempowijziging pas vanaf de volgende herhaling; scherm-aan (wake lock), installeren als app en offline gebruik vragen HTTPS.
+
+## Omzetten vanaf foto's (2026-12-13)
+
+Zonder PDF gaan de stukken vanaf foto's (liggen in de privé-repo onder `bron/fotos/`). Per stuk:
+
+1. `tools/.venv/bin/python tools/notescan.py FOTO x0 y0 x1 y1 --out PLAATJE.png` per notenbalkregel (kader als breuk van de afbeelding, 0..1, één regel per keer). Het zoekt de nootkoppen en geeft links naar rechts de geschreven toonhoogte (zonder voortekening: C, niet Cis/Bes), met een plaatje waar de koppen genummerd zijn. Valse treffers (sleutel, potloodcijfers, titelletters) herken je aan hun plaats; holle koppen (halve/hele noten) staan als `hollow`.
+2. Ritme, punten, bogen, maatstrepen en tekens lees je zelf van een vergroting. Let op: een streek omhoog rechts van een lage noot is een stam, geen maatstreep; een punt onder de noot is staccato, een punt rechts erna verlengt.
+3. Schrijf het stuk als `content/deel1/src/<id>.hls`. Id met track: `NNN-slug.hls`; zonder track: `p<bladzijde>-<n>-slug.hls`. Boog: `(E4:e G4:e)` aan de noten vast, herhalingseinde `:|`, slotstreep `||`, en `coda` op de regel van de eerste codamaat.
+4. Met track: `tools/.venv/bin/python tools/build_content.py deel1 --no-sync`, dan `tools/trackcheck.py <id> --write`, dan `tools/build_content.py deel1`. Controleer de regel met bpm, het aantal afteltikken en de eindtijd tegen de lengte van de mp3. De toonhoogtecontrole is een hulpmiddel: door de begeleiding geeft ze ook op goede noten "TOON?"; een cleantje `gehoord` dat klopt is een bevestiging.
+5. Stuk zonder track bouwt mee; in de app daarna naast de foto houden.
 
 ## V1 zonder PDF (2026-12-13)
 

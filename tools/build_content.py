@@ -202,10 +202,15 @@ def timemap(mp3, measures, order, sync):
     end = sync.get('end')
     # fill missing by extrapolation
     period = float(np.median(np.diff(bt))) if len(bt) > 2 else 0.6
+    if sync.get('beatPeriod'):
+        period = float(sync['beatPeriod'])  # measured with tools/trackcheck.py
     for k in range(len(starts)):
         if starts[k] is None:
             starts[k] = round(starts[k - 1] + period * measures[order[k - 1]]['beatsActual'], 3)
-    return dict(countIn=dict(start=round(float(bt[first]), 3), beats=count_in),
+    count_start = float(bt[first]) if len(bt) > first else 0.0
+    if sync.get('countInStart') is not None:
+        count_start = float(sync['countInStart'])
+    return dict(countIn=dict(start=round(count_start, 3), beats=count_in),
                 beatPeriod=round(period, 4), bpm=round(60 / period, 1), starts=starts,
                 end=end if end else round(starts[-1] + period * measures[order[-1]]['beatsActual'], 3))
 

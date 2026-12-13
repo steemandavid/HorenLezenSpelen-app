@@ -1,5 +1,21 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-13 (sessie 2): omzetten vanaf foto's gestart, les 17 erbij
+
+### Doel
+David zette nieuwe foto's in de projectmap (bladzijde 42 tot 47, 50 en 51: les 16, 17, 18 en 20) en koos "de 13 stukken omzetten" als volgende stap. Er blijken ook bladzijde 42 en 43 (les 16) bij te zitten, dus 17 stukken met één stem.
+
+### Wat
+1. **Nieuwe hulpmiddelen** (publieke repo, zonder lesmateriaal): `tools/notescan.py` (nootkoppen van één notenbalkregel op een foto zoeken en hun geschreven toonhoogte meten, met plaatje) en `tools/trackcheck.py` (afteltikken, maatbegins en toonhoogtes van een stuk met track meten en `sync/NNN.json` schrijven). `build_content.py` leest nu `countInStart` en `beatPeriod` uit het sync-bestand.
+2. **Les 17 omgezet** (privé-repo `aea00de`): *Tussen de Wolga en de Lena* (G groot, 2/4, herhaling), *Het mannetje met de posthoorn* (4/4), *Café Cappuccino* (track 87, 3/4, D.C. al Coda; 6 afteltikken, 152 bpm, tijdskaart).
+3. De nieuwe foto's staan in de privé-repo (`4979a8`).
+
+### Resultaat / beperkingen
+- Typecheck en de tests (`beats`, `layers`, `week`, `phone`) slagen met 5 stukken in de index.
+- De toonhoogtecontrole van `trackcheck.py` is onbetrouwbaar genoeg om alleen op te vertrouwen (begeleiding): bij de nagekeken Carmen geeft ze op 30 van 72 aanslagen een vlag. Ze is een hulpmiddel: cleantjes die kloppen bevestigen, vlaggen vragen een blik op de foto.
+- De zoektocht naar het begin van de melodie (na een intro) slaagt niet automatisch: bij de taiga kiest ze 2 tellen te laat. Stukken met een intro vragen een handmatige controle van het aantal tikken.
+- Niet gedaan, nog te doen: les 16 (bladzijde 42 en 43), les 18 (45 tot 47), les 20 (50 en 51); echo-oefeningen, klapduetten en duetten kan de app niet tonen.
+
 ## 2026-12-13 (sessie 2): balk met de speelvolgorde weg
 
 ### Doel
