@@ -14,6 +14,8 @@ Lees eerst `README.md` (structuur, werken, .hls-formaat, deploy) en `SPEC.md` (f
 - Dev: `cd app && npm run dev` (poort 5180). Typecheck: `npx tsc --noEmit`.
 - Tests (Playwright, chromium-headless-shell): `app/.tests/week.mjs`, `phone.mjs` en `beats.mjs` tegen de dev-server, `offline.mjs` tegen `npm run preview` (4173), `online.mjs` tegen de live site. Start `vite preview` zelf en stop alleen dat proces: kijk eerst of er al iets op 4173 draait. `?today=JJJJ-MM-DD` simuleert een datum, `?view=today|practice|lesson` kiest het tabblad.
 - Deploy: `tools/deploy.sh` (bouwt en uploadt via FTP; `--no-audio` om mp3's over te slaan).
+- **Na elke wijziging direct committen (op `main`), pushen en deployen, zonder het te vragen** (opdracht van David, 2026-12-13). Eerst testen en `changelog.md` bijwerken. David kijkt elke wijziging na op de live site.
+- Live controleren gaat met curl (401 zonder login, 200 met; het script in de live `index.html` is dat uit `app/dist/assets/`). Een headless browser krijgt soms 403 van de DDoS-bescherming van de hoster (LWS/Anubis); dat ligt niet aan de app.
 - Twee git-repos: commit app-wijzigingen hier, contentwijzigingen in `content/` (eigen repo).
 
 ## Stand (2026-12-13) en volgende stappen
