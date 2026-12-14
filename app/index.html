@@ -17,6 +17,10 @@
       <button data-view="practice" role="tab">Oefenen</button>
       <button data-view="lesson" role="tab">Les</button>
     </nav>
+    <div id="search" class="practice-only">
+      <input id="q" type="search" placeholder="Zoek titel of track…" autocomplete="off" aria-label="Zoek een stuk op titel of tracknummer" />
+      <div id="qResults" role="listbox" hidden></div>
+    </div>
     <select id="piece" aria-label="Stuk" class="practice-only"></select>
     <span id="count" class="count" hidden></span>
     <span id="where" class="where"></span>
@@ -35,11 +39,8 @@
   <section id="controls">
     <div class="row">
       <button id="play" class="big" aria-label="Afspelen">▶</button>
-      <div class="seg" id="source" role="radiogroup" aria-label="Bron">
-        <button data-v="track">Boek-track</button>
-        <button data-v="synth">Trompet</button>
-        <button data-v="none">Stil</button>
-      </div>
+      <label class="tog src-track" title="De opname van het boek"><input type="checkbox" id="srcTrack" /> Boek-track</label>
+      <label class="tog src-synth" title="De trompet van de app"><input type="checkbox" id="srcSynth" /> Trompet</label>
       <div class="tempo">
         <button id="tempoDown" aria-label="Trager">−</button>
         <span id="tempoVal">100%</span>
@@ -77,6 +78,7 @@
       <span class="lbl">Klank</span>
       <input type="range" id="synthVol" min="0" max="1" step="0.05" value="0.8" aria-label="Volume klank" />
     </div>
+    <div id="strip" class="row more" aria-label="Speelvolgorde: tik op een begin- en eindmaat voor een eigen zin"></div>
     <div class="row phrases">
       <span class="lbl">Zinnen</span>
       <div id="phraseList"></div>

@@ -44,6 +44,12 @@ const tapNote = async (sel) => {
 }
 const frames = () => page.evaluate(() => document.querySelectorAll('#score rect.taprect').length)
 
+/** Choose what sounds: 'track' (book track), 'synth' (generated trumpet), 'both' or 'none' (two switches). */
+const setSource = async (v) => {
+  await page.setChecked('#srcTrack', v === 'track' || v === 'both')
+  await page.setChecked('#srcSynth', v === 'synth' || v === 'both')
+}
+
 const ids = ['094-melodie-van-carmen', '095-melodie-van-de-taiga']
 await page.goto('http://localhost:5180/?view=practice')
 await page.waitForSelector('#score svg')
@@ -64,7 +70,7 @@ await page.evaluate(() => localStorage.removeItem('hls:settings'))
 await page.selectOption('#piece', ids[0])
 await page.waitForSelector('#score svg g.beatlayer')
 await page.evaluate(() => document.querySelector('#controls').classList.remove('collapsed'))
-await page.click('#source button[data-v="none"]')
+await setSource('none')
 await page.check('#lOffbeats')
 await page.click('#rhythmClick')
 await page.click('#play')
@@ -95,7 +101,7 @@ await page.waitForSelector('#score svg g.beatlayer')
 
 // with the book track the count-in is the real measure before the phrase, lit on the score
 await page.evaluate(() => document.querySelector('#controls').classList.remove('collapsed'))
-await page.click('#source button[data-v="track"]')
+await setSource('track')
 await page.click('.chip[data-key="5-8"]')
 await page.waitForTimeout(200)
 const dimmed = await page.evaluate(() => document.querySelectorAll('#score g.beatlayer .bt.dim').length)
@@ -109,7 +115,7 @@ check(t2.some((s) => s.where === 'Aftellen…' && s.lit.some((l) => l.startsWith
 check(t2.some((s) => s.num === String(piece.playOrder[5])), 'boek-track: cursor in de zin na het aftellen')
 
 // rests light up like notes: the quarter rest in Carmen maat 4 (second time through, exactly on beat 2) and the intro of the taiga
-await page.click('#source button[data-v="none"]')
+await setSource('none')
 // a custom phrase by tapping a measure in the score twice: the first tap gets a frame, the second ends the phrase
 await tapNote('#score g.measure#m4 g.notehead >> nth=0')
 const framed = await frames()
@@ -124,7 +130,7 @@ check(onRest.length > 0 && onRest.every((s) => s.lit.join(' ') === '4:2'), 'rust
 check(t3.some((s) => s.where.startsWith('Maat 4') && s.lit.join(' ') === '4:1' && s.cur === 'n18') && t3.some((s) => s.where.startsWith('Maat 4') && s.lit.join(' ') === '4:3' && s.cur === 'n19'), 'rust: de noten vóór en na de rust lichten op tel 1 en 3')
 await page.evaluate(() => { const s = document.querySelector('#piece'); s.value = '095-melodie-van-de-taiga'; s.dispatchEvent(new Event('change')) })
 await page.waitForFunction(() => document.querySelectorAll('#score g.mRest').length > 0)
-await page.click('#source button[data-v="track"]')
+await setSource('track')
 await page.click('#play')
 const t4 = await sample(11000)
 await page.click('#play')
@@ -189,7 +195,7 @@ check(
 check(await page.evaluate(() => { const n = document.querySelector('#score g.mnumlayer g.mn[data-m="5"]').getBoundingClientRect(); const s = document.querySelector('#score g.measure#m5 g.staff').getBoundingClientRect(); return n.right > s.left && n.left < s.left + 80 && n.bottom <= s.top + 3 }), 'maatnummer staat boven het begin van zijn maat')
 await page.check('#lBeats'); await page.waitForTimeout(250)
 // the number of the measure being played lights up
-await page.click('#source button[data-v="none"]')
+await setSource('none')
 await tapNote('#score g.measure#m5 g.notehead >> nth=0'); await tapNote('#score g.measure#m5 g.notehead >> nth=0')
 await page.click('#play')
 const t5 = await sample(7000)

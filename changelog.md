@@ -1,5 +1,17 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-14: les 16 live, balk terug, Boek-track en Trompet als losse schakelaars, zoekfunctie
+
+### Wat
+1. **Les 16 omgezet en live** (privé-repo `11e8013`): Hittegolf (track 83), English Country Gardens (84), Nacht in Afrika (85), Oefening en Toonladder met de nieuwe toon; lesbalk les 16 in `lessen.json`. Omgezet door een achtergrondagent, daarna door mij gecontroleerd: de gerenderde partituur naast de foto, stuk voor stuk gelijk. Bijzonderheden: bij Nacht in Afrika speelt de opname maat 7 en 8 maar één keer (volgorde 1-8, 1-4, 9-12), daarom staat "1." in de app boven vier maten; het icoon Track 83 staat bij de echo-oefening, de opname begint met Hittegolf.
+2. `build_content.py --only 16,19`: alleen die lessen (her)bouwen, de rest blijft in de index.
+3. **Balk met de maattelling terug** (David vroeg erom): nummers in speelvolgorde, tikbaar voor een eigen zin, de maat die speelt licht op.
+4. **Boek-track en Trompet zijn twee losse schakelaars**; beide aan = de opname met de trompet van de app erbij, gepland op de klok van de opname (`tickTrack`, `playNote(at, n, spq)`). Stil is weg (beide uit). Oude instellingen worden omgezet. Test `app/.tests/source.mjs` (nieuw); `beats.mjs`, `offline.mjs`, `online.mjs` gebruiken de schakelaars.
+5. **Zoekfunctie** (SPEC §4.1): zoekvak in de bovenste balk op titel of tracknummer.
+
+### Notes
+- De omzetklus voor les 20 (prioriteit) en les 18 viel twee keer uit door het 5-uurslimiet van de klussen; het weeklimiet van GLM staat op 89%. Hervatting gepland na de reset van het weeklimiet (donderdag 17/12 20:00). De automatische hervatting geldt voor deze sessie, niet voor achtergrondklussen.
+
 ## 2026-12-13 (sessie 2): omzetten vanaf foto's gestart, les 17 erbij
 
 ### Doel

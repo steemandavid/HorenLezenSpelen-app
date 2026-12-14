@@ -69,6 +69,7 @@ Prioriteit: **V1** = eerste bruikbare versie, **V2** = tweede fase, **Later** = 
 
 ### 4.1 Bibliotheek en navigatie (V1)
 - Kiezen op les, tracknummer en titel; zoeken op titel of tracknummer.
+- **Zoekfunctie (gevraagd 2026-12-14, gebouwd):** een zoekvak in de bovenste balk. Typen op (deel van de) titel, bv. "Melodie van de taiga", of op tracknummer, bv. "95", toont de passende stukken (titel, les, track); een tik erop of Enter opent het resultaat in het oefenscherm.
 - Filter op oefentype.
 - Per les: overzicht van de stukken in boekvolgorde, met voortgangskleur.
 - Snel naar het stuk van vandaag via het weekplan (§4.9).
@@ -77,7 +78,7 @@ Prioriteit: **V1** = eerste bruikbare versie, **V2** = tweede fase, **Later** = 
 - Weergave van het stuk als notenschrift, geoptimaliseerd voor tablet in liggende stand (grote noten, schermvullend, scherm blijft aan). Op de telefoon ook bruikbaar.
 - Meelopende cursor tijdens het afspelen, die bij herhalingen en sprongen mee springt. Rusten (ook hele-maat-rusten en de intro-rustmaten) lichten net zo lang op als ze duren (2026-12-13).
 - **Maatnummer boven elke maat** (2026-12-13), op het begin van de maat: "0" voor een opmaat, "i" voor intro-maten. Bij een maat waar een volta begint staat het nummer in de ruimte tussen de volta en de notenbalk (desnoods iets kleiner), los van het cijfer van de volta. Het nummer van de maat die speelt licht op; de maten van een gekozen zin hebben een lichte achtergrond. Altijd aan.
-- **Eigen zin:** twee keer op een maat in de partituur tikken (begin en eind). De beginmaat krijgt een gestippeld kader tot de tweede tik. De hele maat is aantikbaar, ook tussen de noten en in een holle nootkop (`pointer-events: bounding-box` op de maat). De balk met de speelvolgorde die onder "Hoe ging het?" stond, is op 2026-12-13 weggehaald (dubbel met de maatnummers, en nam een hele regel in); het overzicht van herhalingen en sprongen hoort bij de verloopvisualisatie (§4.6).
+- **Eigen zin:** twee keer op een maat in de partituur tikken (begin en eind). De beginmaat krijgt een gestippeld kader tot de tweede tik. De hele maat is aantikbaar, ook tussen de noten en in een holle nootkop (`pointer-events: bounding-box` op de maat). De balk met de speelvolgorde (nummers van de maten in speelvolgorde, tikbaar voor een eigen zin, de maat die speelt licht op) staat onder de opties; hij was op 2026-12-13 even weggehaald en kwam op 2026-12-14 op verzoek van David terug.
 - Tikken op een maat = afspelen vanaf die maat; slepen over maten = tijdelijke zin (nog niet gebouwd: tikken kiest een zin).
 - Notennamen in do-re-mi (do, re, mi, fa, sol, la, si; met kruis/mol: fa♯, sib, mib …), optioneel onder de noten.
 
@@ -113,7 +114,7 @@ De vingerzetting is zelf een laag met drie standen in de rij Lagen: **Vingers: u
   1. **Maattik:** tikt de tellen van de maat, met accent op tel 1.
   2. **Ritmetik:** tikt het ritme van de noten zelf.
 - **Inleidend aftellen:** 1 of 2 maten (instelbaar); intro-rustmaten uit het boek worden zichtbaar meegeteld ("Tel: 1 2 3, 2 2 3, 3 2 3").
-- Bronnen: gegenereerde klank, boek-track (§4.5) of enkel metronoom(en), elk te combineren.
+- Bronnen: gegenereerde klank, boek-track (§4.5) of enkel metronoom(en), elk te combineren. **Gebouwd 2026-12-14:** twee losse schakelaars **Boek-track** en **Trompet**, samen aan te zetten: dan speelt de opname en klinkt de trompet van de app mee op de klok van de opname (de begeleiding en de trompet samen, zoals het stuk moet klinken). Beide uit = stil (enkel metronomen). De keuze "beide" wordt bewaard.
 - **Zichtbare tellen** (V2, **gebouwd 2026-12-13**; gevraagd door David): tijdens het afspelen (boek-track of trompetklank) worden de metronoomtikken ook **op de notenbalk getoond**. Zie "Gebouwd" onderaan dit punt. Zo zie je waar de tellen vallen: op een noot, tussen twee noten, of midden in een lange of gepunteerde noot.
   - **Telstreepjes:** onder (of boven) de notenbalk een rij markeringen op de juiste horizontale plaats per tel, met het telnummer (1, 2, 3 …). Tel 1 is groter of in accentkleur. Desgewenst ook de tussentellen ("&") kleiner.
   - **Oplichten op het moment zelf:** de markering van de tel die nu klinkt, licht op, synchroon met de maattik (zelfde kleur als de maattik). De ritmetik krijgt een eigen kleur bij de nootkop (die van de ritmemetronoom), zodat je bv. ziet dat tel 2 *in* een gepunteerde kwartnoot valt.

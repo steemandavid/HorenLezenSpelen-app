@@ -21,7 +21,7 @@ await page.waitForFunction(() => document.querySelector('#offlineMsg')?.textCont
 console.log(await page.textContent('#offlineMsg'))
 await ctx.setOffline(true)
 await page.goto(base + '?view=practice'); await page.waitForSelector('#score svg', { timeout: 30000 })
-await page.click('#source button[data-v="track"]'); await page.click("#play"); await page.waitForTimeout(9000)
+await page.check('#srcTrack'); await page.uncheck('#srcSynth'); await page.click("#play"); await page.waitForTimeout(9000)
 console.log('offline speelt:', await page.textContent('#where'))
 console.log(logs.join('\n') || 'geen fouten')
 await browser.close()

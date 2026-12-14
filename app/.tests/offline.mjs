@@ -18,7 +18,7 @@ await ctx.setOffline(true)
 await page.goto(base + '?view=practice')
 await page.waitForSelector('#score svg', { timeout: 20000 })
 await page.selectOption('#piece', '095-melodie-van-de-taiga'); await page.waitForTimeout(500)
-await page.click('#source button[data-v="track"]')
+await page.check('#srcTrack'); await page.uncheck('#srcSynth')
 await page.click('#phraseList button:nth-child(4)') // a phrase in the middle: needs a Range request
 await page.click('#play'); await page.waitForTimeout(4000)
 console.log('offline playing:', await page.textContent('#where'), await page.$$eval('g.note.current', (e) => e.map((x) => x.id).join(',')))

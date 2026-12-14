@@ -3,7 +3,8 @@ import type { VisTick } from './beats'
 import { buildTimeline, type Timeline } from './timeline'
 import { frac, type Piece } from './types'
 
-export type Source = 'track' | 'synth' | 'none'
+export type Source = 'track' | 'synth' | 'both' | 'none'
+const SOURCE_OF: Record<string, Source> = { '': 'none', track: 'track', synth: 'synth', 'track,synth': 'both' }
 
 export interface PlayOptions {
   source: Source
@@ -92,13 +93,25 @@ export class Player {
     return !!this.piece.audio?.timemap
   }
 
+  /** What sounds: the book track, the generated trumpet, or both. Without a usable track the synth takes over. */
+  private wants(): { track: boolean; synth: boolean } {
+    const s = this.o?.source ?? 'none'
+    const track = (s === 'track' || s === 'both') && this.canUseTrack()
+    return { track, synth: s === 'synth' || s === 'both' || (s === 'track' && !track) }
+  }
+
+  /** The source option from two switches: book track on/off and trumpet on/off (both off = silent). */
+  static sourceOf(track: boolean, synth: boolean): Source {
+    return SOURCE_OF[[track ? 'track' : '', synth ? 'synth' : ''].filter(Boolean).join(',')]
+  }
+
   start(a: number, b: number, o: PlayOptions) {
     this.stop()
     const ctx = this.ensureCtx()
     this.a = a; this.b = b; this.o = { ...o }
     this.tl = buildTimeline(this.piece, a, b)
     this.state = { playing: true, k: a, noteId: null, counting: false }
-    const track = o.source === 'track' && this.canUseTrack()
+    const { track } = this.wants()
     if (track) this.startTrack()
     else this.startSynth(ctx.currentTime + 0.1)
     this.visTicks = this.buildVisTicks(track)
@@ -111,7 +124,7 @@ export class Player {
   update(o: Partial<PlayOptions>) {
     if (!this.o) return
     Object.assign(this.o, o)
-    if (o.tempo && this.o.source === 'track') this.audio.playbackRate = Math.max(0.5, o.tempo)
+    if (o.tempo !== undefined && this.wants().track) this.audio.playbackRate = Math.max(0.5, this.o.tempo)
   }
 
   stop() {
@@ -131,7 +144,7 @@ export class Player {
   private clock(): { q: number | null; counting: boolean } {
     if (!this.tl || !this.state.playing) return { q: null, counting: false }
     const u = this.tl.measures[0].beatUnit
-    if (this.o.source === 'track' && this.canUseTrack()) {
+    if (this.wants().track) {
       if (this.audio.paused) return { q: null, counting: false }
       const cur = this.audio.currentTime
       if (cur < this.trackTimeOf(this.a)) {
@@ -227,12 +240,12 @@ export class Player {
 
   private tick() {
     if (!this.ctx) return
-    if (this.o.source === 'track' && this.canUseTrack()) return this.tickTrack()
+    if (this.wants().track) return this.tickTrack()
     const until = this.ctx.currentTime + LOOKAHEAD
     const tl = this.tl
     while (this.nextNote < tl.notes.length && this.t0 + tl.notes[this.nextNote].t * this.spq < until) {
       const n = tl.notes[this.nextNote++]
-      if (n.attack && this.o.source === 'synth') this.playNote(this.t0 + n.t * this.spq, n)
+      if (n.attack && this.wants().synth) this.playNote(this.t0 + n.t * this.spq, n)
     }
     while (this.nextBar < tl.barTicks.length && this.t0 + tl.barTicks[this.nextBar].t * this.spq < until) {
       const b = tl.barTicks[this.nextBar++]
@@ -252,11 +265,11 @@ export class Player {
     }
   }
 
-  private playNote(at: number, n: Timeline['notes'][number]) {
+  private playNote(at: number, n: Timeline['notes'][number], spq = this.spq) {
     const ctx = this.ctx!
     const midi = this.o.rhythmOnly ? 69 : sounding(n.midi)
     const f = midiToHz(midi)
-    let len = n.dur * this.spq
+    let len = n.dur * spq
     if (n.staccato) len *= 0.45
     else if (!n.slurToNext) len *= 0.88
     else len *= 1.0
@@ -313,7 +326,8 @@ export class Player {
     this.trackLoopStart = Math.max(0, lead - 0.05)
     this.trackLoopEnd = this.trackTimeOf(this.b + 1)
     this.audio.playbackRate = Math.max(0.5, this.o.tempo)
-    this.audio.volume = Math.min(1, this.o.synthVolume)
+    // with the generated trumpet on top, the track (accompaniment and its own trumpet) steps back a little
+    this.audio.volume = Math.min(1, this.o.synthVolume * (this.wants().synth ? 0.7 : 1))
     this.audio.currentTime = this.trackLoopStart
     this.scheduled.clear()
     void this.audio.play()
@@ -370,6 +384,18 @@ export class Player {
     }
     if (this.o.rhythmClick) {
       this.tl.rhythmTicks.forEach((r, i) => sched(`r${i}`, this.quarterToTrack(r.t), 'rhythm', false))
+    }
+    // the generated trumpet plays along with the track: the accompaniment and the trumpet together,
+    // as the piece should sound (scheduled on the track's clock, a little ahead like the clicks)
+    if (this.wants().synth) {
+      this.tl.notes.forEach((n, i) => {
+        if (!n.attack || this.scheduled.has(`s${i}`)) return
+        const t1 = this.quarterToTrack(n.t), t2 = this.quarterToTrack(n.t + n.dur)
+        if (t1 < cur - 0.03 || t1 > horizon) return
+        this.scheduled.add(`s${i}`)
+        const seconds = Math.max(0.06, (t2 - t1) / rate)
+        this.playNote(ctx.currentTime + (t1 - cur) / rate, n, seconds / n.dur)
+      })
     }
   }
 

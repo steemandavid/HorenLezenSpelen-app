@@ -1,5 +1,5 @@
 import './style.css'
-import { Player, type PlayOptions, type Source } from './player'
+import { Player, type PlayOptions } from './player'
 import { ScoreView, type LayerOptions } from './score'
 import { orderLabels } from './timeline'
 import { CountView } from './beats'
@@ -9,6 +9,56 @@ import { TodayView, savePlan } from './today'
 import type { Task, WeekPlan } from './planner'
 
 const DEEL = 'deel1'
+let allPieces: IndexEntry[] = []
+
+/** Search a piece by (part of its) title or by track number: "taiga", "Melodie van de taiga", "95". */
+function searchPieces(q: string): IndexEntry[] {
+  const norm = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  const n = norm(q.trim())
+  if (!n) return []
+  const digits = /^\d+$/.test(n)
+  return allPieces
+    .filter((p) => (digits && String(p.track).startsWith(n)) || norm(p.title).includes(n))
+    .sort((a, b) => (String(a.track) === n ? 0 : 1) - (String(b.track) === n ? 0 : 1) || (a.les - b.les))
+    .slice(0, 8)
+}
+
+function bindSearch() {
+  const input = $<HTMLInputElement>('q')
+  const list = $('qResults')
+  let results: IndexEntry[] = []
+  const show = () => {
+    results = searchPieces(input.value)
+    list.innerHTML = results.length
+      ? results.map((p, i) => `<button role="option" data-id="${p.id}" data-i="${i}"><small>Les ${p.les}${p.track ? ` · Track ${p.track}` : ''}</small>${p.title}</button>`).join('')
+      : input.value.trim() ? '<div class="none">Geen stuk gevonden</div>' : ''
+    list.hidden = !list.innerHTML
+  }
+  const pick = (id: string) => {
+    input.value = ''
+    list.hidden = true
+    if (allPieces.some((p) => p.id === id)) { $<HTMLSelectElement>('piece').value = id; void openPiece(id).then(() => showView('practice')) }
+  }
+  input.oninput = show
+  input.onkeydown = (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); if (results[0]) pick(results[0].id) }
+    if (e.key === 'Escape') { input.value = ''; list.hidden = true }
+    if (e.key === 'ArrowDown') list.querySelector<HTMLButtonElement>('button')?.focus()
+  }
+  list.onclick = (e) => { const b = (e.target as HTMLElement).closest('button'); if (b) pick(b.dataset.id!) }
+  list.onkeydown = (e) => {
+    const b = (e.target as HTMLElement).closest('button')
+    if (!b) return
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      const btns = [...list.querySelectorAll<HTMLButtonElement>('button')]
+      const i = btns.indexOf(b) + (e.key === 'ArrowDown' ? 1 : -1)
+      btns[Math.max(0, Math.min(btns.length - 1, i))]?.focus()
+    }
+  }
+  input.onblur = () => window.setTimeout(() => { list.hidden = true }, 150)
+  input.onfocus = () => { if (input.value.trim()) show() }
+}
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 
 // ---------- persisted per-piece data ----------
@@ -79,6 +129,7 @@ async function startTask(task: Task, plan: WeekPlan) {
   if (pr.names !== undefined) layers.names = pr.names
   if (pr.fingering) layers.fingering = pr.fingering
   if (pr.source) opts.source = pr.source
+  syncSource()
   if (pr.barClick !== undefined) opts.barClick = pr.barClick
   if (pr.rhythmClick !== undefined) opts.rhythmClick = pr.rhythmClick
   persistSettings()
@@ -114,6 +165,8 @@ function finishTask(markDone: boolean) {
 async function init() {
   const idx: { pieces: IndexEntry[] } = await fetch(`content/${DEEL}/index.json`).then((r) => r.json())
   const lessen: { lessen: Lesson[] } = await fetch(`content/${DEEL}/lessen.json`).then((r) => r.json()).catch(() => ({ lessen: [] }))
+  allPieces = idx.pieces
+  bindSearch()
   lessonView.setData(lessen.lessen, idx.pieces)
   todayView.setData(lessen.lessen, idx.pieces)
   lessonView.onOpenPiece = (id) => { $<HTMLSelectElement>('piece').value = id; void openPiece(id).then(() => showView('practice')) }
@@ -149,7 +202,7 @@ async function openPiece(id: string) {
   score.userMarks = new Set(stored.marks)
   await score.load(piece, xml)
   player.setPiece(piece)
-  if (!player.canUseTrack() && opts.source === 'track') opts.source = 'synth'
+  syncSource()
   selectWhole()
   syncControls()
   render()
@@ -160,6 +213,7 @@ function render() {
   score.beats.showRhythm = opts.rhythmClick
   score.render(layers)
   applyFocus()
+  renderStrip()
 }
 
 // ---------- selection ----------
@@ -179,6 +233,7 @@ function selectPhrase(p: Phrase) {
 function afterSelect() {
   applyFocus()
   renderPhrases()
+  renderStrip()
   showProgress()
   if (player.state.playing) play()
 }
@@ -217,14 +272,15 @@ function renderPhrases() {
     }
   })
   $('selHint').textContent =
-    tapStart !== null ? `Begin: ${labels[tapStart]} — tik nu op de laatste maat` : 'Eigen zin: tik in de partituur op een begin- en eindmaat'
+    tapStart !== null ? `Begin: ${labels[tapStart]} — tik nu op de laatste maat` : 'Eigen zin: tik op een begin- en eindmaat (in de partituur of in de balk)'
 }
 
-/** Two taps on a measure in the score define a custom phrase. The first one gets a frame. */
+/** Two taps (on a measure in the score or on a box of the strip) define a custom phrase; the first gets a frame. */
 function tapOrderIndex(k: number) {
   if (tapStart === null) {
     tapStart = k
     renderPhrases()
+    renderStrip()
     score.setTapMeasure(piece.playOrder[k])
     return
   }
@@ -247,6 +303,29 @@ function scoreMeasureTapped(measureIdx: number) {
   let k = piece.playOrder.findIndex((mi, i) => i >= from && mi === measureIdx)
   if (k < 0) k = piece.playOrder.indexOf(measureIdx)
   if (k >= 0) tapOrderIndex(k)
+}
+
+// ---------- strip (play order with the measure numbers) ----------
+function renderStrip() {
+  const strip = $('strip')
+  if (!piece) return
+  strip.innerHTML = piece.playOrder
+    .map((mi, k) => {
+      const m = piece.measures[mi]
+      const cls = [
+        'box',
+        m.intro ? 'intro' : '',
+        m.ending ? 'volta' : '',
+        m.coda ? 'coda' : '',
+        k >= sel.a && k <= sel.b && sel.key !== 'all' ? 'insel' : '',
+        k === player.state.k && player.state.playing ? 'cur' : '',
+        k === tapStart ? 'tap' : '',
+        k > 0 && piece.playOrder[k - 1] !== mi - 1 && !m.ending ? 'jump' : '',
+      ].join(' ')
+      return `<button class="${cls}" data-k="${k}" title="${labels[k]}">${m.intro ? 'i' : m.number}</button>`
+    })
+    .join('')
+  strip.querySelectorAll<HTMLButtonElement>('button.box').forEach((b) => (b.onclick = () => tapOrderIndex(Number(b.dataset.k))))
 }
 
 // ---------- progress / trainer ----------
@@ -283,6 +362,8 @@ player.onState = (s) => {
   $('where').textContent = s.playing ? (s.counting ? 'Aftellen…' : labels[s.k] ?? '') : ''
   // the number of the measure being played lights up above the staff
   score.beats.setCurrentMeasure(s.playing ? piece.playOrder[s.k] : null)
+  document.querySelectorAll('#strip .box.cur').forEach((e) => e.classList.remove('cur'))
+  if (s.playing) document.querySelector(`#strip .box[data-k="${s.k}"]`)?.classList.add('cur')
   if (!s.playing) stop()
 }
 // visible metronome: beats on the staff and the "Tel 1 2 3" display while counting in
@@ -307,14 +388,9 @@ function seg(id: string, value: string, onPick: (v: string) => void) {
 }
 
 function syncControls() {
-  seg('source', opts.source, (v) => {
-    opts.source = v as Source
-    persistSettings()
-    if (player.state.playing) play()
-  })
-  const trackBtn = document.querySelector<HTMLButtonElement>('#source button[data-v="track"]')!
-  trackBtn.disabled = !player.canUseTrack()
-  trackBtn.title = player.canUseTrack() ? '' : 'Geen boek-track gekoppeld aan dit stuk'
+  $<HTMLInputElement>('srcTrack').disabled = !player.canUseTrack()
+  $<HTMLInputElement>('srcTrack').title = player.canUseTrack() ? '' : 'Geen boek-track gekoppeld aan dit stuk'
+  syncSource()
   seg('lFing', layers.fingering, (v) => { layers.fingering = v as LayerOptions['fingering']; persistSettings(); render() })
   const chk = (id: string, get: () => boolean, set: (v: boolean) => void) => {
     const el = $<HTMLInputElement>(id)
@@ -345,7 +421,22 @@ function syncControls() {
   showProgress()
 }
 
+/** The two switches "Boek-track" and "Trompet" show the setting; without a usable track the synth takes over. */
+function syncSource() {
+  const can = player.canUseTrack()
+  const src = opts.source
+  $<HTMLInputElement>('srcTrack').disabled = !can
+  $<HTMLInputElement>('srcTrack').checked = can && (src === 'track' || src === 'both')
+  $<HTMLInputElement>('srcSynth').checked = src === 'synth' || src === 'both' || (!can && src === 'track')
+}
+
 function bindControls() {
+  for (const id of ['srcTrack', 'srcSynth'])
+    $<HTMLInputElement>(id).onchange = () => {
+      opts.source = Player.sourceOf($<HTMLInputElement>('srcTrack').checked, $<HTMLInputElement>('srcSynth').checked)
+      persistSettings()
+      if (player.state.playing) play()
+    }
   const controls = $('controls')
   const setCollapsed = (c: boolean) => {
     controls.classList.toggle('collapsed', c)
