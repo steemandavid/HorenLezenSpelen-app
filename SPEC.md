@@ -205,6 +205,19 @@ De vingerzetting is zelf een laag met drie standen in de rij Lagen: **Vingers: u
 - **Opnemen en terugluisteren**, eventueel naast de boek-track.
 - Delen 2, 3 en Bonus.
 
+### 4.15 Demo-modus (Later)
+Vraag van David (2026-12-14). Nog niet bouwen.
+
+Wie de app voor het eerst opent, moet inloggen. Zonder account kan je dus niet tonen hoe de app werkt.
+
+- Het loginscherm krijgt naast het inloggen een knop **Demo**.
+- De demo opent de app zonder login, beperkt tot **één vaste les en één nummer: les 19, track 95, *Melodie van de taiga*** (het referentievoorbeeld van §8).
+- Andere lessen en stukken zijn in de demo niet te kiezen en ook niet op te vragen: de server geeft zonder login enkel de bestanden van dit ene stuk (partituur, gegevens, boek-track) en de app zelf. Een beperking in de app alleen volstaat niet.
+
+Aandachtspunten bij het uitwerken:
+- **Login:** de huidige beveiliging is basic auth van Apache. Dat is een venster van de browser, waar geen demo-knop in kan. Er is dus een eigen loginscherm nodig, met een controle op de server (bv. PHP op de hosting).
+- **Auteursrecht:** de demo maakt de notatie en de opname van dit stuk voor iedereen toegankelijk, en dat botst met §5 (Toegang). Vóór de bouw te beslissen: toestemming van de uitgever (De Haske), de demo afschermen (bv. een demo-code die David zelf uitdeelt), of een eigen voorbeeldstuk zonder materiaal uit het boek.
+
 ## 5. Niet-functionele eisen
 - **Offline:** na een eerste bezoek blijven alle stukken, tracks (deel 1: ca. 100 tot 150 MB) en functies werken zonder internet, via de cache van een service worker (PWA).
 - **Toestellen:** browser (Chrome) op de Android-tablet (liggend, hoofdtoestel) en telefoons (staand en liggend); ook op de pc.
@@ -230,7 +243,7 @@ De vingerzetting is zelf een laag met drie standen in de rij Lagen: **Vingers: u
 | **1. Content deel 1** | PDF van deel 1 volledig omzetten, metadata, tijdskaarten, controle |
 | **2. V1-app** (grotendeels ✅, wacht op content) | bibliotheek, partituur, lagen (ritme/toonhoogte/vingers), metronomen, boek-audio, zinnen, tempotrainer, weekplanner, lesintro, voortgang |
 | **3. V2** | articulatie- en dynamieklaag ✅ (2026-12-13, zie §4.3), verloopvisualisatie (pijlen, uitgerold, schema; volgend), speciale oefentypes, sync tussen toestellen (via de eigen site, §4.13) |
-| **4. Later** | microfoon, opnemen, delen 2, 3 en Bonus |
+| **4. Later** | microfoon, opnemen, delen 2, 3 en Bonus, demo-modus (§4.15) |
 
 ## 8. Referentievoorbeeld: *Melodie van de taiga* (deel 1, les 19, track 95, p. 48)
 Gebruikt als acceptatietest voor V1:
@@ -246,3 +259,4 @@ Gebruikt als acceptatietest voor V1:
 3. Welke vingerzettingsvarianten gebruikt de leraar (bv. alternatieve grepen voor hoge noten)?
 4. Welke server wordt gebruikt voor de sync (V2), en onder welke domeinnaam? **Beantwoord 2026-12-13:** de eigen site (script op de LWS-hosting, achter de bestaande login), zie §4.13. Open: of die hosting het script bestanden mag laten schrijven.
 5. Moet de gegenereerde trompetklank realistisch zijn (samples), of volstaat een eenvoudige klank?
+6. Demo-modus (§4.15): hoe mag het stuk uit het boek zonder login getoond worden (toestemming, demo-code of een eigen voorbeeldstuk)?

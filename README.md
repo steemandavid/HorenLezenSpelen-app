@@ -83,7 +83,7 @@ newnotes: C#4
 - Noot: `Toon[♯/♭]Octaaf:duur` met duur `w h q e s`, punten `.`, triool `t` (`te`). Rust: `r:q`.
 - Achter de duur: `'` staccato, `>` accent, `-` tenuto, `^` fermate, `~` overbinding, `=` waardestreep naar de volgende noot (anders per tel gegroepeerd).
 - `(` voor een noot = legatoboog begint, `)` erna = boog eindigt. `,` = ademhalingskomma.
-- `p mp mf f ff pp cresc dim rit "tekst"`, `|: :|`, `[1 [2 ]`, `segno tocoda coda fine ds-al-coda ds-al-fine dc-al-coda dc-al-fine`, `||` slotstreep, `//` nieuwe notenbalk (boekindeling).
+- `p mp mf f ff pp cresc dim rit "tekst"`, `|: :|`, `[1 [2 ]`, `segno tocoda coda fine ds-al-coda ds-al-fine dc-al-coda dc-al-fine`, `||` slotstreep, `//` nieuwe notenbalk (boekindeling), altijd binnen een maatregel (`| // ...`): een regel die niet met `|` begint wordt genegeerd. Een volta mag meer maten beslaan; ze loopt tot `:|`, `]` of de slotstreep. Meerdere maten rust: `rest:N`, eventueel met `Intro` of een `"tekst"`.
 - Voortekens schrijf je zoals ze klinken in de toonsoort (`Eb4` in Es groot): het script bepaalt zelf of er een voorteken getekend moet worden. Een opmaat wordt automatisch maat 0.
 
 ## Fase 0 (proef): resultaten, 2026-12-13

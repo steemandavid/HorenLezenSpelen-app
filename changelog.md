@@ -12,6 +12,13 @@
 - Een regel die met `//` begint zonder `|` ervoor wordt genegeerd: een nieuwe notenbalk schrijf je als `| // ...`. De eerdere (GLM-)omzetting van les 20 verloor zo maten.
 - `trackcheck.py` werkt niet voor deze drie tracks (achtsten te kort voor de toonhoogtemeting, tempo en aftellen verkeerd geschat). De tijdskaarten komen uit een vast tempo (112, 96 en 120 bpm) met aftellen van 7, 7 en 8 tellen, gemeten op de afteltikken en spectrogrammen.
 - Power Zone: de solo is 15 maten plus de maat met de opmaat naar de D.S. (uit de opname).
+- Gecommit (privé `76f4667`, app `6a1fac1`) en gedeployed met audio; live nagekeken (401 zonder login, les 20 in de index, mp3-groottes gelijk). `tsc` en de tests `beats`, `layers`, `week`, `phone`, `source` slagen.
+- De bestanden van les 18 staan ongecommit in `content/` (onafgewerkt, nog niet tegen de foto's nagekeken).
+
+### Demo-modus in de functionele spec (enkel vastgelegd, niet gebouwd)
+- SPEC §4.15 (fase 4): knop "Demo" op het loginscherm, beperkt tot les 19, track 95 (*Melodie van de taiga*), ook server-side.
+- Open (SPEC §9 vraag 6): basic auth laat geen eigen knop toe, en de demo toont boekmateriaal zonder login.
+- README: `//` enkel binnen een maatregel, volta over meer maten, `rest:N` met tekst.
 
 ## 2026-12-14: les 16 live, balk terug, Boek-track en Trompet als losse schakelaars, zoekfunctie
 
