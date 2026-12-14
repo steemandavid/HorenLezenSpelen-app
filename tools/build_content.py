@@ -8,7 +8,9 @@ For each piece:
 Writes app/public/content/<deel>/<id>.musicxml, <id>.json and index.json,
 and copies the linked mp3 to app/public/audio/<deel>/.
 
-Usage: build_content.py [deel1] [--no-sync]
+Usage: build_content.py [deel1] [--no-sync] [--only 16,19]
+  --only LES,LES : build only the pieces of those lessons (the other, already built pieces stay in the
+                   index); handy when pieces of other lessons are still being converted
 """
 import json, os, shutil, sys, glob
 import xml.etree.ElementTree as ET
@@ -218,6 +220,7 @@ def timemap(mp3, measures, order, sync):
 def main():
     deel = next((a for a in sys.argv[1:] if not a.startswith('--')), 'deel1')
     no_sync = '--no-sync' in sys.argv
+    only = set(int(x) for x in sys.argv[sys.argv.index('--only') + 1].split(',')) if '--only' in sys.argv else None
     src_dir = os.path.join(ROOT, 'content', deel, 'src')
     out_dir = os.path.join(ROOT, 'app', 'public', 'content', deel)
     audio_out = os.path.join(ROOT, 'app', 'public', 'audio', deel)
@@ -226,6 +229,8 @@ def main():
     for src in sorted(glob.glob(os.path.join(src_dir, '*.hls'))):
         pid = os.path.splitext(os.path.basename(src))[0]
         head, xml = hls2musicxml.compile_piece(src)
+        if only is not None and int(head['les']) not in only:
+            continue
         xml_path = os.path.join(out_dir, pid + '.musicxml')
         open(xml_path, 'w', encoding='utf-8').write(xml)
         shutil.copy(xml_path, os.path.join(ROOT, 'content', deel, 'xml', pid + '.musicxml'))
@@ -253,6 +258,18 @@ def main():
                           type=piece['type'], hasSync=bool(piece['audio'] and piece['audio'].get('timemap'))))
         print(f'{pid}: {len(measures)} maten, speelvolgorde {len(order)}, {len(piece["phrases"])} zinnen'
               + (', tijdskaart' if index[-1]['hasSync'] else ''))
+    if only is not None:
+        # pieces that were built before and are not rebuilt now stay in the index
+        for f in glob.glob(os.path.join(out_dir, '*.json')):
+            pid = os.path.splitext(os.path.basename(f))[0]
+            if pid in ('index', 'lessen') or any(p['id'] == pid for p in index):
+                continue
+            try:
+                pc = json.load(open(f, encoding='utf-8'))
+            except Exception:
+                continue
+            index.append(dict(id=pid, title=pc['title'], les=pc['les'], track=pc['track'], page=pc['page'],
+                              type=pc['type'], hasSync=bool(pc.get('audio') and pc['audio'].get('timemap'))))
     index.sort(key=lambda p: (p['les'], p['page'] or 0, p['track'] or 0))
     lessen_src = os.path.join(ROOT, 'content', deel, 'lessen.json')
     if os.path.exists(lessen_src):
