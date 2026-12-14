@@ -151,7 +151,7 @@ check(andMarks.length > 0 && (await page.evaluate(() => [...document.querySelect
 // a measure number never touches the volta above its measure (Carmen maat 8 and 9 start a volta)
 const touch = await page.evaluate(() => [...document.querySelectorAll('#score g.mnumlayer g.mn')].filter((g) => { const r = g.querySelector('rect').getBoundingClientRect(); return [...document.querySelectorAll('#score g.voltaBracket')].some(v => { const b = v.getBoundingClientRect(); return Math.abs(b.left - r.left) < 60 && r.top < b.bottom - 1 }) }).map(g => g.dataset.m))
 check(touch.length === 0, `maatnummer overlapt het voltateken niet${touch.length ? ` (maat ${touch.join(', ')})` : ''}`)
-await page.evaluate(() => { const s = document.querySelector('#piece'); s.value = '094-melodie-van-de-carmen'; s.dispatchEvent(new Event('change')) }); await page.waitForFunction(() => document.querySelectorAll('#score g.voltaBracket').length > 0)
+await page.evaluate(() => { const s = document.querySelector('#piece'); s.value = '094-melodie-van-carmen'; s.dispatchEvent(new Event('change')) }); await page.waitForFunction(() => document.querySelectorAll('#score g.voltaBracket').length > 0)
 await page.waitForTimeout(300)
 const touchSize = await page.evaluate(() => [8, 9].map(mi => Math.round(document.querySelector(`#score g.mnumlayer g.mn[data-m="${mi}"] text`).getBoundingClientRect().height)))
 console.log('   maatnummer bij een volta (hoogte in px, maat 8 en 9):', touchSize.join(' en '))

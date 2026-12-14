@@ -96,6 +96,13 @@ def parse_musicxml(path):
         # an incomplete last measure / volta completes it (missing beats at the end)
         mi['pickup'] = actual < full and mi['number'] == '0'
         measures.append(mi)
+    # a volta can span several measures: mark every measure up to the one where the bracket closes
+    closes = [m.find("barline/ending[@type='stop']") is not None or m.find("barline/ending[@type='discontinue']") is not None
+              for m in part.findall('measure')]
+    for i, mi in enumerate(measures):
+        if mi['ending'] and True in closes[i:]:
+            for later in measures[i + 1:closes.index(True, i) + 1]:
+                later['ending'] = mi['ending']
     return measures, notes
 
 

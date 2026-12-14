@@ -1,5 +1,18 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-14 (sessie 2): les 20 compleet
+
+### Wat
+1. **Les 20 omgezet en live:** Bela Bimba, Power Zone (track 97), La Danza In-Con-Tra (track 98), The Rock & The Roll (track 99), met tijdskaarten. Niet omgezet: Swingmars (duet).
+2. **Speelvolgorde bij een volta van meer maten hersteld** (`build_content.py`): in de herhaling speelde de tweede maat van hokje 1 toch mee (raakte enkel Rock & The Roll).
+3. `hls2musicxml.py`: tekst en `//` op een regel met `rest:N`.
+4. `beats.mjs`: verkeerde stuk-id in de test verbeterd.
+
+### Notes
+- Een regel die met `//` begint zonder `|` ervoor wordt genegeerd: een nieuwe notenbalk schrijf je als `| // ...`. De eerdere (GLM-)omzetting van les 20 verloor zo maten.
+- `trackcheck.py` werkt niet voor deze drie tracks (achtsten te kort voor de toonhoogtemeting, tempo en aftellen verkeerd geschat). De tijdskaarten komen uit een vast tempo (112, 96 en 120 bpm) met aftellen van 7, 7 en 8 tellen, gemeten op de afteltikken en spectrogrammen.
+- Power Zone: de solo is 15 maten plus de maat met de opmaat naar de D.S. (uit de opname).
+
 ## 2026-12-14: les 16 live, balk terug, Boek-track en Trompet als losse schakelaars, zoekfunctie
 
 ### Wat

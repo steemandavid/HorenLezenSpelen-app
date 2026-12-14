@@ -27,7 +27,7 @@ Body: one measure per line, starting with `|`. Tokens separated by spaces:
   "text"      free text above the measure
   //          start a new system (book layout)
   rest:N      a multi-measure rest of N measures (this line produces N measures);
-              optionally followed by "Intro"
+              optionally followed by Intro or a "text"
   ||          final barline (light-heavy) at measure end
 """
 import re, sys, json
@@ -130,6 +130,9 @@ def compile_piece(path):
                     out.append(f'<attributes><measure-style><multiple-rest>{n}</multiple-rest></measure-style></attributes>')
                 if i == 0 and label:
                     out.append(words(label, 'above', italic=True))
+                if i == 0:
+                    out.extend(words(t.strip('"'), 'above', italic=True) for t in toks if t.startswith('"'))
+                    if '//' in toks: out.insert(len(out) - 1, '<print new-system="yes"/>')
                 if i == 0 and tempo:
                     out.append(f'<direction placement="above"><direction-type><words> </words></direction-type>'
                                f'<sound tempo="{tempo}"/></direction>')
