@@ -140,7 +140,7 @@ De vingerzetting is zelf een laag met drie standen in de rij Lagen: **Vingers: u
 ### 4.6 Verloop van het stuk (V1: cursor; V2: rest)
 - **Meelopende cursor** (V1) die herhalingen, volta's, D.C./D.S., Fine en Coda volgt, met de aanduiding "ronde 1/2".
 - **Pijlen op de partituur** (V2): genummerde sprongpijlen en gekleurde markeringen bij herhalingstekens, volta's, segno, coda en Fine.
-- **Uitgerolde versie** (V2): alle maten in speelvolgorde achter elkaar, zonder sprongen.
+- **Uitgerolde versie** (V2, gebouwd 2026-12-15): optie **Uitgeklapt** onder Weergave: alle maten in speelvolgorde achter elkaar, zonder herhalingstekens, volta's of sprongen; een klein opschrift toont waar het boek herhaalt of springt ("herhaling", "volta 2", "na D.S.", "Coda"), de maatnummers blijven die van het boek. Zinnen, tijdskaart, statistiek en weekplanner blijven werken (de volgorde-index is dezelfde). Voorspellend meescrollen werkt ook uitgeklapt. Tijdens het bewerken van een solo toont de app de partituur van het boek.
 - **Schematisch overzicht** (V2): blokjesschema bovenaan, bv. *Intro → A → A' (volta 2) → B → D.S. → A → Coda*. Tikken op een blok = daarheen springen.
 
 ### 4.7 Zinnen (V1)
@@ -240,18 +240,17 @@ Vraag van David (2026-12-15), uitgewerkt met hem. In *Power Zone* (les 20, track
 - **Bewaren:** één solo per stuk (geen versies), gesynchroniseerd tussen de toestellen (sleutel `hls:solo:<stuk>`, de nieuwste wint).
 - Niet gevraagd: meerdere versies van een solo, inspelen met de microfoon.
 
-### 4.15 Demo-modus (Later)
-Vraag van David (2026-12-14). Nog niet bouwen.
+### 4.15 Demo-modus (gebouwd 2026-12-15)
+Vraag van David (2026-12-14); beslissing van David (2026-12-15): **een zelf gegenereerd voorbeeldstuk**, niets uit het boek (§9 vraag 6).
 
 Wie de app voor het eerst opent, moet inloggen. Zonder account kan je dus niet tonen hoe de app werkt.
 
-- Het loginscherm krijgt naast het inloggen een knop **Demo**.
-- De demo opent de app zonder login, beperkt tot **één vaste les en één nummer: les 19, track 95, *Melodie van de taiga*** (het referentievoorbeeld van §8).
-- Andere lessen en stukken zijn in de demo niet te kiezen en ook niet op te vragen: de server geeft zonder login enkel de bestanden van dit ene stuk (partituur, gegevens, boek-track) en de app zelf. Een beperking in de app alleen volstaat niet.
-
-Aandachtspunten bij het uitwerken:
-- **Login:** de huidige beveiliging is basic auth van Apache. Dat is een venster van de browser, waar geen demo-knop in kan. Er is dus een eigen loginscherm nodig, met een controle op de server (bv. PHP op de hosting).
-- **Auteursrecht:** de demo maakt de notatie en de opname van dit stuk voor iedereen toegankelijk, en dat botst met §5 (Toegang). Vóór de bouw te beslissen: toestemming van de uitgever (De Haske), de demo afschermen (bv. een demo-code die David zelf uitdeelt), of een eigen voorbeeldstuk zonder materiaal uit het boek.
+- **Waar:** https://www.steeman.be/trompet/demo/, zonder login. De rest van `/trompet/` blijft achter de login (basic auth); de map `demo/` heeft een eigen `.htaccess` (`Require all granted`) en bevat enkel de app en het voorbeeldstuk.
+- **Login met knop Demo:** het inlogvenster van basic auth kan geen knop krijgen. Wie het inloggen annuleert of een fout wachtwoord geeft, krijgt een welkomstpagina (`ErrorDocument 401`) met **Inloggen** en **Demo bekijken**. In de demo zelf staat bovenaan "Demo · inloggen".
+- **Inhoud:** één stuk, *Zonnige wandeling* (zelf gecomponeerd, `demo/src/` in de publieke repo), complex genoeg om alles te tonen: opmaat, legatobogen, overbinding (ook over de maatstreep), staccato, accenten, ademkomma, dynamiek (mf, f, mp, p), herhaling met 1ste en 2de volta, segno, D.S. al Coda, Coda, rit., fermate, solomaten met een kader met tonen (solo-editor), een nieuwe toon (si♭). Een demo-les met woordenlijst (tab Les) en de weekplanner (tab Vandaag) werken mee.
+- **Geen boek-track** (de opname is van het boek): afspelen met de trompetklank. **Geen sync** (geen account) en geen offline-modus (geen service worker).
+- **Gescheiden van de echte app:** de demo staat op hetzelfde domein; al zijn opslag krijgt een eigen voorvoegsel (`hlsdemo|`), zodat hij nooit instellingen, statistieken of plannen van de echte app leest of verandert.
+- **Controle bij elke build** (`tools/build_demo.sh`): de demo bevat enkel de app, de iconen, de welkomstpagina en de bestanden van `demo/`; anders stopt de build en de deploy.
 
 ## 5. Niet-functionele eisen
 - **Offline:** na een eerste bezoek blijven alle stukken, tracks (deel 1: ca. 100 tot 150 MB) en functies werken zonder internet, via de cache van een service worker (PWA).
@@ -294,4 +293,4 @@ Gebruikt als acceptatietest voor V1:
 3. Welke vingerzettingsvarianten gebruikt de leraar (bv. alternatieve grepen voor hoge noten)?
 4. Welke server wordt gebruikt voor de sync (V2), en onder welke domeinnaam? **Beantwoord 2026-12-13:** de eigen site (script op de LWS-hosting, achter de bestaande login), zie §4.13. Getest 2026-12-15: het script mag schrijven en ziet de login.
 5. Moet de gegenereerde trompetklank realistisch zijn (samples), of volstaat een eenvoudige klank?
-6. Demo-modus (§4.15): hoe mag het stuk uit het boek zonder login getoond worden (toestemming, demo-code of een eigen voorbeeldstuk)?
+6. Demo-modus (§4.15): hoe mag het stuk uit het boek zonder login getoond worden (toestemming, demo-code of een eigen voorbeeldstuk)? **Beantwoord 2026-12-15:** een eigen voorbeeldstuk, niets uit het boek.

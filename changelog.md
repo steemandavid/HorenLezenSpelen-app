@@ -1,5 +1,13 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-15 (10): partituur uitgeklapt, overlappingen weg, demo-modus
+
+### Wat
+1. **Uitgeklapt** (Weergave, SPEC §4.6): de hele partituur in speelvolgorde, herhalingen, volta's en D.S. al Coda voluit, zonder herhalingstekens; kleine opschriften "herhaling", "volta 1/2", "na D.S.", "Coda"; maatnummers van het boek. Zinnen, tijdskaart, statistiek en voorspellend meescrollen werken (`unroll.ts`, test `unroll.mjs`: taiga 24 maten wordt 46, cursor loopt door tot het einde, de volgende notenbalk is altijd zichtbaar).
+2. **Overlappingen** (vraag van David): na het tekenen schuift `untangle` (score.ts) maatnummers boven vingerzettingen, ademkomma's en voltahaken, en teksten boven elkaar ("Coda" boven "D.C. al Coda", "solo" boven "Fine"). Wat boven de partituur uitsteekt, krijgt bovenaan ruimte (ook Verovio's binnenste svg knipte af). Fine, D.S./D.C. en het teken "naar Coda" staan nu tegen de maatstreep in plaats van erover (`<offset>` in hls2musicxml.py). Test `overlap.mjs`: 34 overlappingen in 13 stukken, nu 0 (ook in de demo en uitgeklapt).
+3. **Juiste D.S.-herkenning:** een maat met D.S. die eerst een herhaling afsluit (taiga maat 17) werd al bij de eerste doorgang als "na D.S." aangeduid; nu pas wanneer de sprong echt naar het segno gaat (`jumpTaken` in timeline.ts, ook voor de maatlabels).
+4. **Demo-modus** (SPEC §4.15, beslissing van David: eigen voorbeeldstuk): `/trompet/demo/` zonder login met *Zonnige wandeling* (zelf gecomponeerd: opmaat, bogen, overbindingen, staccato, accenten, volta 1 en 2, segno, D.S. al Coda, Coda, dynamiek, rit., fermate, solomaten), een demo-les, geen track, geen sync, opslag gescheiden van de echte app. Wie het inloggen annuleert, krijgt een welkomstpagina met Inloggen en Demo bekijken. `tools/build_demo.sh` controleert dat er niets uit het boek in de demo zit; `tools/deploy.sh` zet hem online. Test `demo.mjs`.
+
 ## 2026-12-15 (9): voorbeeldsolo bouwt voort op de melodie van het stuk
 
 ### Wat

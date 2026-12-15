@@ -83,6 +83,12 @@ Zie SPEC §4.13 voor de requirements.
 
 Zelf noten schrijven in de solomaten van een stuk (SPEC §4.16). `app/src/solo.ts` is de logica zonder scherm: het gegevensmodel (noten in zestienden per maat), de bewerkingen, de toonsets, de voorbeeldsolo en `applySolo`, die de solo in een kopie van het stuk (noten voor speler en lagen) en in de MusicXML (noten, rusten, voortekens, waardestrepen, overbindingen) schrijft. `app/src/soloedit.ts` is de knoppenbalk en het tikken; `ScoreView.editHit` (score.ts) zet een tik om in maat, plaats en hoogte. Opslag per stuk in `hls:solo:<stuk>` (gesynchroniseerd). Test: `app/.tests/solo.mjs` en `app/.tests/solomelody.mjs` (de voorbeeldsolo, 200 keer met een vaste toevalsreeks; beide tegen de dev-server).
 
+## Uitgeklapt, overlappingen en demo (2026-12-15)
+
+- **Uitgeklapt** (Weergave, SPEC §4.6): `app/src/unroll.ts` rolt stuk en MusicXML uit in speelvolgorde (een maat per element van de speelvolgorde, notenid `<id>u<k>`); `main.ts` (`buildShown`) bouwt het getoonde stuk: eerst de solo erin, dan eventueel uitrollen. Test `unroll.mjs`.
+- **Overlappingen:** `ScoreView.untangle` (score.ts) schuift na het tekenen maatnummers boven vingerzettingen, komma's en voltahaken, en teksten (Fine, D.S., Coda, solo, opschriften) boven elkaar; steekt iets boven de partituur uit, dan krijgt die bovenaan ruimte. Eindtekens (Fine, D.S./D.C., naar Coda) staan met een `<offset>` tegen de maatstreep (hls2musicxml.py). Test `overlap.mjs` (alle stukken; `APP_URL=` voor de demo, `OVERLAP_ALL=1` voor twee laaginstellingen).
+- **Demo** (SPEC §4.15): `demo/src/*.hls` en `demo/lessen.json` (eigen voorbeeldstuk, publiek), `tools/build_demo.sh` bouwt `app/dist-demo` (`VITE_DEMO=1`, eigen publieke map `app/.demo-public`, controle dat er niets uit het boek in zit), `app/src/demo.ts` scheidt de opslag. `tools/deploy.sh` zet hem in `/trompet/demo/` met `deploy/demo-htaccess`; `deploy/demo-welkom.html` is de 401-pagina. Lokaal: `tools/build_demo.sh` en dan `cd app && VITE_DEMO=1 npx vite preview --port 4174`, test `demo.mjs`.
+
 ## Naamsvermelding
 
 - **Trompet-icoon** (favicon, app-icoon, kopbalk: `app/public/icon-trompet-*.png`, `favicon-trompet-64.png`, en `voorstellen/trompet-a.png`): van [Flaticon](https://www.flaticon.com), gebruikt onder de gratis Flaticon-licentie, die een naamsvermelding vraagt. De vermelding staat hier en in `app/index.html`, niet zichtbaar in de app (keuze van David).

@@ -1,0 +1,25 @@
+title: Zonnige wandeling
+les: 1
+page: 1
+type: melodie
+composer: demo van de app
+key: -1
+time: 4/4
+tempo: 96
+newnotes: Bb4
+tones: F4 G4 A4 C5 D5
+---
+| mf C4:q
+| segno |: (F4:q G4:q A4:q) F4:q
+| (G4:e A4:e Bb4:q) A4:h
+| C5:q' Bb4:q' A4:q' G4:q' tocoda
+| [1 F4:h~ F4:q C4:q :|
+| [2 F4:h. r:q ]
+| // f A4:q> A4:q> (Bb4:e A4:e G4:e F4:e)
+| G4:q. A4:e G4:h ,
+| mp (A4:e Bb4:e C5:q) D5:q C5:q
+| Bb4:q A4:q (G4:e A4:e) G4:q
+| // rest:4 "solo"
+| p C5:h~ C5:q r:q ds-al-coda
+| // coda mf (F4:e G4:e A4:e Bb4:e) C5:q A4:q
+| rit (G4:q E4:q) F4:h^ ||

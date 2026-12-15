@@ -253,7 +253,10 @@ def compile_piece(path):
         for i_n, n in enumerate(notes_xml):
             out.extend(n['dirs'])
             if i_n == len(notes_xml) - 1:
-                out.extend(end_dirs)  # end-of-measure signs above the last note (else drawn in the next measure)
+                # end-of-measure signs: given with the last note (after it they are drawn in the next
+                # measure), with an offset to the end of the measure so that Fine, D.S./D.C. and the
+                # coda sign end at the barline instead of running over it
+                out.extend(d.replace('<sound', f'<offset>{n["dur"]}</offset><sound', 1) for d in end_dirs)
             out.append(note_xml(n, tie_stop=tie_carry))
             tie_carry = (not n['rest']) and n['tie']
         compile_piece._tie_carry = tie_carry

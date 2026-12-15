@@ -7,6 +7,9 @@ AuthType Basic
 AuthName "Horen Lezen Spelen"
 AuthUserFile /var/www/steeman.be/htdocs/trompet/.htpasswd
 Require valid-user
+# wie het inloggen annuleert, krijgt een welkomstpagina met Inloggen en Demo (de demo staat in
+# demo/ met een eigen .htaccess zonder login, enkel het eigen voorbeeldstuk)
+ErrorDocument 401 /trompet/demo/welkom.html
 
 <IfModule mod_headers.c>
   Header set X-Robots-Tag "noindex, nofollow"

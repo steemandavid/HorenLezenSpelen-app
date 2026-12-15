@@ -319,3 +319,7 @@ body.solo-editing .striprow { display: none; }
 /* the chosen note: blue with a glow (orange is for the special notes) */
 #score g.note.esel { fill: #1c7ed6; color: #1c7ed6; filter: drop-shadow(0 0 3px #4dabf7); }
 #score g.note.esel use, #score g.note.esel path { fill: #1c7ed6; stroke: #1c7ed6; }
+
+/* ---------- demo (SPEC §4.15) ---------- */
+.demobadge { align-self: center; white-space: nowrap; font-size: .8rem; color: #ffe8a3; border: 1px solid #ffe8a3; border-radius: 999px; padding: 4px 10px; text-decoration: none; }
+.demobadge b { color: #fff; }

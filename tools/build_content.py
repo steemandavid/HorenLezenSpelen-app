@@ -8,7 +8,9 @@ For each piece:
 Writes app/public/content/<deel>/<id>.musicxml, <id>.json and index.json,
 and copies the linked mp3 to app/public/audio/<deel>/.
 
-Usage: build_content.py [deel1] [--no-sync] [--only 16,19]
+Usage: build_content.py [deel1|demo] [--no-sync] [--only 16,19]
+  demo           : the app's own example piece for the demo (demo/src in this public repo, no book
+                   material, no track) -> app/.demo-content/demo (tools/build_demo.sh)
   --only LES,LES : build only the pieces of those lessons (the other, already built pieces stay in the
                    index); handy when pieces of other lessons are still being converted
 """
@@ -238,9 +240,10 @@ def main():
     deel = next((a for a in sys.argv[1:] if not a.startswith('--')), 'deel1')
     no_sync = '--no-sync' in sys.argv
     only = set(int(x) for x in sys.argv[sys.argv.index('--only') + 1].split(',')) if '--only' in sys.argv else None
-    src_dir = os.path.join(ROOT, 'content', deel, 'src')
-    out_dir = os.path.join(ROOT, 'app', 'public', 'content', deel)
-    audio_out = os.path.join(ROOT, 'app', 'public', 'audio', deel)
+    demo = deel == 'demo'
+    src_dir = os.path.join(ROOT, 'demo', 'src') if demo else os.path.join(ROOT, 'content', deel, 'src')
+    out_dir = os.path.join(ROOT, 'app', '.demo-content', 'demo') if demo else os.path.join(ROOT, 'app', 'public', 'content', deel)
+    audio_out = os.path.join(ROOT, 'app', '.demo-content', 'audio') if demo else os.path.join(ROOT, 'app', 'public', 'audio', deel)
     os.makedirs(out_dir, exist_ok=True); os.makedirs(audio_out, exist_ok=True)
     index = []
     for src in sorted(glob.glob(os.path.join(src_dir, '*.hls'))):
@@ -250,7 +253,8 @@ def main():
             continue
         xml_path = os.path.join(out_dir, pid + '.musicxml')
         open(xml_path, 'w', encoding='utf-8').write(xml)
-        shutil.copy(xml_path, os.path.join(ROOT, 'content', deel, 'xml', pid + '.musicxml'))
+        if not demo:
+            shutil.copy(xml_path, os.path.join(ROOT, 'content', deel, 'xml', pid + '.musicxml'))
         measures, notes = parse_musicxml(xml_path)
         order = play_order(measures)
         piece = dict(id=pid, title=head.get('title'), deel=int(head.get('deel', 1)), les=int(head['les']),
@@ -289,7 +293,7 @@ def main():
             index.append(dict(id=pid, title=pc['title'], les=pc['les'], track=pc['track'], page=pc['page'],
                               type=pc['type'], hasSync=bool(pc.get('audio') and pc['audio'].get('timemap'))))
     index.sort(key=lambda p: (p['les'], p['page'] or 0, p['track'] or 0))
-    lessen_src = os.path.join(ROOT, 'content', deel, 'lessen.json')
+    lessen_src = os.path.join(ROOT, 'demo', 'lessen.json') if demo else os.path.join(ROOT, 'content', deel, 'lessen.json')
     if os.path.exists(lessen_src):
         shutil.copy(lessen_src, os.path.join(out_dir, 'lessen.json'))
     json.dump(dict(deel=deel, pieces=index), open(os.path.join(out_dir, 'index.json'), 'w', encoding='utf-8'),

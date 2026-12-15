@@ -1,0 +1,21 @@
+{
+ "comment": "Demo-les bij het zelfgemaakte voorbeeldstuk (geen materiaal uit het boek).",
+ "lessen": [
+  {
+   "les": 1,
+   "pages": [1],
+   "newNotes": [{ "note": "Bb4", "book": "bes'" }],
+   "concepts": [
+    { "term": "Herhalingsteken", "explain": "Speel het stuk tussen |: en :| twee keer." },
+    { "term": "1ste en 2de volta", "explain": "De eerste keer speel je de maat onder 1, bij de herhaling sla je die over en speel je de maat onder 2." },
+    { "term": "D.S. al Coda", "explain": "Dal Segno: terug naar het teken 𝄋, speel tot het codateken en spring dan naar de Coda." },
+    { "term": "Overbinding", "explain": "Een boogje tussen twee gelijke noten: speel ze als één lange noot." },
+    { "term": "Legatoboog", "explain": "Een boog over verschillende noten: speel ze gebonden, zonder opnieuw aan te stoten." },
+    { "term": "Staccato", "explain": "Een punt boven of onder de noot: kort spelen." },
+    { "term": "Accent", "explain": "Het teken > bij de noot: die noot iets sterker." },
+    { "term": "Fermate", "explain": "Het teken 𝄐 boven de noot: de noot langer aanhouden." },
+    { "term": "Solo", "explain": "Lege maten waar je zelf iets verzint. In de app schrijf je er noten in met de knop Solo." }
+   ]
+  }
+ ]
+}

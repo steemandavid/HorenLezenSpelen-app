@@ -14,6 +14,7 @@ export interface LayerOptions {
   numbers: boolean // measure numbers above the staff
   articulation: boolean // slurs and dots in their own colours
   dynamics: boolean // p / mf / f big and in colour, band behind the notes
+  unrolled: boolean // repeats and jumps written out in playing order (unroll.ts; main.ts builds the piece)
   zoom: number // 30..70
 }
 
@@ -150,7 +151,7 @@ export class ScoreView {
     const h = (x: string) => Number(/height="([\d.]+)px"/.exec(x)?.[1] ?? 0)
     // The zoom is chosen once per piece and screen size, with every layer that takes room switched on:
     // switching a layer on or off then never changes the zoom, so the staff does not jump.
-    const key = `${this.piece.id}|${width}|${height}|${o.rhythm}|${o.bookLayout}`
+    const key = `${this.piece.id}|${this.piece.measures.length}|${width}|${height}|${o.rhythm}|${o.bookLayout}`
     if (this.fit?.key !== key) {
       const all: LayerOptions = { ...o, names: true, fingering: 'all', beats: 'offbeats', numbers: true, articulation: true, dynamics: true }
       this.tk.setOptions(this.options(all, max, width))
@@ -219,6 +220,7 @@ export class ScoreView {
     this.beats.build(this.el.querySelector('svg')!, this.piece, this.rests)
     this.applyTap()
     this.markEditing()
+    this.untangle()
     this.el.classList.toggle('artic', o.articulation)
     this.el.classList.toggle('dynam', o.dynamics)
     // colour special notes
@@ -228,6 +230,76 @@ export class ScoreView {
         if (r) this.el.querySelector(`#${n.id}`)?.classList.add('special', `special-${r}`)
       }
     }
+  }
+
+  /**
+   * Marks above the staff that collide are moved up until they are free (wish of David, 2026-12-15):
+   * a measure number goes above a fingering, breath mark or text at the start of its measure, and of
+   * two texts (e.g. "D.C. al Coda" and the coda sign, "Fine" and "solo") the later one goes above
+   * the other. Texts close together side by side count as colliding too, so they stay readable.
+   */
+  private untangle() {
+    const svg = this.el.querySelector('svg')
+    if (!svg) return
+    const FIXED = 'g.fing, g.breath, g.segno, g.fermata, g.dynam, text.dyntext, g.verse, g.voltaBracket, g.artic, g.note, g.slur, g.tie'
+    const TEXT = 'g.dir, g.tempo, g.coda, g.reh, g.repeatMark'
+    const visible = (e: Element) => (e as SVGGraphicsElement).getBoundingClientRect().width > 0
+    const fixed = [...svg.querySelectorAll(FIXED)].filter(visible)
+    const texts = [...svg.querySelectorAll(TEXT)].filter(visible)
+    const numbers = [...svg.querySelectorAll('g.mnumlayer g.mn')]
+    const shift = new Map<Element, number>() // in screen pixels
+    // a text with a symbol (the coda sign): the symbol's font box is far taller than the sign itself,
+    // so the height is that of the words, the width that of everything
+    const box = (e: Element) => {
+      const r = e.getBoundingClientRect()
+      const words = [...e.querySelectorAll('tspan.text')].map((t) => t.getBoundingClientRect()).filter((x) => x.width > 0)
+      if (!words.length || !e.querySelector('tspan.symbol')) return r
+      return { left: r.left, right: r.right, top: Math.min(...words.map((w) => w.top)), bottom: Math.max(...words.map((w) => w.bottom)) }
+    }
+    const rect = (e: Element) => {
+      const r = box(e)
+      const dy = shift.get(e) ?? 0
+      return { left: r.left, right: r.right, top: r.top - dy, bottom: r.bottom - dy }
+    }
+    const hits = (a: ReturnType<typeof rect>, b: ReturnType<typeof rect>, gapX: number) =>
+      Math.min(a.right, b.right) - Math.max(a.left, b.left) > -gapX && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1
+    // first the numbers (they give way to the marks at the notes only), then the texts (they give way
+    // to those marks, to the numbers and to the texts before them)
+    for (let round = 0; round < 12; round++) {
+      let moved = false
+      const group = round < 6 ? numbers : texts
+      for (const a of group) {
+        const isNum = numbers.includes(a)
+        const others = isNum ? [...fixed, ...numbers.filter((n) => n !== a)] : [...fixed, ...numbers, ...texts.slice(0, texts.indexOf(a))]
+        for (const b of others) {
+          if (a.contains(b) || b.contains(a)) continue
+          const ra = rect(a), rb = rect(b)
+          // texts side by side need some room between them; a number only needs not to touch
+          const gap = !isNum && texts.includes(b) ? 6 : 0
+          if (!hits(ra, rb, gap)) continue
+          if (isNum && numbers.includes(b) && rb.top <= ra.top) continue // two numbers: the upper one moves
+          const dy = ra.bottom - rb.top + 2
+          if (dy <= 0) continue
+          shift.set(a, (shift.get(a) ?? 0) + dy)
+          moved = true
+        }
+      }
+      if (!moved) { if (round >= 6) break; round = 5 } // numbers done: on to the texts
+    }
+    let top = Infinity
+    for (const [e, dy] of shift) {
+      const ctm = (e as SVGGraphicsElement).getScreenCTM()
+      if (!ctm || !dy) continue
+      const units = dy / ctm.d
+      const prev = e.getAttribute('transform') ?? ''
+      e.setAttribute('transform', `${prev} translate(0 ${-units})`.trim())
+      top = Math.min(top, e.getBoundingClientRect().top)
+    }
+    // a mark moved above the top of the score: room above it, so that nothing is cut off
+    const over = svg.getBoundingClientRect().top - top
+    svg.style.overflow = 'visible'
+    svg.querySelectorAll('svg').forEach((inner) => (inner.style.overflow = 'visible')) // Verovio's inner svg clips too
+    svg.style.marginTop = over > 0 ? `${Math.ceil(over + 4)}px` : ''
   }
 
   /** Frame the measure that was tapped as the start of a custom phrase (null = none). */

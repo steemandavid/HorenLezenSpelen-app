@@ -12,3 +12,8 @@ deploy/.htpasswd
 content/
 foto's boek/
 tracks/
+
+# demo build (tools/build_demo.sh): generated from demo/ (own example piece, no book material)
+app/.demo-content/
+app/.demo-public/
+app/dist-demo/

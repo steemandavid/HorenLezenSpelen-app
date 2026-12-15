@@ -95,14 +95,25 @@ export function buildTimeline(piece: Piece, a: number, b: number): Timeline {
   return { notes, barTicks, rhythmTicks, rests, measures, total: T }
 }
 
+/**
+ * Whether the D.S. or D.C. at the end of the previous measure is taken here: the jump goes to the
+ * segno (D.S.) or to the start (D.C.). The same measure first ending a repeat does not jump yet.
+ */
+export function jumpTaken(piece: Piece, k: number): boolean {
+  const prev = piece.measures[piece.playOrder[k - 1]]
+  const mi = piece.playOrder[k]
+  if (!prev?.jump) return false
+  if (prev.jump === 'ds') return piece.measures[mi].segno
+  return piece.measures.slice(0, mi).every((x) => x.intro)
+}
+
 /** Human readable "where are we" label for a playOrder index: pass number and jumps. */
 export function orderLabels(piece: Piece): string[] {
   const seen = new Map<number, number>()
   let jumped = false
   return piece.playOrder.map((mi, k) => {
     const m = piece.measures[mi]
-    const prev = k > 0 ? piece.playOrder[k - 1] : -1
-    if (k > 0 && piece.measures[prev].jump) jumped = true
+    if (k > 0 && jumpTaken(piece, k)) jumped = true
     const c = (seen.get(mi) ?? 0) + 1
     seen.set(mi, c)
     if (m.intro) return `Intro ${m.number.replace('X', '')}`

@@ -1,3 +1,4 @@
+import { DEMO } from './demo' // first: in the demo, storage is kept apart from the real app
 import './style.css'
 import { Player, type PlayOptions } from './player'
 import { ScoreView, type LayerOptions } from './score'
@@ -12,8 +13,9 @@ import * as sync from './sync'
 import { PracticeClock, fmtDuration } from './practice'
 import { applySolo, learnedTones, type Solo } from './solo'
 import { SoloEditor } from './soloedit'
+import { unroll } from './unroll'
 
-const DEEL = 'deel1'
+const DEEL = DEMO ? 'demo' : 'deel1'
 let allPieces: IndexEntry[] = []
 
 /** Search a piece by (part of its) title or by track number: "taiga", "Melodie van de taiga", "95". */
@@ -145,7 +147,7 @@ let sel = { a: 0, b: 0, key: 'all' }
 let tapStart: number | null = null // playOrder index of first tap
 let wakeLock: any = null
 
-const layers: LayerOptions = { rhythm: false, names: false, fingering: 'special', colorSpecial: true, bookLayout: false, zoom: 48, beats: 'beats', numbers: true, articulation: false, dynamics: false }
+const layers: LayerOptions = { rhythm: false, names: false, fingering: 'special', colorSpecial: true, bookLayout: false, zoom: 48, beats: 'beats', numbers: true, articulation: false, dynamics: false, unrolled: false }
 const opts: PlayOptions = {
   source: 'track', tempo: 0.7, barClick: false, rhythmClick: false, barVolume: 0.7, rhythmVolume: 0.6,
   synthVolume: 0.8, countIn: true, loop: true, rhythmOnly: false,
@@ -179,13 +181,22 @@ let activeTask: { task: Task; plan: WeekPlan } | null = null
 
 // ---------- solo editor (SPEC §4.16) ----------
 const soloKey = (id: string) => `hls:solo:${id}`
+/**
+ * The piece as shown: with the solo written in, and written out in playing order when the option
+ * "Uitgeklapt" is on (not while editing a solo: the editor works on the measures of the book).
+ */
+async function buildShown(solo: Solo) {
+  const ap = applySolo(basePiece, baseXml, solo)
+  labels = orderLabels(ap.piece)
+  const un = layers.unrolled && !editor.on ? unroll(ap.piece, ap.xml) : ap
+  piece = un.piece
+  await score.load(piece, un.xml)
+  player.setPiece(piece)
+}
 /** Write the solo into the piece and the score, and draw again. */
 async function showSolo(solo: Solo) {
   if (player.state.playing) stop()
-  const ap = applySolo(basePiece, baseXml, solo)
-  piece = ap.piece
-  await score.load(piece, ap.xml)
-  player.setPiece(piece)
+  await buildShown(solo)
   render()
 }
 const editor = new SoloEditor({
@@ -197,7 +208,12 @@ const editor = new SoloEditor({
     const ps = await Promise.all(allPieces.filter((p) => p.les <= les).map((p) => fetchPiece(p.id)))
     return learnedTones(ps, lessons.filter((l) => l.les <= les).flatMap((l) => (l.newNotes ?? []).map((n) => n.note)))
   },
-  setEditing: (m) => { score.editing = m; if (m) { stop(); closePops() } render() },
+  setEditing: (m) => {
+    score.editing = m
+    if (m) { stop(); closePops() }
+    if (layers.unrolled) void showSolo(editor.solo)
+    else render()
+  },
   select: (id) => score.setEditSelection(id),
 })
 
@@ -265,12 +281,21 @@ function finishTask(markDone: boolean) {
 // ---------- loading ----------
 async function init() {
   store.migrate()
-  sync.onStatus.push((st) => { $('syncDot').className = `sync-${st}`; $('syncDot').title = st === 'offline' ? 'Niet gesynchroniseerd (geen verbinding)' : st === 'ok' ? 'Gesynchroniseerd met je andere toestellen' : 'Synchroniseren…' })
-  await sync.initialSync()
+  if (DEMO) {
+    // the demo: no sync (there is no account), a mark that this is the demo and a way to log in
+    $('syncDot').hidden = true
+    $('demoBadge').hidden = false
+    document.body.classList.add('demo')
+  } else {
+    sync.onStatus.push((st) => { $('syncDot').className = `sync-${st}`; $('syncDot').title = st === 'offline' ? 'Niet gesynchroniseerd (geen verbinding)' : st === 'ok' ? 'Gesynchroniseerd met je andere toestellen' : 'Synchroniseren…' })
+    await sync.initialSync()
+  }
   loadSettings()
   countInManual = opts.countIn
-  sync.startSync()
-  sync.onRemote.push(remoteChanged)
+  if (!DEMO) {
+    sync.startSync()
+    sync.onRemote.push(remoteChanged)
+  }
   const idx: { pieces: IndexEntry[] } = await fetch(`content/${DEEL}/index.json`).then((r) => r.json())
   const lessen: { lessen: Lesson[] } = await fetch(`content/${DEEL}/lessen.json`).then((r) => r.json()).catch(() => ({ lessen: [] }))
   allPieces = idx.pieces
@@ -309,16 +334,12 @@ async function openPiece(id: string) {
   baseXml = xml
   const solo = store.getJson<Solo>(soloKey(id), {})
   editor.setPiece(p, solo)
-  const ap = applySolo(p, xml, solo)
-  piece = ap.piece
   stored = load(id)
   const entry = allPieces.find((x) => x.id === id)
   $('pickLes').textContent = entry ? `Les ${entry.les}${entry.track ? ` · ${entry.track}` : ''}` : ''
   $('pickTitle').textContent = entry?.title ?? id
-  labels = orderLabels(piece)
   score.userMarks = new Set(stored.marks)
-  await score.load(piece, ap.xml)
-  player.setPiece(piece)
+  await buildShown(solo)
   syncSource()
   if (stored.tempo) opts.tempo = stored.tempo
   const want = stored.sel
@@ -343,10 +364,15 @@ function applyRemote() {
   if (!keys.length) return
   if (keys.includes(settingsKey)) {
     const tempo = opts.tempo // the speed belongs to the piece
+    const wasUnrolled = layers.unrolled
     loadSettings()
     opts.tempo = tempo
     countInManual = opts.countIn
-    if (piece) { setCountInFor(sel.key === 'all'); syncControls(); render() }
+    if (piece) {
+      setCountInFor(sel.key === 'all'); syncControls()
+      if (layers.unrolled !== wasUnrolled) void showSolo(editor.solo)
+      else render()
+    }
   }
   if (piece && keys.includes(`hls:${piece.id}`)) {
     stored = load(piece.id)
@@ -539,7 +565,7 @@ function renderStatusPop() {
 function syncChips() {
   const on: Record<string, boolean> = {
     lagen: layers.rhythm || layers.names || layers.beats !== 'off',
-    weerg: layers.numbers || layers.articulation || layers.dynamics,
+    weerg: layers.numbers || layers.articulation || layers.dynamics || layers.unrolled,
     fing: layers.fingering !== 'off' || $<HTMLInputElement>('markMode').checked,
     metro: opts.barClick || opts.rhythmClick,
   }
@@ -613,6 +639,7 @@ function syncControls() {
   chk('lNums', () => layers.numbers, (v) => { layers.numbers = v; render() })
   chk('lArtic', () => layers.articulation, (v) => { layers.articulation = v; render() })
   chk('lDynamiek', () => layers.dynamics, (v) => { layers.dynamics = v; render() })
+  chk('lUnroll', () => layers.unrolled, (v) => { layers.unrolled = v; void showSolo(editor.solo) })
   chk('lBeats', () => layers.beats !== 'off', (v) => { layers.beats = v ? (layers.beats === 'off' ? 'beats' : layers.beats) : 'off'; render() })
   chk('lOffbeats', () => layers.beats === 'offbeats', (v) => { layers.beats = v ? 'offbeats' : 'beats'; render() })
   chk('barClick', () => opts.barClick, (v) => player.update({ barClick: (opts.barClick = v) }))
@@ -687,7 +714,7 @@ function bindControls() {
 
 // ---------- offline (PWA) ----------
 const secure = location.protocol === 'https:' || location.hostname === 'localhost'
-if ('serviceWorker' in navigator && import.meta.env.PROD && secure) {
+if ('serviceWorker' in navigator && import.meta.env.PROD && secure && !DEMO) {
   navigator.serviceWorker.register('./sw.js').catch(() => {})
 }
 

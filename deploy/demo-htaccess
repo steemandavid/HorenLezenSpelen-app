@@ -1,0 +1,10 @@
+# De demo (SPEC §4.15): zonder login. Hier staat enkel het eigen voorbeeldstuk van de app,
+# niets uit het boek (tools/build_demo.sh controleert dat). De rest van /trompet/ blijft achter login.
+Require all granted
+Options -Indexes
+<IfModule mod_headers.c>
+  Header set X-Robots-Tag "noindex, nofollow"
+  <FilesMatch "\.(html|json|musicxml|webmanifest)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
