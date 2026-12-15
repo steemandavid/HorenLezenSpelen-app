@@ -278,11 +278,18 @@ export class ScoreView {
   /** Dim everything outside the given set of measure indices (selected phrase). */
   setFocus(measureIdx: Set<number> | null) {
     this.beats.setFocus(measureIdx)
-    for (const n of [...this.piece.notes, ...(this.piece.rests ?? [])]) {
-      const e = this.noteEl(n.id)
-      if (!e) continue
-      e.classList.toggle('dim', !!measureIdx && !measureIdx.has(n.measure))
-    }
+    // the whole measure, not note by note: beams, slurs, ties, accidentals, dots, fingerings and
+    // ledger lines are all drawn inside the measure and turn grey with it (wish of David, 2026-12-15)
+    this.el.querySelectorAll<SVGGElement>('g.measure').forEach((m) => {
+      m.classList.toggle('dim', !!measureIdx && !measureIdx.has(Number(m.id.slice(1))))
+    })
+    // a volta bracket is drawn before its measures (a "milestone"): grey when none of them is chosen
+    this.el.querySelectorAll<SVGGElement>('g.ending').forEach((e) => {
+      let any = false
+      for (let n = e.nextElementSibling; n && !n.classList.contains('systemMilestoneEnd') && !n.classList.contains('ending'); n = n.nextElementSibling)
+        if (n.classList.contains('measure') && !n.classList.contains('dim')) any = true
+      e.classList.toggle('dim', !!measureIdx && !any)
+    })
   }
 
   private handleClick(e: Event) {

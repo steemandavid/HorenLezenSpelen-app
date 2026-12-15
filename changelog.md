@@ -1,5 +1,14 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-15 (6): maten buiten een zin volledig grijs, volta's in Nacht in Afrika
+
+### Wat
+1. **Maten buiten de gekozen zin worden volledig grijs** (en kleurloos): niet meer noot per noot, maar de hele maat, zodat ook waardestrepen, bogen, overbindingen, voortekens, punten, articulatie, vingerzettingen en hulplijnen mee grijs worden. Ook de voltahaken (als geen van hun maten gekozen is), de grote dynamiektekens en de ringen om verlengpunten. Test `dim.mjs`.
+2. **Nacht in Afrika (track 85):** de omzetting zette vier keer een eerste volta. Nagekeken tegen de foto van bladzijde 43: volta 1 over maat 5 tot 8 (herhaling naar het begin), volta 2 over maat 9 tot 12. Speelvolgorde nu 1 tot 8, 1 tot 4, 9 tot 12 (16 maten, zoals de tijdskaart).
+
+### Notes
+- Bij het opnieuw bouwen kwamen de onafgewerkte stukken van les 18 mee in de index; die zijn er weer uit gehaald (bronbestanden tijdelijk opzij, build, terug). Wie `build_content.py deel1` volledig draait, krijgt les 18 mee: tot les 18 klaar is, de bestanden van les 18 opzij zetten of `--only` gebruiken.
+
 ## 2026-12-15 (5): weekplanner werkt met de status
 
 ### Wat

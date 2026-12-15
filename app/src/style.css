@@ -150,7 +150,8 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 #score g.note.special { fill: var(--special); color: var(--special); }
 #score g.note.special-nieuw { fill: var(--new); color: var(--new); }
 #score g.note.special-zelf { fill: var(--mine); color: var(--mine); }
-#score g.note.dim, #score g.rest.dim, #score g.mRest.dim { opacity: .28; }
+/* measures outside the chosen phrase: completely grey (notes, beams, slurs, ties, marks), also the coloured ones */
+#score g.measure.dim, #score g.ending.dim, #score g.dynlayer .dim, #score g.dotlayer .dim { opacity: .3; filter: grayscale(1); }
 #score g.note.current, #score g.rest.current, #score g.mRest.current { fill: var(--accent) !important; color: var(--accent); }
 #score g.note.current .notehead { stroke: var(--accent); stroke-width: 40px; }
 #score g.fing { fill: var(--special); font-weight: bold; }

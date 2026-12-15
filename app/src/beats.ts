@@ -62,6 +62,7 @@ const STACCATO_COLOR = '#d6336c' // short
 const DOT_COLOR = '#7048e8' // the dot that lengthens a note
 
 export class BeatLayer {
+  private svg: SVGSVGElement | null = null
   mode: BeatMode = 'off'
   showRhythm = false
   rhythm = false // the rhythm layer is on: its written count is replaced by "&" markers
@@ -79,6 +80,7 @@ export class BeatLayer {
 
   /** Draw the layer in the freshly rendered score. rests: the piece's rests with their position. */
   build(svg: SVGSVGElement, piece: Piece, rests: Rest[]) {
+    this.svg = svg
     this.piece = piece
     this.lit.clear()
     this.layer?.remove()
@@ -260,7 +262,7 @@ export class BeatLayer {
       const s = systemOf(m)
       systems.add(s)
       for (const mk of marks) {
-        const t = svgEl<SVGTextElement>('text', { class: 'dyntext', x: mk.x, y: (rowY.get(s) ?? 0) + ls * 1.55, 'font-size': ls * 2.1, fill: dynColor(mk.text) })
+        const t = svgEl<SVGTextElement>('text', { class: 'dyntext', x: mk.x, y: (rowY.get(s) ?? 0) + ls * 1.55, 'font-size': ls * 2.1, fill: dynColor(mk.text), 'data-m': mi })
         t.textContent = mk.text
         t.dataset.mark = mk.text
         layer.appendChild(t)
@@ -277,10 +279,11 @@ export class BeatLayer {
   private drawDotRings(svg: SVGSVGElement, measures: SVGGElement[], ls: number) {
     const layer = svgEl<SVGGElement>('g', { class: 'dotlayer' })
     for (const m of measures) {
+      const mi = m.id.slice(1)
       m.querySelectorAll('g.dots ellipse').forEach((e) => {
         const cx = Number(e.getAttribute('cx')), cy = Number(e.getAttribute('cy'))
-        layer.appendChild(svgEl('ellipse', { class: 'w', cx, cy, rx: ls * 0.46, ry: ls * 0.46 }))
-        layer.appendChild(svgEl('ellipse', { class: 'ring', cx, cy, rx: ls * 0.46, ry: ls * 0.46 }))
+        layer.appendChild(svgEl('ellipse', { class: 'w', cx, cy, rx: ls * 0.46, ry: ls * 0.46, 'data-m': mi }))
+        layer.appendChild(svgEl('ellipse', { class: 'ring', cx, cy, rx: ls * 0.46, ry: ls * 0.46, 'data-m': mi }))
       })
     }
     ;(measures[0].closest('g.system')?.parentElement ?? svg).appendChild(layer)
@@ -452,6 +455,10 @@ export class BeatLayer {
       const n = this.piece.notes.find((x) => x.id === r.dataset.id)
       r.classList.toggle('dim', !!this.focus && (!!n && !this.focus.has(n.measure)))
     }
+    // the big dynamics marks and the rings around dots are separate layers: they turn grey per measure too
+    this.svg?.querySelectorAll<SVGElement>('g.dynlayer [data-m], g.dotlayer [data-m]').forEach((e) => {
+      e.classList.toggle('dim', !!this.focus && !this.focus.has(Number(e.dataset.m)))
+    })
     // the numbers of the measures of a chosen phrase get a light background
     for (const [mi, g] of this.numbers) g.classList.toggle('insel', !!this.focus && this.focus.has(mi))
   }
