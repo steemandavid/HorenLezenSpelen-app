@@ -329,6 +329,7 @@ async function init() {
   allPieces = idx.pieces
   lessons = lessen.lessen
   bindPicker()
+  lessonView.deel = DEEL
   lessonView.setData(lessen.lessen, idx.pieces)
   todayView.setData(lessen.lessen, idx.pieces)
   lessonView.onOpenPiece = (id) => { $<HTMLSelectElement>('piece').value = id; void openPiece(id).then(() => showView('practice')) }
@@ -758,6 +759,7 @@ async function makeOffline(pieces: IndexEntry[], msg: HTMLElement) {
   }
   await (navigator.storage as any)?.persist?.()
   const urls = [`content/${DEEL}/index.json`, `content/${DEEL}/lessen.json`, './']
+  for (const l of lessons) for (const e of l.echo ?? []) urls.push(`audio/${DEEL}/track${String(e.track).padStart(2, '0')}.mp3`)
   for (const p of pieces) {
     urls.push(`content/${DEEL}/${p.id}.json`, `content/${DEEL}/${p.id}.musicxml`)
     const full = await fetchPiece(p.id)

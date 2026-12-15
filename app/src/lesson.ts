@@ -8,6 +8,16 @@ export interface Lesson {
   pages: number[]
   newNotes: { note: string; book: string }[]
   concepts: { term: string; explain: string }[]
+  /** echo exercises (SPEC §4.11): only a track, the tones it uses and the book's two questions */
+  echo?: Echo[]
+}
+
+export interface Echo {
+  track: number
+  page: number
+  tones: string[]
+  time: string // the answer: '3/4' or '4/4'
+  pickup: boolean // the answer: starts with a pickup?
 }
 
 /** "C#4" -> step/alter/octave */
@@ -38,6 +48,7 @@ export class LessonView {
   private lessons: Lesson[] = []
   private pieces: IndexEntry[] = []
   current = 0
+  deel = 'deel1'
   onOpenPiece: ((id: string) => void) | null = null
   /** set while the lesson intro is opened as a task from the week plan */
   onTaskDone: (() => void) | null = null
@@ -74,6 +85,7 @@ export class LessonView {
       ${cards.length ? `<div class="newnotes">${cards.join('')}</div>` : '<p class="hint">Geen nieuwe noten in deze les.</p>'}
       <h3>Nieuwe begrippen</h3>
       ${L?.concepts.length ? `<table class="terms">${L.concepts.map((c) => `<tr><td>${c.term}</td><td>${c.explain}</td></tr>`).join('')}</table>` : '<p class="hint">Geen nieuwe begrippen in deze les.</p>'}
+      ${(L?.echo ?? []).map((e, i) => this.echoCard(e, i)).join('')}
       <h3>Stukken in deze les</h3>
       ${pieces.length ? pieces.map((p) => `<div class="task"><div class="t-main"><div class="t-title">${p.title}</div><div class="t-detail">${p.track ? `Track ${p.track} · ` : ''}blz. ${p.page ?? '?'}</div></div><button class="start" data-piece="${p.id}">Oefenen</button></div>`).join('')
         : '<p class="hint">Nog geen stukken van deze les in de app (volgt uit de PDF-scan).</p>'}
@@ -89,5 +101,49 @@ export class LessonView {
     this.el.querySelectorAll<HTMLElement>('[data-midi]').forEach((b) => (b.onclick = () => this.player.preview(Number(b.dataset.midi))))
     this.el.querySelector<HTMLButtonElement>('#lesTaskDone')?.addEventListener('click', () => this.onTaskDone?.())
     this.el.querySelectorAll<HTMLElement>('[data-piece]').forEach((b) => (b.onclick = () => this.onOpenPiece?.(b.dataset.piece!)))
+    this.bindEcho(L?.echo ?? [])
+  }
+
+  /** The echo exercise: the track (it leaves room to play each bit back), the tones, the questions. */
+  private echoCard(e: Echo, i: number): string {
+    const tones = e.tones.map((t) => {
+      const midi = letterToMidi(t)!
+      return `<button class="etone" data-midi="${midi}"><b>${solfege(parseLetter(t))}${parseLetter(t).octave >= 5 ? '′' : ''}</b><small>${fingering(midi)}</small></button>`
+    }).join('')
+    const q = (name: string, label: string, vals: string[]) =>
+      `<div class="eq" data-q="${name}"><span class="ql">${label}</span>${vals.map((v) => `<button data-v="${v}">${v}</button>`).join('')}<span class="res"></span></div>`
+    return `<h3>Echo-oefening <span class="hint">track ${e.track} · blz. ${e.page}</span></h3>
+      <div class="echo card" data-echo="${i}">
+        <p class="hint">Luister naar elk stukje en speel het na wanneer de trompet op de track zwijgt. Daarna: welke maatsoort, en begint het met een opmaat?</p>
+        <audio controls preload="none" src="audio/${this.deel}/track${String(e.track).padStart(2, '0')}.mp3"></audio>
+        <div class="etones"><span class="ql">Gebruikte tonen</span>${tones}</div>
+        ${q('time', 'Maatsoort', ['3/4', '4/4'])}
+        ${q('pickup', 'Opmaat', ['ja', 'nee'])}
+      </div>`
+  }
+
+  private bindEcho(list: Echo[]) {
+    this.el.querySelectorAll<HTMLElement>('.echo[data-echo]').forEach((card) => {
+      const e = list[Number(card.dataset.echo)]
+      card.querySelectorAll<HTMLElement>('.eq').forEach((row) => {
+        const right = row.dataset.q === 'time' ? e.time : e.pickup ? 'ja' : 'nee'
+        let misses = 0
+        row.querySelectorAll<HTMLButtonElement>('button').forEach((b) => (b.onclick = () => {
+          const res = row.querySelector<HTMLElement>('.res')!
+          if (b.dataset.v === right) {
+            b.classList.add('right')
+            row.querySelectorAll('button').forEach((x) => (x.disabled = true))
+            res.textContent = misses ? 'Juist.' : 'Juist!'
+            res.className = 'res ok'
+            return
+          }
+          misses++
+          b.classList.add('wrong')
+          b.disabled = true
+          res.textContent = row.dataset.q === 'time' ? 'Nog eens luisteren: tel mee met 1 2 3 of 1 2 3 4.' : 'Nog eens luisteren: valt de eerste noot op tel 1?'
+          res.className = 'res bad'
+        }))
+      })
+    })
   }
 }

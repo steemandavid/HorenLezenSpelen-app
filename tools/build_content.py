@@ -297,6 +297,13 @@ def main():
     lessen_src = os.path.join(ROOT, 'demo', 'lessen.json') if demo else os.path.join(ROOT, 'content', deel, 'lessen.json')
     if os.path.exists(lessen_src):
         shutil.copy(lessen_src, os.path.join(out_dir, 'lessen.json'))
+        # the tracks of the echo exercises (SPEC §4.11): no notation, only the track and the questions
+        for les in json.load(open(lessen_src, encoding='utf-8')).get('lessen', []):
+            for ec in les.get('echo', []):
+                mp3 = os.path.join(AUDIO_DIRS.get(deel, ''), f'track{ec["track"]:02d}.mp3')
+                dst = os.path.join(audio_out, os.path.basename(mp3))
+                if os.path.exists(mp3) and not os.path.exists(dst):
+                    shutil.copy(mp3, dst)
     json.dump(dict(deel=deel, pieces=index), open(os.path.join(out_dir, 'index.json'), 'w', encoding='utf-8'),
               ensure_ascii=False, indent=1)
 

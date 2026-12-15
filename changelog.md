@@ -1,5 +1,13 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-15 (12): echo-oefeningen
+
+### Wat
+- Tabblad **Les**: per les de **echo-oefening** van het boek (les 17 track 86, les 18 track 89, les 19 track 93): de track, de gebruikte tonen uit het kader (tik = horen, met vingerzetting) en de vragen maatsoort (3/4 of 4/4) en opmaat (ja/nee) met controle. Test `echo.mjs`.
+- De antwoorden staan niet in het boek: afgeleid uit de opname (aftellen en akkoordwissels; de methode gaf de juiste maatsoort bij alle zeven stukken met gekende maatsoort). Door David na te kijken.
+- `build_content.py` kopieert de echo-tracks mee; offline beschikbaar maken neemt ze ook mee.
+- Track 83 (echo van blz. 42) nog niet: de track begint met Hittegolf, terwijl het kader andere tonen geeft. Vraag aan David.
+
 ## 2026-12-15 (11): opdrachten uit het boek: notennamen en komma's
 
 ### Wat

@@ -354,3 +354,15 @@ body.exercising .striprow { display: none; }
 .pop .exopt em { font-style: normal; font-size: .72rem; background: var(--d-soft); color: var(--d-ink); border-radius: 6px; padding: 1px 6px; align-self: center; }
 .pop .exopt.on { border-color: var(--d-accent); background: var(--d-soft); }
 .pop .exopt.stop { color: var(--d-mute); }
+/* echo exercise in the Les tab (SPEC §4.11) */
+.echo.card { display: grid; gap: 10px; }
+.echo audio { width: 100%; max-width: 520px; }
+.echo .ql { min-width: 120px; font-weight: 600; }
+.echo .etones, .echo .eq { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.echo .etone { display: inline-flex; flex-direction: column; align-items: center; min-width: 52px; padding: 4px 8px; border-radius: 10px; border: 1px solid var(--line, #c9d1da); background: transparent; color: inherit; }
+.echo .etone small { opacity: .75; }
+.echo .eq button { min-width: 64px; min-height: 40px; border-radius: 10px; border: 1px solid var(--line, #c9d1da); background: transparent; color: inherit; font-weight: 700; }
+.echo .eq button.right { background: #2b8a3e; border-color: #2b8a3e; color: #fff; opacity: 1; }
+.echo .eq button.wrong { background: #ffe3e3; border-color: #fa5252; color: #c92a2a; }
+.echo .res.ok { color: #2b8a3e; font-weight: 700; }
+.echo .res.bad { color: #c92a2a; }
