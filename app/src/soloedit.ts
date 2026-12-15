@@ -49,6 +49,7 @@ export class SoloEditor {
     })
     $('sTie').onclick = () => this.onSel((s, mi, p) => toggleTie(s, mi, p))
     $('sDel').onclick = () => this.onSel((s, mi, p) => { this.sel = null; return removeNote(s, mi, p) })
+    $('sDelM').onclick = () => this.onSel((s, mi) => { this.sel = null; return { ...s, [mi]: [] } })
     $('sUndo').onclick = () => { const s = this.undo.pop(); if (s) { this.redo.push(this.solo); void this.set(s, false) } }
     $('sRedo').onclick = () => { const s = this.redo.pop(); if (s) { this.undo.push(this.solo); void this.set(s, false) } }
     $('sCopy').onclick = () => {
@@ -196,7 +197,7 @@ export class SoloEditor {
     })
     $('soloToneList').textContent = this.tones().map((t) => solfege({ step: t.s, alter: t.a })).join(' ')
     const n = this.sel ? noteAt(this.solo, this.sel.mi, this.sel.p) : null
-    for (const id of ['sUp', 'sDown', 'sDot', 'sTie', 'sDel', 'sCopy']) $<HTMLButtonElement>(id).disabled = !n
+    for (const id of ['sUp', 'sDown', 'sDot', 'sTie', 'sDel', 'sDelM', 'sCopy']) $<HTMLButtonElement>(id).disabled = !n
     $<HTMLButtonElement>('sUndo').disabled = !this.undo.length
     $<HTMLButtonElement>('sRedo').disabled = !this.redo.length
     $('sTie').classList.toggle('on', !!n?.t)

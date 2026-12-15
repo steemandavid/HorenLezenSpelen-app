@@ -1,5 +1,9 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-15 (8): solo-editor, knop Wis maat
+
+- Nieuwe knop **Wis maat** in de bewerkbalk: wist alle noten in de maat van de gekozen noot (ongedaan te maken met ↶). Test in `solo.mjs`.
+
 ## 2026-12-15 (7): solo-editor (zelf noten schrijven in de solomaten)
 
 ### Wat

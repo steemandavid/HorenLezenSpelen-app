@@ -72,6 +72,12 @@ await tapAt(15, 0.02, 32)
 await tapAt(14, 0.05, 32) // choose the whole note of measure 14 again
 await p.click('#sTie'); await p.waitForTimeout(300)
 ok((await p.$$('#score g.measure#m14 g.tie, #score g.measure#m15 g.tie, #score g.tie')).length >= 1, 'overbinding over de maatstreep getekend')
+// clear the measure of the chosen note
+await tapAt(17, 0.02, 32); await tapAt(17, 0.6, 34)
+s = await solo(); const n17 = s[17]?.length ?? 0; ok(n17 >= 1, `noten in maat 17 (${n17})`)
+await p.click('#sDelM'); s = await solo()
+ok(!s[17].length && (await p.$$('#score g.measure#m17 g.note')).length === 0 && s[10]?.length > 0, 'Wis maat: maat 17 leeg, andere maten blijven')
+await p.click('#sUndo'); s = await solo(); ok(s[17].length === n17, 'Wis maat ongedaan maken')
 // copy a measure
 await tapAt(10, 0.02, 32); await p.click('#sCopy'); await tapAt(16, 0.5, 30)
 s = await solo(); ok(JSON.stringify(s[16]) === JSON.stringify(s[10]), 'maat gekopieerd')
