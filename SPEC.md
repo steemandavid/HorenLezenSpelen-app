@@ -169,7 +169,7 @@ De vingerzetting is zelf een laag met drie standen in de rij Lagen: **Vingers: u
 
 - **Budget:** ca. 15 tot 20 minuten per dag (instelbaar). De planner schat de duur per onderdeel en verdeelt de oefenstof zo dat elke dag binnen het budget past.
 - **Huiswerk van de leraar:** na de les op donderdag geeft de gebruiker in wat opgegeven is (les, welke stukken/tracks, vrije notitie zoals "let op legato in maat 7 tot 8"). De planner gebruikt die selectie in plaats van de volledige les. De notitie verschijnt bij het betrokken stuk.
-- **Overdragen:** stukken en zinnen met voortgang rood of oranje schuiven automatisch mee naar de nieuwe week.
+- **Overdragen:** stukken die nog niet gekend zijn, schuiven automatisch mee naar de nieuwe week (sinds 2026-12-15 volgens hun status, §4.12; vroeger rood en oranje).
 - **Dagscherm "Vandaag":** lijst van de onderdelen van vandaag met een knop om te starten. Per onderdeel staat al ingesteld welke lagen, welk tempo en welke zin gebruikt worden. Afvinken na het oefenen.
 - Een gemiste dag: de resterende onderdelen worden over de overige dagen tot dinsdag herverdeeld, binnen het dagbudget. Past het niet, dan vervalt eerst de tweede oefenbeurt van een zin ("op tempo"); het scherm meldt hoeveel. Woensdag blijft de generale repetitie.
 - **Gebouwd (2026-12-13):** vrijdag = lesintro (3 min) + ritme per stuk (ritmelaag, maat- en ritmetik); za–ma = per zin "noten en vingers" (namen en vingers aan, trompetklank, 60 %), moeilijkste zinnen eerst, en minstens een dag later "op tempo" (boek-track, 75 %, of het beste tempo tot nu toe); dinsdag = zinnen aan elkaar; woensdag = generale (100 %, track, niet herhalen). Een taak starten opent het stuk met de juiste zin, lagen en tempo, met een gele taakbalk ("✓ Taak klaar"). Testen op een andere datum: `?today=JJJJ-MM-DD` in de adresbalk.
@@ -190,7 +190,7 @@ De vingerzetting is zelf een laag met drie standen in de rij Lagen: **Vingers: u
 
 ### 4.12 Voortgang (V1)
 - Per stuk en per zin: **rood / oranje / groen** (zelfbeoordeling na het oefenen), hoogst gehaalde tempo, aantal oefenbeurten, laatste oefendatum.
-- **Gewijzigd (2026-12-15, keuze van David):** rood/oranje/groen vervangen door een **status per stuk**, zelf te zetten: nieuw, ontdekken (vooral ritme), aanleren (traag, 65 tot 85%), bijna klaar (vol tempo), gekend. De app stelt na drie oefenbeurten een volgende status voor; David bevestigt met één tik. De stukkenlijst toont de status en filtert erop. Nog te doen: de weekplanner draagt nu "rood/oranje" over; dat moet de status worden (bv. alles wat niet gekend is).
+- **Gewijzigd (2026-12-15, keuze van David):** rood/oranje/groen vervangen door een **status per stuk**, zelf te zetten: nieuw, ontdekken (vooral ritme), aanleren (traag, 65 tot 85%), bijna klaar (vol tempo), gekend. De app stelt na drie oefenbeurten een volgende status voor; David bevestigt met één tik. De stukkenlijst toont de status en filtert erop. **Weekplanner (2026-12-15):** de stukken van vorige week die nog niet gekend zijn, komen terug met een taak die bij hun status past: nieuw of ontdekken = het ritme, aanleren = traag (75%), bijna klaar = op vol tempo. Een stuk dat ook deze week huiswerk is, krijgt geen aparte herhaling. Stukken die verder staan (bijna klaar, gekend) krijgen hun zinnen later in de week.
 - Een overzicht per les met de kleuren van alle stukken.
 - Een eenvoudige oefenkalender (welke dagen geoefend, hoeveel minuten).
 

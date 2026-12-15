@@ -7,7 +7,7 @@ import type { Source } from './player'
  *   Fri      lesson intro + preparation + rhythm of each piece
  *   Sat-Tue  phrases (hardest first), each phrase twice on different days; chain the whole piece on Tuesday
  *   Wed      dress rehearsal: every piece start to finish at tempo, with the book track
- * Daily budget ~15-20 minutes. Red/orange phrases of the previous week are carried over.
+ * Daily budget ~15-20 minutes. Pieces of the previous week that are not yet "gekend" are carried over.
  */
 
 export type TaskKind = 'intro' | 'ritme' | 'zin' | 'zin2' | 'ketting' | 'doorspelen' | 'herhaling'
@@ -52,7 +52,11 @@ export interface WeekPlan {
   skipped?: number // second phrase sessions dropped because days were missed
 }
 
-export interface CarryItem { pieceId: string; pieceTitle: string; phrase: Phrase | null; color: string }
+/** Where David stands with a piece (set by hand in the practice screen, SPEC §4.12). */
+export const STATUS_NAMES = ['Nieuw', 'Ontdekken', 'Aanleren', 'Bijna klaar', 'Gekend']
+export const KNOWN = 4
+/** A piece of the previous week that is not yet known: it comes back, with a task that fits its status. */
+export interface CarryItem { pieceId: string; pieceTitle: string; status: number; piece: Piece }
 
 // ---------- dates ----------
 export const iso = (d: Date): string =>
@@ -108,7 +112,8 @@ export function makePlan(opts: {
   note: string
   carry: CarryItem[]
   budget: number
-  progressColor: (pieceId: string, key: string) => string | undefined
+  /** status of a piece (0 nieuw .. 4 gekend) */
+  pieceStatus: (pieceId: string) => number
 }): WeekPlan {
   const { lessonDate, les, pieces, note, carry, budget } = opts
   const dates = [1, 2, 3, 4, 5, 6].map((i) => addDays(lessonDate, i)) // Fri..Wed
@@ -138,14 +143,21 @@ export function makePlan(opts: {
   // Sat-Tue: phrases (two sessions each, on different days), hardest first; carry-over first
   type Session = { task: Task; minDay: number }
   const sessions: Session[] = []
-  for (const c of carry) {
+  // a piece that is also homework this week gets the full treatment below
+  for (const c of carry.filter((c) => !pieces.some((p) => p.id === c.pieceId))) {
+    const src: Source = c.piece.audio?.timemap ? 'track' : 'synth'
+    const step = c.status <= 1
+      ? { what: 'ritme', detail: 'Het ritme: ritmelaag aan, klap of tik mee, daarna op één toon.', tempo: 0.7, preset: { rhythm: true, source: src, tempo: 0.7, barClick: true, rhythmClick: true } }
+      : c.status === 2
+        ? { what: 'traag', detail: 'Traag (65 tot 85%) met de moeilijke vingerzettingen; verhoog het tempo stap voor stap.', tempo: 0.75, preset: { rhythm: false, names: false, fingering: 'special' as const, source: src, tempo: 0.75 } }
+        : { what: 'op tempo', detail: 'Op vol tempo van begin tot einde. Zet de status op Gekend als het zit.', tempo: 1, preset: { rhythm: false, names: false, fingering: 'special' as const, source: src, tempo: 1 } }
     sessions.push({
       minDay: 1,
       task: {
-        id: tid(), kind: 'herhaling', pieceId: c.pieceId, phraseKey: c.phrase ? `${c.phrase.start}-${c.phrase.end}` : 'all',
-        title: `${c.pieceTitle}${c.phrase ? `, ${c.phrase.label}` : ''} (vorige week ${c.color === 'red' ? 'rood' : 'oranje'})`,
-        detail: 'Nog eens: traag beginnen, tempotrainer gebruiken.', minutes: 3,
-        preset: { fingering: 'special', tempo: 0.6, barClick: true }, done: false,
+        id: tid(), kind: 'herhaling', pieceId: c.pieceId, phraseKey: 'all',
+        title: `${c.pieceTitle}: ${step.what} (vorige week: ${STATUS_NAMES[c.status]})`,
+        detail: step.detail, minutes: Math.min(8, Math.round(1 + (pieceSeconds(c.piece, step.tempo) * 2) / 60)),
+        preset: step.preset, done: false,
       },
     })
   }
@@ -154,10 +166,10 @@ export function makePlan(opts: {
     if (['voorbereiding', 'toonladder'].includes(p.type)) continue
     for (const ph of p.phrases) {
       let diff = phraseDifficulty(p, ph)
-      const col = opts.progressColor(p.id, `${ph.start}-${ph.end}`)
-      if (col === 'red') diff += 5
-      if (col === 'orange') diff += 2
-      if (col === 'green') diff -= 3
+      // a piece that is further along gets its phrases later (and drops out first when time is short)
+      const st = opts.pieceStatus(p.id)
+      if (st >= 3) diff -= 3
+      if (st >= KNOWN) diff -= 3
       phraseList.push({ p, ph, diff })
     }
   }
@@ -180,7 +192,7 @@ export function makePlan(opts: {
       minDay: 2,
       task: {
         id: tid(), kind: 'zin2', pieceId: p.id, phraseKey: key, title: `${p.title}, ${ph.label}: op tempo`,
-        detail: 'Tempotrainer: bij elk geslaagd rondje ✓ Gelukt (+5%). Geef daarna een kleur.', minutes: 3,
+        detail: 'Verhoog het tempo stap voor stap zolang het lukt.', minutes: 3,
         preset: { rhythm: false, names: false, fingering: 'special', source: track(p), tempo: 0.75 }, done: false,
       },
     })
@@ -218,8 +230,8 @@ export function makePlan(opts: {
   for (const p of pieces) {
     days[5].tasks.push({
       id: tid(), kind: 'doorspelen', pieceId: p.id, phraseKey: 'all', title: `${p.title}: generale repetitie`,
-      detail: p.audio?.timemap ? 'Van begin tot einde met de boek-track op 100%, zonder te stoppen. Geef daarna een kleur.'
-        : 'Van begin tot einde op tempo, zonder te stoppen. Geef daarna een kleur.',
+      detail: p.audio?.timemap ? 'Van begin tot einde met de boek-track op 100%, zonder te stoppen. Pas daarna de status van het stuk aan.'
+        : 'Van begin tot einde op tempo, zonder te stoppen. Pas daarna de status van het stuk aan.',
       minutes: Math.round(1 + (pieceSeconds(p) * 2) / 60),
       preset: { rhythm: false, names: false, fingering: 'off', source: track(p), tempo: 1 }, done: false,
     })

@@ -137,7 +137,7 @@ Zonder PDF gaan de stukken vanaf foto's (liggen in de privé-repo onder `bron/fo
 ## V1 zonder PDF (2026-12-13)
 
 - **Tabbladen:** Vandaag (weekplan), Oefenen (partituur), Les (lesintro, woordenlijst, vingerzettingen).
-- **Weekplanner:** huiswerk invoeren na de les (les, stukken, notitie van de leraar, minuten per dag), plan vrijdag tot woensdag, afvinken, gemiste dagen inhalen, rood/oranje overdragen naar de volgende week. Opgeslagen in de browser (`localStorage`, per toestel; synchronisatie is V2).
+- **Weekplanner:** huiswerk invoeren na de les (les, stukken, notitie van de leraar, minuten per dag), plan vrijdag tot woensdag, afvinken, gemiste dagen inhalen, stukken die nog niet gekend zijn overdragen naar de volgende week (volgens hun status, sinds 2026-12-15). Opgeslagen in de browser (`localStorage`, per toestel; synchronisatie is V2).
 - **Offline:** de service worker bewaart wat geopend werd; knop "Offline beschikbaar maken" (tab Vandaag) downloadt alle stukken en tracks. Getest: offline herladen, boek-track vanaf maat 5 (Range-verzoek) speelt met cursor. Installeren: in Chrome op Android "Toevoegen aan startscherm".
 - Een nieuwe versie online wordt bij het volgende openen met netwerk opgehaald (index.html en content: eerst netwerk; JS/CSS hebben een hash in de naam).
 - **Zichtbare metronoom (2026-12-13):** onder elke maat de tellen 1 2 3 op de plaats waar ze vallen; de tel die klinkt licht op. Laag "Tellen" in de rij Lagen, met "met &" voor de halve tellen. Met "Ritme" aan krijgt elke noot een ring op de aanslag. Rusten lichten op zoals noten. Zie SPEC §4.4.

@@ -1,7 +1,7 @@
 import type { Lesson } from './lesson'
 import {
   addDays, dayName, iso, lastThursday, makePlan, parseIso, rebalance,
-  type CarryItem, type DayPlan, type Task, type WeekPlan,
+  KNOWN, STATUS_NAMES, type CarryItem, type DayPlan, type Task, type WeekPlan,
 } from './planner'
 import type { IndexEntry, Piece } from './types'
 import * as store from './store'
@@ -18,8 +18,8 @@ export function todayIso(): string {
   return q && /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : iso(new Date())
 }
 
-const progressOf = (pieceId: string) =>
-  (JSON.parse(localStorage.getItem(`hls:${pieceId}`) || '{}').progress ?? {}) as Record<string, { color?: string }>
+/** Status of a piece (0 nieuw .. 4 gekend), set in the practice screen. */
+const statusOf = (pieceId: string) => store.getJson<{ status?: number }>(`hls:${pieceId}`, {}).status ?? 0
 
 const fmtDate = (s: string) => {
   const d = parseIso(s)
@@ -130,7 +130,7 @@ export class TodayView {
           : '<span class="hint">Nog geen stukken van deze les in de app. De planner maakt dan enkel een les-introductie.</span>'}</div>
         <label>Opmerkingen van de leraar</label><textarea id="hwNote" placeholder="bv. let op legato in maat 7-8; track 95 tegen volgende week op tempo"></textarea>
         <label>Oefentijd per dag (minuten)</label><input type="number" id="hwBudget" min="10" max="60" value="${prev?.budget ?? 18}" />
-        ${carry.length ? `<label>Overgedragen van vorige week (rood/oranje)</label><div class="hint">${carry.map((c) => `${c.pieceTitle}${c.phrase ? `, ${c.phrase.label}` : ''}`).join(' · ')}</div>` : ''}
+        ${carry.length ? `<label>Komt terug van vorige week (nog niet gekend)</label><div class="hint">${carry.map((c) => `${c.pieceTitle} (${STATUS_NAMES[c.status]})`).join(' · ')}</div>` : ''}
         <div style="margin-top:14px;display:flex;gap:8px">
           <button class="primary" id="hwGo">Week plannen</button>
           ${prev ? '<button class="secondary" id="hwCancel">Annuleren</button>' : ''}
@@ -148,7 +148,7 @@ export class TodayView {
         note: this.el.querySelector<HTMLTextAreaElement>('#hwNote')!.value.trim(),
         carry: prev ? await this.carryItems(prev) : [],
         budget: Number(this.el.querySelector<HTMLInputElement>('#hwBudget')!.value) || 18,
-        progressColor: (pid, key) => progressOf(pid)[key]?.color,
+        pieceStatus: statusOf,
       })
       if (prev) {
         const hist = store.getJson<WeekPlan[]>(HISTORY, [])
@@ -162,29 +162,20 @@ export class TodayView {
     }
   }
 
-  /** Red/orange phrases (and whole pieces) of the previous week's pieces. */
-  private carryItemsSync(prev: WeekPlan): { pieceTitle: string; phrase: { label: string } | null }[] {
-    const out: { pieceTitle: string; phrase: { label: string } | null }[] = []
-    for (const id of prev.pieces) {
-      const title = this.pieces.find((p) => p.id === id)?.title ?? id
-      const n = Object.values(progressOf(id)).filter((v) => v.color === 'red' || v.color === 'orange').length
-      if (n) out.push({ pieceTitle: title, phrase: { label: n === 1 ? '1 onderdeel' : `${n} onderdelen` } })
-    }
-    return out
+  /** Pieces of the previous week that are not yet "gekend" (shown in the form). */
+  private carryItemsSync(prev: WeekPlan): { pieceTitle: string; status: number }[] {
+    return prev.pieces
+      .map((id) => ({ pieceTitle: this.pieces.find((p) => p.id === id)?.title ?? id, status: statusOf(id) }))
+      .filter((c) => c.status < KNOWN)
   }
 
   private async carryItems(prev: WeekPlan): Promise<CarryItem[]> {
     const out: CarryItem[] = []
     for (const id of prev.pieces) {
-      const prog = progressOf(id)
-      const bad = Object.entries(prog).filter(([, v]) => v.color === 'red' || v.color === 'orange')
-      if (!bad.length) continue
-      const p = await this.loadPiece(id)
-      const custom = JSON.parse(localStorage.getItem(`hls:${id}`) || '{}').custom ?? []
-      for (const [key, v] of bad) {
-        const phrase = key === 'all' ? null : [...p.phrases, ...custom].find((ph) => `${ph.start}-${ph.end}` === key) ?? null
-        out.push({ pieceId: id, pieceTitle: p.title, phrase, color: v.color! })
-      }
+      const status = statusOf(id)
+      if (status >= KNOWN) continue
+      const piece = await this.loadPiece(id)
+      out.push({ pieceId: id, pieceTitle: piece.title, status, piece })
     }
     return out
   }

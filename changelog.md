@@ -1,5 +1,14 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-15 (5): weekplanner werkt met de status
+
+### Wat
+1. **Overdracht naar de nieuwe week volgens de status** in plaats van rood/oranje: elk stuk van vorige week dat nog niet gekend is komt terug, met een taak die bij zijn status past (nieuw of ontdekken: ritme, 70%; aanleren: traag, 75%; bijna klaar: op vol tempo). Gekende stukken en stukken die deze week opnieuw huiswerk zijn, komen niet als herhaling terug.
+2. Stukken die verder staan (bijna klaar, gekend) krijgen hun zinnen later in de week (en vallen eerst weg als de tijd krap is).
+3. Het huiswerkformulier toont welke stukken terugkomen, met hun status.
+4. Teksten van de taken zonder Gelukt/tempotrainer en kleuren.
+5. Test `carry.mjs` (twee weken naspelen met verschillende statussen).
+
 ## 2026-12-15 (4): oefentijd per stuk en sync tussen toestellen
 
 ### Wat
