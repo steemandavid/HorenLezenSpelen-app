@@ -296,3 +296,26 @@ table.terms tr.new td:first-child::after { content: ' nieuw'; font-size: .7rem; 
   .chip { min-width: 0; flex: 1; }
   .paper { margin: 0 6px 6px; }
 }
+
+/* ---------- solo editor (SPEC §4.16) ---------- */
+.chip.editing { border-color: var(--d-accent); color: var(--d-ink); background: var(--d-soft); }
+#soloBar { padding: 8px 12px 4px; border-bottom: 1px solid #e3e7ec; background: #fffbea; color: #1d2733; }
+#soloBar .sbrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#soloBar .sbrow > button { min-height: 40px; min-width: 42px; padding: 0 9px; border-radius: 10px; border: 1px solid #c9d1da; background: #fff; color: #1d2733; font-weight: 600; font-size: .92rem; }
+#soloBar .sbrow > button:disabled { opacity: .4; }
+#soloBar .sbrow > button.on { background: #dbeeff; border-color: #4dabf7; }
+#soloBar .sbrow > button.pri { background: #1971c2; border-color: #1971c2; color: #fff; }
+#soloBar .gap { flex: 1; }
+#soloBar .tl { margin-left: auto; white-space: nowrap; color: #55606d; }
+#soloBar .tl b { color: #1d2733; }
+#soloBar .seg.light { display: inline-flex; border: 1px solid #c9d1da; border-radius: 10px; overflow: hidden; }
+#soloBar .seg.light button { border: 0; background: #fff; color: #1d2733; padding: 0 10px; min-height: 40px; font-weight: 600; font-size: .88rem; }
+#soloBar .seg.light button + button { border-left: 1px solid #c9d1da; }
+#soloBar .seg.light button.on { background: #1971c2; color: #fff; }
+#soloBar .shint { display: flex; gap: 12px; margin: 6px 2px 2px; font-size: .88rem; color: #3b4652; min-height: 1.2em; }
+body.solo-editing .striprow { display: none; }
+#score rect.fillrect { fill: #fff3bf; fill-opacity: .55; }
+#score.editing g.measure { cursor: crosshair; }
+/* the chosen note: blue with a glow (orange is for the special notes) */
+#score g.note.esel { fill: #1c7ed6; color: #1c7ed6; filter: drop-shadow(0 0 3px #4dabf7); }
+#score g.note.esel use, #score g.note.esel path { fill: #1c7ed6; stroke: #1c7ed6; }

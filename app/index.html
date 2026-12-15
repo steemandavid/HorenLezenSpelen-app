@@ -63,6 +63,7 @@
       <button class="chip" data-pop="lagen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 13 10 5 10-5"/></svg><span class="cl">Lagen</span></button>
       <button class="chip" data-pop="weerg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="cl">Weergave</span></button>
       <button class="chip" data-pop="fing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 11V3.5a1.5 1.5 0 0 1 3 0V11M14 11V5a1.5 1.5 0 0 1 3 0v8c0 5-3 8-7 8-3 0-4.5-2-6-5l-1.4-2.6a1.5 1.5 0 0 1 2.6-1.5L8 14"/></svg><span class="cl">Vingers</span></button>
+      <button class="chip" id="soloChip" hidden title="Zelf noten schrijven in de solomaten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></svg><span class="cl">Solo</span></button>
       <button class="chip" data-pop="metro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M9 3h6l4 18H5L9 3z"/><path d="M12 17 17 6"/><path d="M7.5 14h9"/></svg><span class="cl">Metronoom</span></button>
     </div>
   </section>
@@ -105,6 +106,28 @@
   <div class="pop" id="pop-status" hidden></div>
 
   <div class="paper">
+    <div id="soloBar" hidden>
+      <div class="sbrow">
+        <div class="seg light" id="soloTones" role="radiogroup" aria-label="Welke tonen">
+          <button data-v="boek" title="De tonen uit het kader in het boek">Boek</button>
+          <button data-v="geleerd" title="Alle tonen die je tot nu toe speelde">Geleerd</button>
+          <button data-v="toonladder" title="De tonen van de toonladder van het stuk">Toonladder</button>
+        </div>
+        <span class="gap"></span>
+        <button id="sUp" title="Een toon hoger">▲</button>
+        <button id="sDown" title="Een toon lager">▼</button>
+        <button id="sDot" title="Punt: de noot half zo lang erbij">Punt</button>
+        <button id="sTie" title="Overbinden met de volgende noot (zelfde toon)">Binden</button>
+        <button id="sDel" title="Noot wissen">Wis</button>
+        <button id="sUndo" title="Ongedaan maken">↶</button>
+        <button id="sRedo" title="Opnieuw">↷</button>
+        <button id="sCopy" title="Kopieer de maat van de gekozen noot naar een andere maat">Kopieer maat</button>
+        <button id="sExample" title="Maak een voorbeeldsolo om van te vertrekken">Voorbeeld</button>
+        <button id="sClear" title="De hele solo wissen">Alles wissen</button>
+        <button id="sDone" class="pri">Klaar</button>
+      </div>
+      <p class="shint"><span id="soloHint"></span><span class="tl">Tonen: <b id="soloToneList"></b></span></p>
+    </div>
     <div class="striprow">
       <span id="count" class="count" hidden></span>
       <div id="strip" aria-label="Speelvolgorde: tik op een begin- en eindmaat voor een eigen zin"></div>

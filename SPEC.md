@@ -186,7 +186,7 @@ De vingerzetting is zelf een laag met drie standen in de rij Lagen: **Vingers: u
 - **Klapduet / ritme:** beide ritmestemmen met de telling eronder. De gebruiker **tikt het ritme mee op het scherm** en krijgt per noot "te vroeg / op tijd / te laat" te zien. De app kan ook één stem spelen terwijl de gebruiker de andere tikt.
 - **"Zet zelf de komma's":** de gebruiker tikt ademhalingsplaatsen tussen de noten en vergelijkt daarna met een voorstel (de frasering van de app en de zinsgrenzen).
 - **"Noem de notennamen":** quiz waarin een noot oplicht en de gebruiker de do-re-mi-naam kiest.
-- **Improvisatie:** het kader met bruikbare tonen wordt getoond met vingerzetting; de solo-maten spelen af met de track.
+- **Improvisatie:** het kader met bruikbare tonen wordt getoond met vingerzetting; de solo-maten spelen af met de track. Zelf een solo schrijven in die maten: §4.16.
 
 ### 4.12 Voortgang (V1)
 - Per stuk en per zin: **rood / oranje / groen** (zelfbeoordeling na het oefenen), hoogst gehaalde tempo, aantal oefenbeurten, laatste oefendatum.
@@ -226,6 +226,19 @@ Niet gesynchroniseerd: het gekozen tabblad (per toestel), de toestel-id en de sy
 - **Volumemeter** voor dynamiek (gespeeld volume tegenover de gevraagde dynamiek).
 - **Opnemen en terugluisteren**, eventueel naast de boek-track.
 - Delen 2, 3 en Bonus.
+
+### 4.16 Solo-editor: zelf noten schrijven (V2, gebouwd 2026-12-15)
+Vraag van David (2026-12-15), uitgewerkt met hem. In *Power Zone* (les 20, track 97) staat een lege notenbalk om zelf een solo te improviseren. De editor werkt voor **elk stuk met maten om zelf in te vullen**: in de bron een `rest:N "solo"` (zie README, .hls-formaat).
+
+- **Bewerkmodus:** de knop **Solo** (potlood) staat enkel bij stukken met solomaten. Buiten de bewerkmodus werkt de partituur zoals altijd (tikken kiest een zin). In de bewerkmodus krijgen de solomaten een lichtgele achtergrond; de noten van het boek blijven altijd ongewijzigd. **Klaar** sluit de modus.
+- **Invoer door te tikken op de notenbalk:** de hoogte bepaalt de toon, de plaats in de maat het moment (op het raster van de laatst gebruikte duur). Inzoomen met knijpen maakt het preciezer. **Nog eens tikken op dezelfde noot** wisselt de duur: hele, halve, kwart, achtste, zestiende, en weer rond. Tikken op een noot op een andere hoogte verandert de toon.
+- **Tonen** (keuze in de balk, de lijst staat erbij): **Boek** (het kader "je kunt deze tonen gebruiken", standaard als het stuk er een heeft), **Geleerd** (alle tonen uit de stukken en lessen tot en met deze les), **Toonladder** (de tonen van de toonsoort van het stuk, binnen het geleerde bereik). Tik je een toon die niet in de keuze zit, dan neemt de app de dichtstbijzijnde toon die er wel in zit; op een lijn of tussenruimte met een toon uit de keuze geldt de voortekening van het stuk.
+- **Ritme klopt altijd:** wat niet gevuld is, is rust. Een noot die niet past, wordt korter tot ze wel past (ze loopt nooit over de volgende noot of de maatstreep). De balk toont hoeveel tellen er in de maat nog vrij zijn.
+- **Op de gekozen noot** (blauw): ▲ ▼ (een toon hoger of lager in de keuze), **Punt**, **Binden** (overbinding met de volgende noot van dezelfde toon, ook over de maatstreep), **Wis**. Verder **↶ ↷** (ongedaan maken, opnieuw), **Kopieer maat** (daarna tikken op de doelmaat), **Alles wissen**.
+- **Voorbeeld:** de app stelt een solo voor als vertrekpunt: ritmes uit het stuk zelf, tonen uit de keuze, vooral in kleine stappen, om de vier maten en op het einde een lange noot (de laatste op de slottoon van het stuk). Een solo begint altijd leeg; het voorbeeld komt er enkel op vraag.
+- **Afspelen:** de solo speelt met de trompetklank, bovenop de boek-track als je beide kiest; alle lagen (notennamen, tellen, vingers, cursor, meescrollen) werken ook op de eigen noten. Een zin over de solomaten oefen je in een lus zoals elke zin.
+- **Bewaren:** één solo per stuk (geen versies), gesynchroniseerd tussen de toestellen (sleutel `hls:solo:<stuk>`, de nieuwste wint).
+- Niet gevraagd: meerdere versies van een solo, inspelen met de microfoon.
 
 ### 4.15 Demo-modus (Later)
 Vraag van David (2026-12-14). Nog niet bouwen.

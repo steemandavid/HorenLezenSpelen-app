@@ -10,6 +10,8 @@ import type { Task, WeekPlan } from './planner'
 import * as store from './store'
 import * as sync from './sync'
 import { PracticeClock, fmtDuration } from './practice'
+import { applySolo, learnedTones, type Solo } from './solo'
+import { SoloEditor } from './soloedit'
 
 const DEEL = 'deel1'
 let allPieces: IndexEntry[] = []
@@ -133,7 +135,10 @@ const save = (id: string, s: Stored) => store.set(`hls:${id}`, s)
 const settingsKey = 'hls:settings'
 
 // ---------- app state ----------
-let piece: Piece
+let piece: Piece // with the solo written in (solo editor)
+let basePiece: Piece // as in the content
+let baseXml = ''
+let lessons: Lesson[] = []
 let stored: Stored
 let labels: string[] = []
 let sel = { a: 0, b: 0, key: 'all' }
@@ -172,10 +177,34 @@ const lessonView = new LessonView($('view-lesson'), player)
 const todayView = new TodayView($('view-today'), fetchPiece)
 let activeTask: { task: Task; plan: WeekPlan } | null = null
 
+// ---------- solo editor (SPEC §4.16) ----------
+const soloKey = (id: string) => `hls:solo:${id}`
+/** Write the solo into the piece and the score, and draw again. */
+async function showSolo(solo: Solo) {
+  if (player.state.playing) stop()
+  const ap = applySolo(basePiece, baseXml, solo)
+  piece = ap.piece
+  await score.load(piece, ap.xml)
+  player.setPiece(piece)
+  render()
+}
+const editor = new SoloEditor({
+  base: () => basePiece,
+  shown: () => piece,
+  commit: async (solo) => { store.set(soloKey(basePiece.id), solo); await showSolo(solo) },
+  learned: async () => {
+    const les = basePiece.les
+    const ps = await Promise.all(allPieces.filter((p) => p.les <= les).map((p) => fetchPiece(p.id)))
+    return learnedTones(ps, lessons.filter((l) => l.les <= les).flatMap((l) => (l.newNotes ?? []).map((n) => n.note)))
+  },
+  setEditing: (m) => { score.editing = m; if (m) { stop(); closePops() } render() },
+  select: (id) => score.setEditSelection(id),
+})
+
 // ---------- views ----------
 type View = 'today' | 'practice' | 'lesson'
 function showView(v: View) {
-  if (v !== 'practice') stop()
+  if (v !== 'practice') { stop(); if (editor.on) editor.stop() }
   document.querySelectorAll('.view').forEach((e) => e.classList.toggle('on', e.id === `view-${v}`))
   document.querySelectorAll<HTMLButtonElement>('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.view === v))
   document.body.classList.toggle('in-practice', v === 'practice')
@@ -245,6 +274,7 @@ async function init() {
   const idx: { pieces: IndexEntry[] } = await fetch(`content/${DEEL}/index.json`).then((r) => r.json())
   const lessen: { lessen: Lesson[] } = await fetch(`content/${DEEL}/lessen.json`).then((r) => r.json()).catch(() => ({ lessen: [] }))
   allPieces = idx.pieces
+  lessons = lessen.lessen
   bindPicker()
   lessonView.setData(lessen.lessen, idx.pieces)
   todayView.setData(lessen.lessen, idx.pieces)
@@ -275,14 +305,19 @@ async function openPiece(id: string) {
     fetchPiece(id),
     fetch(`content/${DEEL}/${id}.musicxml`).then((r) => r.text()),
   ])
-  piece = p
+  basePiece = p
+  baseXml = xml
+  const solo = store.getJson<Solo>(soloKey(id), {})
+  editor.setPiece(p, solo)
+  const ap = applySolo(p, xml, solo)
+  piece = ap.piece
   stored = load(id)
   const entry = allPieces.find((x) => x.id === id)
   $('pickLes').textContent = entry ? `Les ${entry.les}${entry.track ? ` · ${entry.track}` : ''}` : ''
   $('pickTitle').textContent = entry?.title ?? id
   labels = orderLabels(piece)
   score.userMarks = new Set(stored.marks)
-  await score.load(piece, xml)
+  await score.load(piece, ap.xml)
   player.setPiece(piece)
   syncSource()
   if (stored.tempo) opts.tempo = stored.tempo
@@ -321,6 +356,10 @@ function applyRemote() {
     showProgress()
     render()
   }
+  if (piece && keys.includes(soloKey(piece.id))) {
+    editor.solo = store.getJson<Solo>(soloKey(piece.id), {})
+    void showSolo(editor.solo).then(() => editor.show())
+  }
   if (keys.some((k) => k === 'hls:week' || k === 'hls:weeks') && $('view-today').classList.contains('on')) todayView.show()
   if (openPop === 'status') renderStatusPop()
 }
@@ -331,6 +370,7 @@ function render() {
   score.render(layers)
   applyFocus()
   renderStrip()
+  editor.afterRender()
 }
 
 // ---------- selection ----------
@@ -635,6 +675,8 @@ function bindControls() {
     }
     scoreMeasureTapped(measureIdx)
   }
+  score.onEditTap = (hit) => editor.tap(hit)
+  $('soloChip').onclick = () => (editor.on ? editor.stop() : void editor.start())
   score.onMeasureClick = (mi) => { if (!$<HTMLInputElement>('markMode').checked) scoreMeasureTapped(mi) }
   let rt: number | undefined
   window.addEventListener('resize', () => { clearTimeout(rt); rt = window.setTimeout(render, 250) })

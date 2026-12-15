@@ -1,5 +1,17 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-15 (7): solo-editor (zelf noten schrijven in de solomaten)
+
+### Wat
+Uitgewerkt met David (SPEC §4.16) en gebouwd:
+- **Knop Solo** (potlood) bij stukken met maten om zelf in te vullen (`rest:N "solo"` in de bron; nu Power Zone, maat 9 tot 23). Bewerkmodus met een lichtgele achtergrond achter de solomaten en een knoppenbalk boven de partituur; Klaar sluit hem.
+- **Tikken op de notenbalk:** hoogte = toon, plaats = moment; nog eens tikken op dezelfde noot = volgende duur (hele, halve, kwart, achtste, zestiende); tikken op een andere hoogte = andere toon. Een noot die niet past, wordt korter. De balk toont toon, duur en hoeveel tellen nog vrij zijn.
+- **Tonen:** Boek (kader uit het boek: Power Zone do mi♭ fa sol si♭ do, nieuwe header `tones:`), Geleerd (alle tonen van de stukken en lessen tot en met deze les), Toonladder (toonsoort van het stuk).
+- **Knoppen:** ▲ ▼, Punt, Binden (ook over de maatstreep), Wis, ongedaan maken/opnieuw, Kopieer maat, Voorbeeld (voorbeeldsolo uit de ritmes van het stuk en de gekozen tonen), Alles wissen.
+- De solo speelt af met de trompetklank en alle lagen; bewaard per stuk en gesynchroniseerd (`hls:solo:<stuk>`, nieuwste wint).
+- Bouwscript: header `tones:` en `fill: true` voor de maten van een `rest:N "solo"`. De speler laadt de track niet opnieuw als enkel de solo veranderde.
+- Test `app/.tests/solo.mjs` (29 controles); week, phone, beats, layers, source, dim, scroll, carry: ok.
+
 ## 2026-12-15 (6): maten buiten een zin volledig grijs, volta's in Nacht in Afrika
 
 ### Wat

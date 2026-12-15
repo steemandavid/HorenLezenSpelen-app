@@ -109,6 +109,7 @@ export function merge(key: string, a: string, b: string): string {
     return JSON.stringify(all.slice(-30))
   }
   if (key.startsWith('hls:stats:')) return b // one writer per key: cannot happen
+  if (key.startsWith('hls:solo:')) return b // a solo: the newest version wins
   // a piece: own phrases and marks of both, the highest status and best tempo
   const out = { ...A, ...B }
   const phr = new Map<string, any>()

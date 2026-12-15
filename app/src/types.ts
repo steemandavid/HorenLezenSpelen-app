@@ -17,6 +17,7 @@ export interface Measure {
   length: string // quarters, as fraction string ("3", "3/2")
   beatsActual: number
   pickup: boolean
+  fill?: boolean // to be filled in by the player (a solo of your own, SPEC §4.16)
 }
 
 export interface Note {
@@ -76,6 +77,7 @@ export interface Piece {
   time: string
   tempo: number | null
   newNotes: string[]
+  tones?: string[] // the book's box "you can use these tones" (solo), written pitches like "Eb4"
   measures: Measure[]
   notes: Note[]
   rests?: Rest[] // filled in by the app from the MusicXML (score.ts)

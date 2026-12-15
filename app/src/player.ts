@@ -82,7 +82,8 @@ export class Player {
   setPiece(piece: Piece) {
     this.stop()
     this.piece = piece
-    if (piece.audio) this.audio.src = piece.audio.file
+    // the same track again (a solo was edited): do not load it anew
+    if (piece.audio && !this.audio.src.endsWith(piece.audio.file)) this.audio.src = piece.audio.file
   }
 
   get bpm(): number {

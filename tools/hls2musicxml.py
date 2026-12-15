@@ -5,7 +5,9 @@ Format
 ------
 Header lines `key: value` until a line `---`. Known keys:
   title, deel, les, track, page, type, composer, key (fifths, e.g. -3),
-  time (e.g. 3/4), tempo (quarter bpm), tempotext (e.g. Moderato)
+  time (e.g. 3/4), tempo (quarter bpm), tempotext (e.g. Moderato),
+  newnotes (comma separated), tones (the book's box "you can use these tones" for a solo,
+  written pitches, e.g. `tones: C4 Eb4 F4 G4 Bb4 C5`)
 
 Body: one measure per line, starting with `|`. Tokens separated by spaces:
   G4:h  Eb4:q.  F#4:e  r:q        note / rest, durations w h q e s (+ dots), t-prefix
@@ -27,7 +29,8 @@ Body: one measure per line, starting with `|`. Tokens separated by spaces:
   "text"      free text above the measure
   //          start a new system (book layout)
   rest:N      a multi-measure rest of N measures (this line produces N measures);
-              optionally followed by Intro or a "text"
+              optionally followed by Intro or a "text"; with the text "solo" these measures are
+              to be filled in by the player (the app's solo editor, SPEC §4.16)
   ||          final barline (light-heavy) at measure end
 """
 import re, sys, json

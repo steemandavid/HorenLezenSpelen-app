@@ -36,6 +36,17 @@ function countLabel(pos: number, dur: number, beatUnit: number, offsetBeats: num
   return out.filter(Boolean).join(' ')
 }
 
+/** A tap in a measure that can be edited (solo editor): where, in the measure's own coordinates. */
+export interface EditHit {
+  mi: number
+  dia: number // staff position as a diatonic index (C4 = 28)
+  x: number
+  x0: number // where the notes of the measure can start (after clef, key and time signature)
+  x1: number
+  /** the notes and rests of the measure, in order, with position and length in sixteenths */
+  items: { id: string; p: number; d: number; note: boolean; left: number; right: number }[]
+}
+
 export class ScoreView {
   private tk!: VerovioToolkit
   private xml = ''
@@ -47,6 +58,9 @@ export class ScoreView {
   private tap: number | null = null // measure index of the first tap of a custom phrase: it gets a frame
   onNoteClick: ((noteId: string, measureIdx: number) => void) | null = null
   onMeasureClick: ((measureIdx: number) => void) | null = null
+  /** measures that can be edited (solo editor on), null = not editing */
+  editing: Set<number> | null = null
+  onEditTap: ((hit: EditHit) => void) | null = null
 
   constructor(private el: HTMLElement) {
     el.addEventListener('click', (e) => this.handleClick(e))
@@ -204,6 +218,7 @@ export class ScoreView {
     this.el.classList.toggle('dynam', false)
     this.beats.build(this.el.querySelector('svg')!, this.piece, this.rests)
     this.applyTap()
+    this.markEditing()
     this.el.classList.toggle('artic', o.articulation)
     this.el.classList.toggle('dynam', o.dynamics)
     // colour special notes
@@ -292,7 +307,84 @@ export class ScoreView {
     })
   }
 
+  /** Staff lines of a measure: their x range and y positions (top first). */
+  private staffOf(m: SVGGElement) {
+    const lines = [...m.querySelectorAll('g.staff > path')]
+      .map((p) => /^M\s*([-\d.]+)\s+([-\d.]+)\s*L\s*([-\d.]+)/.exec(p.getAttribute('d') ?? ''))
+      .filter((x): x is RegExpExecArray => !!x)
+      .map((x) => ({ x0: Number(x[1]), y: Number(x[2]), x1: Number(x[3]) }))
+      .sort((a, b) => a.y - b.y)
+    if (lines.length < 5) return null
+    return { x0: lines[0].x0, x1: lines[0].x1, top: lines[0].y, bottom: lines[4].y, ls: lines[1].y - lines[0].y }
+  }
+
+  /** Which editable measure a tap is in, and where (null: not in one). */
+  editHit(clientX: number, clientY: number): EditHit | null {
+    if (!this.editing) return null
+    let best: { d: number; hit: EditHit } | null = null
+    for (const mi of this.editing) {
+      const m = this.el.querySelector<SVGGElement>(`g.measure#m${mi}`)
+      const st = m && this.staffOf(m)
+      const ctm = m?.getScreenCTM()
+      if (!m || !st || !ctm) continue
+      const pt = new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse())
+      if (pt.x < st.x0 || pt.x > st.x1 || pt.y < st.top - 7 * st.ls || pt.y > st.bottom + 7 * st.ls) continue
+      const d = Math.abs(pt.y - (st.top + st.bottom) / 2)
+      if (best && best.d <= d) continue
+      let x0 = st.x0
+      m.querySelectorAll<SVGGraphicsElement>('g.clef, g.keySig, g.meterSig').forEach((g) => {
+        const b = g.getBBox()
+        x0 = Math.max(x0, b.x + b.width)
+      })
+      const items: EditHit['items'] = []
+      const add = (id: string, pos: string, dur: string, note: boolean) => {
+        const e = this.el.querySelector<SVGGraphicsElement>(`#${id}`)
+        if (!e) return
+        const b = (e.querySelector<SVGGraphicsElement>('g.notehead') ?? e).getBBox()
+        items.push({ id, p: Math.round(frac(pos) * 4), d: Math.round(frac(dur) * 4), note, left: b.x, right: b.x + b.width })
+      }
+      for (const n of this.piece.notes) if (n.measure === mi) add(n.id, n.pos, n.dur, true)
+      for (const r of this.rests) if (r.measure === mi) add(r.id, r.pos, r.dur, false)
+      items.sort((a, b) => a.p - b.p)
+      // a staff step is half a space; the top line is F5 (diatonic 5 * 7 + 3)
+      const dia = 38 - Math.round((pt.y - st.top) / (st.ls / 2))
+      best = { d, hit: { mi, dia: Math.max(24, Math.min(43, dia)), x: pt.x, x0: x0 + st.ls * 0.5, x1: st.x1 - st.ls * 0.3, items } }
+    }
+    return best?.hit ?? null
+  }
+
+  /** The solo editor: a light background behind the measures that can be edited, the chosen note marked. */
+  private markEditing() {
+    this.el.classList.toggle('editing', !!this.editing)
+    this.el.querySelectorAll('rect.fillrect').forEach((e) => e.remove())
+    if (!this.editing) return
+    for (const mi of this.editing) {
+      const m = this.el.querySelector<SVGGElement>(`g.measure#m${mi}`)
+      const st = m && this.staffOf(m)
+      const layer = m?.querySelector('g.layer')
+      if (!m || !st || !layer) continue
+      const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
+      r.setAttribute('class', 'fillrect')
+      r.setAttribute('x', String(st.x0))
+      r.setAttribute('y', String(st.top - st.ls * 2))
+      r.setAttribute('width', String(st.x1 - st.x0))
+      r.setAttribute('height', String(st.bottom - st.top + st.ls * 4))
+      layer.insertBefore(r, layer.firstChild)
+    }
+  }
+
+  /** Mark the note chosen in the solo editor (null = none). */
+  setEditSelection(id: string | null) {
+    this.el.querySelectorAll('g.esel').forEach((e) => e.classList.remove('esel'))
+    if (id) this.noteEl(id)?.classList.add('esel')
+  }
+
   private handleClick(e: Event) {
+    if (this.editing) {
+      const hit = this.editHit((e as MouseEvent).clientX, (e as MouseEvent).clientY)
+      if (hit) this.onEditTap?.(hit)
+      return
+    }
     const t = e.target as Element
     const noteG = t.closest('g.note')
     if (noteG) {

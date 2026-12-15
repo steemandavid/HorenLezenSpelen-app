@@ -79,6 +79,10 @@ Zie SPEC §4.13 voor de requirements.
 - `app/src/practice.ts`: de oefentijd. Telt de tijd tussen twee handelingen als die hoogstens 5 minuten is; scherm uit of 5 minuten niets doen = oefenen gedaan.
 - Lokaal testen: `cd app && npx vite build && HLS_DEV_USER=test php -S localhost:8095 -t dist`, dan `node .tests/sync.mjs` (twee toestellen met oude gegevens). De regels van de oefenklok: `node --experimental-strip-types .tests/practice.test.ts`.
 
+## Solo-editor (2026-12-15)
+
+Zelf noten schrijven in de solomaten van een stuk (SPEC §4.16). `app/src/solo.ts` is de logica zonder scherm: het gegevensmodel (noten in zestienden per maat), de bewerkingen, de toonsets, de voorbeeldsolo en `applySolo`, die de solo in een kopie van het stuk (noten voor speler en lagen) en in de MusicXML (noten, rusten, voortekens, waardestrepen, overbindingen) schrijft. `app/src/soloedit.ts` is de knoppenbalk en het tikken; `ScoreView.editHit` (score.ts) zet een tik om in maat, plaats en hoogte. Opslag per stuk in `hls:solo:<stuk>` (gesynchroniseerd). Test: `app/.tests/solo.mjs` (dev-server).
+
 ## Naamsvermelding
 
 - **Trompet-icoon** (favicon, app-icoon, kopbalk: `app/public/icon-trompet-*.png`, `favicon-trompet-64.png`, en `voorstellen/trompet-a.png`): van [Flaticon](https://www.flaticon.com), gebruikt onder de gratis Flaticon-licentie, die een naamsvermelding vraagt. De vermelding staat hier en in `app/index.html`, niet zichtbaar in de app (keuze van David).
@@ -96,6 +100,7 @@ key: -1          # aantal kruisen (+) / mollen (-)
 time: 3/4
 tempo: 92        # kwartnoot per minuut (optioneel, anders uit de track)
 newnotes: C#4
+tones: C4 D4 E4 G4 A4   # het kader "je kunt deze tonen gebruiken" (solo-editor)
 ---
 | rest:4 Intro
 | segno |: p C4:h E4:q
@@ -107,7 +112,7 @@ newnotes: C#4
 - Noot: `Toon[♯/♭]Octaaf:duur` met duur `w h q e s`, punten `.`, triool `t` (`te`). Rust: `r:q`.
 - Achter de duur: `'` staccato, `>` accent, `-` tenuto, `^` fermate, `~` overbinding, `=` waardestreep naar de volgende noot (anders per tel gegroepeerd).
 - `(` voor een noot = legatoboog begint, `)` erna = boog eindigt. `,` = ademhalingskomma.
-- `p mp mf f ff pp cresc dim rit "tekst"`, `|: :|`, `[1 [2 ]`, `segno tocoda coda fine ds-al-coda ds-al-fine dc-al-coda dc-al-fine`, `||` slotstreep, `//` nieuwe notenbalk (boekindeling), altijd binnen een maatregel (`| // ...`): een regel die niet met `|` begint wordt genegeerd. Een volta mag meer maten beslaan; ze loopt tot `:|`, `]` of de slotstreep. Meerdere maten rust: `rest:N`, eventueel met `Intro` of een `"tekst"`.
+- `p mp mf f ff pp cresc dim rit "tekst"`, `|: :|`, `[1 [2 ]`, `segno tocoda coda fine ds-al-coda ds-al-fine dc-al-coda dc-al-fine`, `||` slotstreep, `//` nieuwe notenbalk (boekindeling), altijd binnen een maatregel (`| // ...`): een regel die niet met `|` begint wordt genegeerd. Een volta mag meer maten beslaan; ze loopt tot `:|`, `]` of de slotstreep. Meerdere maten rust: `rest:N`, eventueel met `Intro` of een `"tekst"`. `rest:N "solo"` maakt N maten om zelf in te vullen (solo-editor, SPEC §4.16: in de JSON `fill: true`).
 - Voortekens schrijf je zoals ze klinken in de toonsoort (`Eb4` in Es groot): het script bepaalt zelf of er een voorteken getekend moet worden. Een opmaat wordt automatisch maat 0.
 
 ## Fase 0 (proef): resultaten, 2026-12-13

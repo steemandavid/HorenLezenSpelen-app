@@ -99,6 +99,16 @@ def parse_musicxml(path):
     # a volta can span several measures: mark every measure up to the one where the bracket closes
     closes = [m.find("barline/ending[@type='stop']") is not None or m.find("barline/ending[@type='discontinue']") is not None
               for m in part.findall('measure')]
+    # measures to fill in yourself (an improvised solo): a multi-measure rest with the text "solo";
+    # the app lets David write notes in them (SPEC §4.16)
+    fill_left = 0
+    for m, mi in zip(part.findall('measure'), measures):
+        mr = m.find('attributes/measure-style/multiple-rest')
+        words = ' '.join((w.text or '') for w in m.findall('direction/direction-type/words')).lower()
+        if mr is not None and 'solo' in words.split():
+            fill_left = int(mr.text)
+        mi['fill'] = fill_left > 0
+        fill_left = max(0, fill_left - 1)
     for i, mi in enumerate(measures):
         if mi['ending'] and True in closes[i:]:
             for later in measures[i + 1:closes.index(True, i) + 1]:
@@ -249,6 +259,7 @@ def main():
                      key=int(head.get('key', 0)), time=head.get('time', '4/4'),
                      tempo=float(head['tempo']) if head.get('tempo') else None,
                      newNotes=[s.strip() for s in head.get('newnotes', '').split(',') if s.strip()],
+                     tones=[s.strip() for s in head.get('tones', '').replace(',', ' ').split() if s.strip()],
                      measures=measures, notes=notes, playOrder=order,
                      phrases=suggest_phrases(measures, order), audio=None)
         sync_path = os.path.join(ROOT, 'content', deel, 'sync', f'{piece["track"]:03d}.json') if piece['track'] else None
