@@ -14,6 +14,7 @@ import { PracticeClock, fmtDuration } from './practice'
 import { applySolo, learnedTones, type Solo } from './solo'
 import { SoloEditor } from './soloedit'
 import { unroll } from './unroll'
+import { ExerciseView } from './exerciseview'
 
 const DEEL = DEMO ? 'demo' : 'deel1'
 let allPieces: IndexEntry[] = []
@@ -105,6 +106,7 @@ function showPop(name: string, anchor: HTMLElement) {
   closePops()
   if (was === name) return
   if (name === 'status') renderStatusPop()
+  if (name === 'oef') renderExPop()
   const pop = $(`pop-${name}`)
   pop.hidden = false
   openPop = name
@@ -188,7 +190,7 @@ const soloKey = (id: string) => `hls:solo:${id}`
 async function buildShown(solo: Solo) {
   const ap = applySolo(basePiece, baseXml, solo)
   labels = orderLabels(ap.piece)
-  const un = layers.unrolled && !editor.on ? unroll(ap.piece, ap.xml) : ap
+  const un = layers.unrolled && !editor.on && !ex.mode ? unroll(ap.piece, ap.xml) : ap
   piece = un.piece
   await score.load(piece, un.xml)
   player.setPiece(piece)
@@ -217,10 +219,36 @@ const editor = new SoloEditor({
   select: (id) => score.setEditSelection(id),
 })
 
+// ---------- special exercises on the score (SPEC §4.11) ----------
+const ex = new ExerciseView({
+  piece: () => piece,
+  score,
+  preview: (midi) => player.preview(midi, 0.7),
+  changed: (m) => {
+    stop(); closePops()
+    if (m && editor.on) editor.stop()
+    syncChips()
+    void showSolo(editor.solo) // the exercises use the score as written (not unrolled)
+  },
+}, $('exBar'))
+
+function renderExPop() {
+  const pop = $('pop-oef')
+  const list = ex.available(piece)
+  pop.innerHTML = `<h4>Opdrachten</h4>` + list.map((x) => `<button class="exopt ${ex.mode === x.mode ? 'on' : ''}" data-m="${x.mode}"><b>${x.title}</b>${x.book ? '<em>uit het boek</em>' : ''}<small>${x.sub}</small></button>`).join('')
+    + (ex.mode ? '<button class="exopt stop" data-m=""><b>Stoppen</b></button>' : '')
+  pop.querySelectorAll<HTMLButtonElement>('button.exopt').forEach((b) => (b.onclick = () => {
+    const m = b.dataset.m as 'names' | 'commas' | ''
+    closePops()
+    if (!m) ex.stop()
+    else { if (ex.mode) ex.stop(true); ex.start(m) }
+  }))
+}
+
 // ---------- views ----------
 type View = 'today' | 'practice' | 'lesson'
 function showView(v: View) {
-  if (v !== 'practice') { stop(); if (editor.on) editor.stop() }
+  if (v !== 'practice') { stop(); if (editor.on) editor.stop(); ex.stop(true) }
   document.querySelectorAll('.view').forEach((e) => e.classList.toggle('on', e.id === `view-${v}`))
   document.querySelectorAll<HTMLButtonElement>('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.view === v))
   document.body.classList.toggle('in-practice', v === 'practice')
@@ -325,6 +353,7 @@ async function init() {
 
 async function openPiece(id: string) {
   player.stop()
+  ex.stop(true)
   store.set('hls:last', id)
   const [p, xml] = await Promise.all([
     fetchPiece(id),
@@ -393,10 +422,12 @@ function applyRemote() {
 function render() {
   if (!piece || !document.body.classList.contains('in-practice')) return
   score.beats.showRhythm = opts.rhythmClick
-  score.render(layers)
+  // the quiz asks the names: no names, no fingerings and no colours (green/orange/red are the answers)
+  score.render(ex.mode === 'names' ? { ...layers, names: false, fingering: 'off', colorSpecial: false } : layers)
   applyFocus()
   renderStrip()
   editor.afterRender()
+  ex.afterRender()
 }
 
 // ---------- selection ----------
@@ -568,6 +599,7 @@ function syncChips() {
     weerg: layers.numbers || layers.articulation || layers.dynamics || layers.unrolled,
     fing: layers.fingering !== 'off' || $<HTMLInputElement>('markMode').checked,
     metro: opts.barClick || opts.rhythmClick,
+    oef: !!ex.mode || !!piece?.exercises?.length, // the book asks something for this piece
   }
   document.querySelectorAll<HTMLElement>('.chip[data-pop]').forEach((c) => c.classList.toggle('on', !!on[c.dataset.pop!]))
 }
@@ -603,7 +635,7 @@ player.onState = (s) => {
   score.beats.setCurrentMeasure(s.playing ? piece.playOrder[s.k] : null)
   document.querySelectorAll('#strip .box.cur').forEach((e) => e.classList.remove('cur'))
   if (s.playing) document.querySelector(`#strip .box[data-k="${s.k}"]`)?.classList.add('cur')
-  if (!s.playing) stop()
+  if (!s.playing) { stop(); if (ex.mode) ex.afterRender() }
 }
 // visible metronome: beats on the staff and the "Tel 1 2 3" display while counting in
 player.onClock = (q) => {
@@ -703,7 +735,7 @@ function bindControls() {
     scoreMeasureTapped(measureIdx)
   }
   score.onEditTap = (hit) => editor.tap(hit)
-  $('soloChip').onclick = () => (editor.on ? editor.stop() : void editor.start())
+  $('soloChip').onclick = () => { ex.stop(true); if (editor.on) editor.stop(); else void editor.start() }
   score.onMeasureClick = (mi) => { if (!$<HTMLInputElement>('markMode').checked) scoreMeasureTapped(mi) }
   let rt: number | undefined
   window.addEventListener('resize', () => { clearTimeout(rt); rt = window.setTimeout(render, 250) })

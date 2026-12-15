@@ -79,6 +79,10 @@ Zie SPEC §4.13 voor de requirements.
 - `app/src/practice.ts`: de oefentijd. Telt de tijd tussen twee handelingen als die hoogstens 5 minuten is; scherm uit of 5 minuten niets doen = oefenen gedaan.
 - Lokaal testen: `cd app && npx vite build && HLS_DEV_USER=test php -S localhost:8095 -t dist`, dan `node .tests/sync.mjs` (twee toestellen met oude gegevens). De regels van de oefenklok: `node --experimental-strip-types .tests/practice.test.ts`.
 
+## Opdrachten uit het boek (2026-12-15)
+
+Groepje **Opdracht** in het oefenscherm (SPEC §4.11). `app/src/exercises.ts` bevat de logica (volgorde van de quiz, keuzenamen, komma's van het boek, het kommavoorstel), `app/src/exerciseview.ts` de balk en de tekens op de partituur; `ScoreView.onExerciseTap` geeft de tikken op de partituur door. Welke opdracht het boek bij een stuk geeft, staat in de header van het `.hls`-bestand: `exercise: notennamen` of `exercise: kommas`. Test: `app/.tests/exercises.mjs`.
+
 ## Solo-editor (2026-12-15)
 
 Zelf noten schrijven in de solomaten van een stuk (SPEC §4.16). `app/src/solo.ts` is de logica zonder scherm: het gegevensmodel (noten in zestienden per maat), de bewerkingen, de toonsets, de voorbeeldsolo en `applySolo`, die de solo in een kopie van het stuk (noten voor speler en lagen) en in de MusicXML (noten, rusten, voortekens, waardestrepen, overbindingen) schrijft. `app/src/soloedit.ts` is de knoppenbalk en het tikken; `ScoreView.editHit` (score.ts) zet een tik om in maat, plaats en hoogte. Opslag per stuk in `hls:solo:<stuk>` (gesynchroniseerd). Test: `app/.tests/solo.mjs` en `app/.tests/solomelody.mjs` (de voorbeeldsolo, 200 keer met een vaste toevalsreeks; beide tegen de dev-server).
@@ -107,6 +111,7 @@ time: 3/4
 tempo: 92        # kwartnoot per minuut (optioneel, anders uit de track)
 newnotes: C#4
 tones: C4 D4 E4 G4 A4   # het kader "je kunt deze tonen gebruiken" (solo-editor)
+exercise: kommas      # wat het boek vraagt: notennamen (noem de notennamen) of kommas (zet zelf de komma's)
 ---
 | rest:4 Intro
 | segno |: p C4:h E4:q

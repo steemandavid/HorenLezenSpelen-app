@@ -1,5 +1,14 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-15 (11): opdrachten uit het boek: notennamen en komma's
+
+### Wat
+- Nieuw groepje **Opdracht** (SPEC §4.11) met twee opdrachten op de partituur (`exercises.ts`, `exerciseview.ts`, test `exercises.mjs`):
+  - **Notennamen:** een noot licht op, kies do, re, mi, ...; groen/oranje/rood per noot, de toon klinkt bij een juist antwoord, score op het einde, ook door elkaar.
+  - **Komma's zetten:** tik waar je ademt, Vergelijk met de komma's van het boek of met het voorstel van de app.
+- `.hls`-header `exercise:` (notennamen, kommas): Carmen en de toonladders (notennamen), Het mannetje met de posthoorn en Michael, Row the Boat (komma's). Opdracht krijgt dan een stip en de opdracht het label "uit het boek".
+- Eigen komma's worden bewaard en gesynchroniseerd (`hls:commas:<stuk>`, nieuwste wint).
+
 ## 2026-12-15 (10): partituur uitgeklapt, overlappingen weg, demo-modus
 
 ### Wat

@@ -78,6 +78,7 @@ export interface Piece {
   tempo: number | null
   newNotes: string[]
   tones?: string[] // the book's box "you can use these tones" (solo), written pitches like "Eb4"
+  exercises?: string[] // what the book asks (SPEC §4.11): 'notennamen', 'kommas'
   measures: Measure[]
   notes: Note[]
   rests?: Rest[] // filled in by the app from the MusicXML (score.ts)

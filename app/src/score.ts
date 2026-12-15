@@ -62,6 +62,8 @@ export class ScoreView {
   /** measures that can be edited (solo editor on), null = not editing */
   editing: Set<number> | null = null
   onEditTap: ((hit: EditHit) => void) | null = null
+  /** a special exercise (exerciseview.ts) takes the taps on the score: true = handled */
+  onExerciseTap: ((e: MouseEvent) => boolean) | null = null
 
   constructor(private el: HTMLElement) {
     el.addEventListener('click', (e) => this.handleClick(e))
@@ -380,7 +382,7 @@ export class ScoreView {
   }
 
   /** Staff lines of a measure: their x range and y positions (top first). */
-  private staffOf(m: SVGGElement) {
+  staffOf(m: SVGGElement) {
     const lines = [...m.querySelectorAll('g.staff > path')]
       .map((p) => /^M\s*([-\d.]+)\s+([-\d.]+)\s*L\s*([-\d.]+)/.exec(p.getAttribute('d') ?? ''))
       .filter((x): x is RegExpExecArray => !!x)
@@ -452,6 +454,7 @@ export class ScoreView {
   }
 
   private handleClick(e: Event) {
+    if (this.onExerciseTap?.(e as MouseEvent)) return
     if (this.editing) {
       const hit = this.editHit((e as MouseEvent).clientX, (e as MouseEvent).clientY)
       if (hit) this.onEditTap?.(hit)

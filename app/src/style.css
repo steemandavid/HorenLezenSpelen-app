@@ -323,3 +323,34 @@ body.solo-editing .striprow { display: none; }
 /* ---------- demo (SPEC §4.15) ---------- */
 .demobadge { align-self: center; white-space: nowrap; font-size: .8rem; color: #ffe8a3; border: 1px solid #ffe8a3; border-radius: 999px; padding: 4px 10px; text-decoration: none; }
 .demobadge b { color: #fff; }
+
+/* special exercises (SPEC §4.11): notennamen quiz and komma's zetten */
+#exBar { padding: 8px 12px 4px; border-bottom: 1px solid #e3e7ec; background: #eef7ee; color: #1d2733; }
+#exBar .sbrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#exBar .sbrow > button { min-height: 44px; min-width: 52px; padding: 0 10px; border-radius: 10px; border: 1px solid #c9d1da; background: #fff; color: #1d2733; font-weight: 700; font-size: 1rem; }
+#exBar .sbrow > button:disabled { opacity: .4; }
+#exBar .sbrow > button.on { background: #dbeeff; border-color: #4dabf7; }
+#exBar .sbrow > button.pri { background: #1971c2; border-color: #1971c2; color: #fff; }
+#exBar .sbrow > button.wrong { background: #ffe3e3; border-color: #fa5252; color: #c92a2a; animation: exshake .3s; }
+#exBar .gap { flex: 1; }
+#exBar .shint { display: flex; gap: 12px; margin: 6px 2px 2px; font-size: .9rem; color: #3b4652; min-height: 1.2em; }
+#exBar .tl { margin-left: auto; white-space: nowrap; color: #55606d; }
+#exBar i.k { font-style: normal; font-weight: 900; font-size: 1.3rem; padding: 0 2px 0 6px; }
+@keyframes exshake { 25% { transform: translateX(-4px) } 75% { transform: translateX(4px) } }
+body.exercising .striprow { display: none; }
+#score.ex-commas g.breath { display: none; }
+#score.ex-commas g.note { cursor: pointer; }
+#score .exmark.comma { font-weight: 900; font-family: Georgia, serif; }
+#score .comma.mine, .k.mine { fill: #1971c2; color: #1971c2; }
+#score .comma.both, .k.both { fill: #2b8a3e; color: #2b8a3e; }
+#score .comma.ref, .k.ref { fill: #e8590c; color: #e8590c; }
+#score .comma.only, .k.only { fill: #868e96; color: #868e96; }
+#score g.note.qok, #score g.note.qok * { fill: #2b8a3e; color: #2b8a3e; }
+#score g.note.qlate, #score g.note.qlate * { fill: #e8590c; color: #e8590c; }
+#score g.note.qbad, #score g.note.qbad * { fill: #e03131; color: #e03131; }
+#score .exmark.qname { fill: #e03131; font-weight: 700; }
+.pop .exopt { display: grid; grid-template-columns: 1fr auto; width: 100%; text-align: left; gap: 2px 8px; padding: 9px 10px; border: 1px solid var(--d-line); border-radius: 10px; background: transparent; color: var(--d-ink); margin-top: 6px; }
+.pop .exopt small { grid-column: 1 / -1; color: var(--d-mute); }
+.pop .exopt em { font-style: normal; font-size: .72rem; background: var(--d-soft); color: var(--d-ink); border-radius: 6px; padding: 1px 6px; align-self: center; }
+.pop .exopt.on { border-color: var(--d-accent); background: var(--d-soft); }
+.pop .exopt.stop { color: var(--d-mute); }

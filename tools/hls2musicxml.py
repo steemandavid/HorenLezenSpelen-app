@@ -7,7 +7,9 @@ Header lines `key: value` until a line `---`. Known keys:
   title, deel, les, track, page, type, composer, key (fifths, e.g. -3),
   time (e.g. 3/4), tempo (quarter bpm), tempotext (e.g. Moderato),
   newnotes (comma separated), tones (the book's box "you can use these tones" for a solo,
-  written pitches, e.g. `tones: C4 Eb4 F4 G4 Bb4 C5`)
+  written pitches, e.g. `tones: C4 Eb4 F4 G4 Bb4 C5`),
+  exercise (what the book asks to do with the piece, SPEC §4.11: `notennamen` = "noem de
+  notennamen eerst een keer op", `kommas` = "zet zelf de komma's op de goede plaats")
 
 Body: one measure per line, starting with `|`. Tokens separated by spaces:
   G4:h  Eb4:q.  F#4:e  r:q        note / rest, durations w h q e s (+ dots), t-prefix

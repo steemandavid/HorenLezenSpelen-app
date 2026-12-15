@@ -264,6 +264,7 @@ def main():
                      tempo=float(head['tempo']) if head.get('tempo') else None,
                      newNotes=[s.strip() for s in head.get('newnotes', '').split(',') if s.strip()],
                      tones=[s.strip() for s in head.get('tones', '').replace(',', ' ').split() if s.strip()],
+                     exercises=[s.strip() for s in head.get('exercise', '').replace(',', ' ').split() if s.strip()],
                      measures=measures, notes=notes, playOrder=order,
                      phrases=suggest_phrases(measures, order), audio=None)
         sync_path = os.path.join(ROOT, 'content', deel, 'sync', f'{piece["track"]:03d}.json') if piece['track'] else None
