@@ -60,6 +60,20 @@ De inhoud (boek en audio) is auteursrechtelijk beschermd: alleen persoonlijke ac
 - `deploy/htaccess` gebruikt het echte serverpad `/var/www/steeman.be/htdocs/trompet/.htpasswd` (PHP toont `/htdocs/...`, maar dat werkt niet voor Apache).
 - De website-deploy (Hugo, `mirror --delete`) slaat `trompet/` over. Laat die uitzondering staan.
 
+## Vormgeving van het oefenscherm (2026-12-15)
+
+Gekozen door David uit 10 voorstellen (`/trompet/voorstellen/`, voorstel 11): voorstel 2 "alles op één regel" in de stijl van "Donker podium" met de donkerblauwe kopbalk.
+
+- **Kopbalk:** icoon, tabs Vandaag/Oefenen/Les (één segmentknop), stukkenlijst (een knop, geen tekstveld: op de tablet gaat er geen toetsenbord open; met filter op status), vergrootglas voor zoeken, status van het stuk.
+- **Bedieningsrij:** grote play, Boek-track en Trompet, tempo, Aftellen en Herhalen als iconen; rechts de groepjes Zin, Lagen, Weergave, Vingers (met Noten markeren) en Metronoom. Die openen als zwevend paneel, zodat de partituur niet verschuift; een blauwe stip toont dat er in een groepje iets aan staat.
+- **Partituur als wit blad**, met bovenaan de maatnummering en ervoor het aftellen. De zoom wordt per stuk en schermgrootte zo gekozen dat het hele stuk op het scherm past, met alle lagen aan (dan verspringt de notenbalk niet bij het aan- of uitzetten van een laag). Past het niet, dan scrolt de partituur **voorspellend** mee: de volgende notenbalk staat altijd al in beeld (`ScoreView.followSystem`).
+- Tests: `scroll.mjs` (voorspellend scrollen op een telefoonscherm), `source.mjs` (stukkenlijst, zoeken, status, aftellen bij zinnen).
+
+## Naamsvermelding
+
+- **Trompet-icoon** (favicon, app-icoon, kopbalk: `app/public/icon-trompet-*.png`, `favicon-trompet-64.png`, en `voorstellen/trompet-a.png`): van [Flaticon](https://www.flaticon.com), gebruikt onder de gratis Flaticon-licentie, die een naamsvermelding vraagt. De vermelding staat hier en in `app/index.html`, niet zichtbaar in de app (keuze van David).
+- De andere twee icoontjes in `voorstellen/` (`trompet-b.png`, ook van Flaticon, en `trompet-c.png`, in de stijl van Google Noto Emoji, Apache-licentie 2.0) worden enkel op de voorstellenpagina getoond.
+
 ## Het .hls-formaat
 
 Kop met `sleutel: waarde`, dan `---`, dan één maat per regel die begint met `|`.

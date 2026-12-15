@@ -46,8 +46,8 @@ const frames = () => page.evaluate(() => document.querySelectorAll('#score rect.
 
 /** Choose what sounds: 'track' (book track), 'synth' (generated trumpet), 'both' or 'none' (two switches). */
 const setSource = async (v) => {
-  await page.setChecked('#srcTrack', v === 'track' || v === 'both')
-  await page.setChecked('#srcSynth', v === 'synth' || v === 'both')
+  await page.$eval('#srcTrack', (e, v) => e.checked !== v && e.click(), v === 'track' || v === 'both')
+  await page.$eval('#srcSynth', (e, v) => e.checked !== v && e.click(), v === 'synth' || v === 'both')
 }
 
 const ids = ['094-melodie-van-carmen', '095-melodie-van-de-taiga']
@@ -69,10 +69,10 @@ for (const id of ids) {
 await page.evaluate(() => localStorage.removeItem('hls:settings'))
 await page.selectOption('#piece', ids[0])
 await page.waitForSelector('#score svg g.beatlayer')
-await page.evaluate(() => document.querySelector('#controls').classList.remove('collapsed'))
+await page.evaluate(() => void 0)
 await setSource('none')
-await page.check('#lOffbeats')
-await page.click('#rhythmClick')
+await page.$eval('#lOffbeats', (e) => e.checked || e.click())
+await page.$eval('#rhythmClick', (e) => e.click())
 await page.click('#play')
 const trace = await sample(9500)
 await page.screenshot({ path: `${out}/40-beats-playing.png` })
@@ -100,10 +100,14 @@ await page.goto('http://localhost:5180/?view=practice')
 await page.waitForSelector('#score svg g.beatlayer')
 
 // with the book track the count-in is the real measure before the phrase, lit on the score
-await page.evaluate(() => document.querySelector('#controls').classList.remove('collapsed'))
+await page.evaluate(() => void 0)
 await setSource('track')
-await page.click('.chip[data-key="5-8"]')
+const boxK = (n, from = 0) => page.evaluate(([n, from]) => [...document.querySelectorAll('#strip .box')].find((b) => b.textContent === String(n) && Number(b.dataset.k) >= from)?.dataset.k, [n, from])
+const k5 = await boxK(5); await page.click(`#strip .box[data-k="${k5}"]`)
+await page.click(`#strip .box[data-k="${await boxK(8, Number(k5))}"]`)
 await page.waitForTimeout(200)
+check(!(await page.isChecked('#countIn')), 'eigen zin: aftellen gaat vanzelf uit')
+await page.$eval('#countIn', (e) => e.checked || e.click()) // by hand back on, to test the count-in of a phrase
 const dimmed = await page.evaluate(() => document.querySelectorAll('#score g.beatlayer .bt.dim').length)
 check(dimmed > 0, `zin gekozen: tellen buiten de zin gedimd (${dimmed} tellen)`)
 await page.click('#play')
@@ -139,10 +143,10 @@ check(t4.some((s) => s.where === 'Intro 1' && s.cur === 'r0n0') && t4.some((s) =
 check(t4.some((s) => s.count === '[1] 2 3 1 2 3'), 'taiga (geen opmaat): aftellen blijft "Tel 1 2 3 1 2 3" (de tikken van de track)')
 
 // layer off, and "&" switches it on again
-await page.uncheck('#lOffbeats'); await page.uncheck('#lBeats')
+await page.$eval('#lOffbeats', (e) => e.checked && e.click()); await page.$eval('#lBeats', (e) => e.checked && e.click())
 await page.waitForTimeout(200)
 check((await page.$$('#score g.beatlayer')).length === 0, 'telling uit: geen laag')
-await page.check('#lOffbeats')
+await page.$eval('#lOffbeats', (e) => e.checked || e.click())
 await page.waitForTimeout(200)
 const andMarks = await page.$$('#score g.beatlayer .bt.ob')
 check((await page.$$('#score g.beatlayer')).length === 1 && andMarks.length > 0, 'laag Tellen staat in de rij Lagen; "met &" zet hem aan met halve tellen')
@@ -158,32 +162,32 @@ console.log('   maatnummer bij een volta (hoogte in px, maat 8 en 9):', touchSiz
 await page.evaluate(() => { const s = document.querySelector('#piece'); s.value = '095-melodie-van-de-taiga'; s.dispatchEvent(new Event('change')) }); await page.waitForFunction(() => document.querySelectorAll('#score g.mRest').length > 0)
 
 // measure numbers are a layer too
-await page.uncheck('#lNums'); await page.waitForTimeout(250)
+await page.$eval('#lNums', (e) => e.checked && e.click()); await page.waitForTimeout(250)
 check((await page.$$('#score g.mnumlayer')).length === 0, 'laag Maatnummers uit: geen nummers boven de notenbalk')
-await page.check('#lNums'); await page.waitForTimeout(250)
+await page.$eval('#lNums', (e) => e.checked || e.click()); await page.waitForTimeout(250)
 check((await page.$$('#score g.mnumlayer g.mn')).length > 0, 'laag Maatnummers aan: de nummers staan er weer')
 
 // the staff stays where it is when Tellen is switched on or off
 const staffTop = () => page.evaluate(() => Math.round(document.querySelector('#score g.measure').getBoundingClientRect().top))
 const topOn = await staffTop()
-await page.uncheck('#lBeats'); await page.waitForTimeout(250)
+await page.$eval('#lBeats', (e) => e.checked && e.click()); await page.waitForTimeout(250)
 const topOff = await staffTop()
-await page.check('#lBeats'); await page.waitForTimeout(250)
+await page.$eval('#lBeats', (e) => e.checked || e.click()); await page.waitForTimeout(250)
 // (up to 3 px difference is the score itself: with Tellen on the intro rests are spread over separate measures)
 check(Math.abs(topOn - topOff) <= 3 && Math.abs((await staffTop()) - topOn) <= 3, `Tellen aan en uit: de notenbalk blijft op dezelfde hoogte (${topOn} / ${topOff})`)
 
 // rhythm layer: its written count "1 & 2 &" makes way for the markers, so the count is not there twice
-await page.check('#lRhythm'); await page.waitForTimeout(250)
+await page.$eval('#lRhythm', (e) => e.checked || e.click()); await page.waitForTimeout(250)
 const doubled = await page.evaluate(() => [document.querySelectorAll('#score g.syl').length, document.querySelectorAll('#score g.beatlayer .bt.ob text').length])
 check(doubled[0] === 0 && doubled[1] > 0, 'ritmelaag met Tellen: de telling staat één keer ("&" als markering, geen tekst onder de noten)')
-await page.uncheck('#lRhythm'); await page.uncheck('#lOffbeats'); await page.waitForTimeout(250)
+await page.$eval('#lRhythm', (e) => e.checked && e.click()); await page.$eval('#lOffbeats', (e) => e.checked && e.click()); await page.waitForTimeout(250)
 
 // measure numbers sit above the staff, on the place of each measure (also with Tellen off)
 const numbers = () => page.evaluate(() => [...document.querySelectorAll('#score g.mnumlayer g.mn')].map((g) => `${g.dataset.m}=${g.querySelector('text').textContent}`).join(' '))
 // (the taiga is loaded here: "i" for its four intro measures, then 1, 2, ...)
 const pieceNow = await page.evaluate((id) => fetch(`content/deel1/${id}.json`).then((r) => r.json()), await page.inputValue('#piece'))
 const wantNumbers = pieceNow.measures.map((m, i) => `${i}=${m.intro ? 'i' : m.number}`).join(' ')
-await page.uncheck('#lBeats'); await page.waitForTimeout(250)
+await page.$eval('#lBeats', (e) => e.checked && e.click()); await page.waitForTimeout(250)
 const numsOff = await numbers()
 // with Tellen off the intro rests are one multi-rest sign, so only its first measure is drawn
 const wantMap = new Map(pieceNow.measures.map((m, i) => [String(i), m.intro ? 'i' : m.number]))
@@ -193,7 +197,7 @@ check(
   `maatnummers boven de notenbalk, ook met Tellen uit ("i" voor de intro-maten)${numsOff.split(' ').every((e) => wantMap.get(e.split('=')[0]) === e.split('=')[1]) ? '' : `: got ${numsOff}`}`,
 )
 check(await page.evaluate(() => { const n = document.querySelector('#score g.mnumlayer g.mn[data-m="5"]').getBoundingClientRect(); const s = document.querySelector('#score g.measure#m5 g.staff').getBoundingClientRect(); return n.right > s.left && n.left < s.left + 80 && n.bottom <= s.top + 3 }), 'maatnummer staat boven het begin van zijn maat')
-await page.check('#lBeats'); await page.waitForTimeout(250)
+await page.$eval('#lBeats', (e) => e.checked || e.click()); await page.waitForTimeout(250)
 // the number of the measure being played lights up
 await setSource('none')
 await tapNote('#score g.measure#m5 g.notehead >> nth=0'); await tapNote('#score g.measure#m5 g.notehead >> nth=0')
@@ -204,15 +208,15 @@ await page.click('#play')
 const playing = t5.filter((s) => !s.where.startsWith('Aftellen') && s.where !== '')
 check(playing.length > 0 && playing.every((s) => s.num === '5' && s.where.startsWith('Maat 2')), 'het nummer van de maat die speelt licht op (maat 5 van de taiga is maat 2)')
 // fingering is a layer too: "Vingers: uit" removes every fingering
-await page.click('#lFing button[data-v="off"]'); await page.waitForTimeout(250)
+await page.$eval('#lFing button[data-v="off"]', (e) => e.click()); await page.waitForTimeout(250)
 check((await page.$$('#score g.fing')).length === 0, 'laag Vingers: "uit" verwijdert alle vingerzettingen')
-await page.click('#lFing button[data-v="special"]'); await page.waitForTimeout(250)
+await page.$eval('#lFing button[data-v="special"]', (e) => e.click()); await page.waitForTimeout(250)
 check((await page.$$('#score g.fing')).length > 0, 'laag Vingers: "moeilijke" toont ze weer')
 
 // phone
 await page.setViewportSize({ width: 412, height: 915 })
-await page.evaluate(() => document.querySelector('#controls').classList.remove('collapsed'))
-await page.check('#lBeats')
+await page.evaluate(() => void 0)
+await page.$eval('#lBeats', (e) => e.checked || e.click())
 await page.waitForTimeout(400)
 await page.screenshot({ path: `${out}/41-beats-phone.png` })
 

@@ -8,8 +8,8 @@ page.on('pageerror', (e) => logs.push('[pageerror] ' + e.message))
 const fails = []
 const check = (ok, msg) => { if (!ok) fails.push(msg); console.log((ok ? 'ok   ' : 'FAIL ') + msg) }
 const setSource = async (v) => {
-  await page.setChecked('#srcTrack', v === 'track' || v === 'both')
-  await page.setChecked('#srcSynth', v === 'synth' || v === 'both')
+  await page.$eval('#srcTrack', (e, v) => e.checked !== v && e.click(), v === 'track' || v === 'both')
+  await page.$eval('#srcSynth', (e, v) => e.checked !== v && e.click(), v === 'synth' || v === 'both')
 }
 const sample = async (ms) => {
   const seen = []
@@ -29,7 +29,7 @@ const sample = async (ms) => {
 
 await page.goto('http://localhost:5180/?view=practice')
 await page.waitForSelector('#score svg')
-await page.evaluate(() => { localStorage.removeItem('hls:settings'); document.querySelector('#controls').classList.remove('collapsed') })
+await page.evaluate(() => { localStorage.removeItem('hls:settings'); void 0 })
 await page.reload(); await page.waitForSelector('#score svg g.beatlayer'); await page.selectOption('#piece', '094-melodie-van-carmen'); await page.waitForSelector('#score g.voltaBracket'); await page.waitForTimeout(400)
 let s = await page.evaluate(() => ({ track: document.querySelector('#srcTrack').checked, synth: document.querySelector('#srcSynth').checked, boxes: document.querySelectorAll('#strip .box').length, stil: !!document.querySelector('#source') }))
 check(s.track && !s.synth && !s.stil, 'twee schakelaars Boek-track en Trompet (Stil is weg); standaard enkel Boek-track aan')
@@ -46,8 +46,8 @@ const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('hls:se
 check(stored === 'both', 'de keuze "beide" wordt bewaard')
 
 // both off = silent, metronome only: time still runs (the strip advances)
-await setSource('none'); await page.click('#barClick'); await page.click('#play')
-const silent = await sample(9000); await page.click('#play'); await page.click('#barClick')
+await setSource('none'); await page.$eval('#barClick', (e) => e.click()); await page.click('#play')
+const silent = await sample(9000); await page.click('#play'); await page.$eval('#barClick', (e) => e.click())
 const adv = silent.filter((x) => x.strip !== '')
 check(adv.length > 2, 'beide uit = stil (enkel metronoom): de tijd loopt en de balk schrijdt op')
 
@@ -55,23 +55,49 @@ check(adv.length > 2, 'beide uit = stil (enkel metronoom): de tijd loopt en de b
 await page.click('#strip .box[data-k="5"]')
 const framed = await page.evaluate(() => document.querySelectorAll('#score rect.taprect').length)
 await page.click('#strip .box[data-k="7"]')
-const chip = await page.textContent('#phraseList .chip.on')
+const chip = await page.textContent('#phraseList .pchip.on')
 check(framed === 1 && chip.includes('maat 5'), `tik op de balk: eigen zin (${chip.trim()}) met kader rond de beginmaat`)
+// count-in: off for an own phrase, back to the last manual setting for the whole piece
+await page.$eval('#countIn', (e) => e.checked || e.click())  // manual: on (but we are in a phrase now)
+await page.click('.chip[data-pop="zin"]'); await page.click('#phraseList .pchip[data-key="all"]')
+check(await page.isChecked('#countIn'), 'hele stuk: aftellen terug aan (laatste manuele instelling)')
+await page.$eval('#countIn', (e) => e.checked && e.click())  // manual: off for the whole piece
+await page.click('#strip .box[data-k="5"]'); await page.click('#strip .box[data-k="7"]')
+check(!(await page.isChecked('#countIn')), 'eigen zin: aftellen uit')
+await page.click('.chip[data-pop="zin"]'); await page.click('#phraseList .pchip[data-key="all"]')
+check(!(await page.isChecked('#countIn')), 'hele stuk: aftellen blijft uit, zoals manueel gezet')
+await page.$eval('#countIn', (e) => e.checked || e.click())
+await page.click('.chip[data-pop="zin"]') // close
 
-// search by title or track number
+// the piece list opens without a keyboard (no text field), with the pieces per lesson
+await page.click('#pickBtn'); await page.waitForTimeout(150)
+const list = await page.evaluate(() => ({ field: !document.querySelector('#qRow').hidden, items: document.querySelectorAll('#qResults .it').length, focus: document.activeElement?.id }))
+check(!list.field && list.items > 3 && list.focus !== 'q', `keuzelijst zonder zoekveld/toetsenbord (${list.items} stukken)`)
+await page.click('#pickBtn')
+// search (magnifier) by title or track number
+await page.click('#searchBtn'); await page.waitForTimeout(100)
+check(await page.evaluate(() => document.activeElement?.id === 'q'), 'vergrootglas opent het zoekveld')
 await page.fill('#q', 'taiga'); await page.waitForTimeout(200)
-const byTitle = await page.$$eval('#qResults button', (b) => b.map((x) => x.textContent))
+const byTitle = await page.$$eval('#qResults .it', (b) => b.map((x) => x.textContent))
 check(byTitle.length === 1 && byTitle[0].includes('Melodie van de taiga'), `zoeken op "taiga" vindt ${byTitle[0]}`)
 await page.fill('#q', 'MElodie van de'); await page.waitForTimeout(200)
-const byName = await page.$$eval('#qResults button', (b) => b.map((x) => x.textContent))
+const byName = await page.$$eval('#qResults .it', (b) => b.map((x) => x.textContent))
 check(byName.length === 1 && byName[0].includes('taiga'), `zoeken op "MElodie van de" (hoofdletters tellen niet) vindt de taiga`)
 await page.fill('#q', '95'); await page.keyboard.press('Enter'); await page.waitForSelector('#score g.mRest'); await page.waitForTimeout(300)
-const opened = await page.evaluate(() => ({ sel: document.querySelector('#piece').value, q: document.querySelector('#q').value, hidden: document.querySelector('#qResults').hidden }))
-check(opened.sel === '095-melodie-van-de-taiga' && opened.q === '' && opened.hidden, `zoeken op "95" + Enter opent de taiga (${opened.sel})`)
-await page.fill('#q', 'zzzz'); await page.waitForTimeout(200)
+const opened = await page.evaluate(() => ({ sel: document.querySelector('#piece').value, q: document.querySelector('#q').value, hidden: document.querySelector('#pickList').hidden, title: document.querySelector('#pickTitle').textContent }))
+check(opened.sel === '095-melodie-van-de-taiga' && opened.q === '' && opened.hidden && opened.title.includes('taiga'), `zoeken op "95" + Enter opent de taiga (${opened.sel})`)
+await page.click('#searchBtn'); await page.fill('#q', 'zzzz'); await page.waitForTimeout(200)
 check((await page.textContent('#qResults')).includes('Geen stuk gevonden'), 'zoeken op iets onbekends meldt "Geen stuk gevonden"')
-await page.fill('#q', '83'); await page.waitForTimeout(200); await page.click('#qResults button'); await page.waitForTimeout(1200)
+await page.fill('#q', '83'); await page.waitForTimeout(200); await page.click('#qResults .it'); await page.waitForTimeout(1200)
 check((await page.inputValue('#piece')) === '083-hittegolf', 'tik op een resultaat opent dat stuk')
+// status per piece: set by hand, shown in the list
+await page.click('#statusBtn'); await page.click('#pop-status .stsel button[data-v="2"]')
+check((await page.textContent('#statusBtn')).includes('Aanleren'), 'status zetten: Aanleren')
+await page.click('#pickBtn'); await page.click('#pickFilt button[data-v="2"]'); await page.waitForTimeout(100)
+const filtered = await page.$$eval('#qResults .it', (b) => b.map((x) => x.dataset.id))
+check(filtered.length === 1 && filtered[0] === '083-hittegolf', `filter op Aanleren toont enkel dat stuk (${filtered.join(',')})`)
+await page.click('#pickFilt button[data-v="-1"]'); await page.click('#pickBtn')
+await page.click('#statusBtn'); await page.click('#pop-status .stsel button[data-v="0"]')
 
 console.log(logs.join('\n') || 'geen paginafouten')
 await browser.close()

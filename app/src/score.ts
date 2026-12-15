@@ -43,6 +43,7 @@ export class ScoreView {
   userMarks = new Set<number>()
   readonly beats = new BeatLayer()
   private rests: import('./types').Rest[] = []
+  private fit: { key: string; zoom: number } | null = null
   private tap: number | null = null // measure index of the first tap of a custom phrase: it gets a frame
   onNoteClick: ((noteId: string, measureIdx: number) => void) | null = null
   onMeasureClick: ((measureIdx: number) => void) | null = null
@@ -121,29 +122,78 @@ export class ScoreView {
     return new XMLSerializer().serializeToString(doc)
   }
 
+  /**
+   * Render the score as large as possible while the whole piece still fits on the screen
+   * (wish of David, 2026-12-15: no scrolling while playing). A piece too long for that is drawn
+   * at the normal size and scrolls along predictively (setCurrent).
+   */
   render(o: LayerOptions) {
     const width = Math.max(300, this.el.clientWidth - 12)
-    const zoom = width < 700 ? Math.round(o.zoom * 0.75) : o.zoom
-    this.tk.setOptions({
+    const height = this.el.clientHeight - 10
+    const narrow = width < 700
+    const base = narrow ? Math.round(o.zoom * 0.75) : o.zoom
+    const max = narrow ? 58 : 78, min = narrow ? 30 : 36
+    const h = (x: string) => Number(/height="([\d.]+)px"/.exec(x)?.[1] ?? 0)
+    // The zoom is chosen once per piece and screen size, with every layer that takes room switched on:
+    // switching a layer on or off then never changes the zoom, so the staff does not jump.
+    const key = `${this.piece.id}|${width}|${height}|${o.rhythm}|${o.bookLayout}`
+    if (this.fit?.key !== key) {
+      const all: LayerOptions = { ...o, names: true, fingering: 'all', beats: 'offbeats', numbers: true, articulation: true, dynamics: true }
+      this.tk.setOptions(this.options(all, max, width))
+      this.tk.loadData(this.transform(all))
+      const extra = this.extraHeight(all)
+      const fits = (z: number) => {
+        this.tk.setOptions(this.options(all, z, width)); this.tk.redoLayout()
+        return h(this.tk.renderToSVG(1)) + extra(z) <= height
+      }
+      let zoom = base
+      if (height > 100) {
+        let lo = min, hi = max
+        zoom = 0
+        while (lo <= hi) {
+          const z = Math.floor((lo + hi) / 2)
+          if (fits(z)) { zoom = z; lo = z + 1 } else hi = z - 1
+        }
+        if (!zoom) zoom = base
+      }
+      this.fit = { key, zoom }
+    }
+    this.tk.setOptions(this.options(o, this.fit.zoom, width))
+    this.tk.loadData(this.transform(o))
+    const svg = this.tk.renderToSVG(1)
+    this.finish(o, svg)
+  }
+
+  /**
+   * Room the layers of beats.ts add below the last system (tellen, dynamics letters, two legend
+   * lines; see BeatLayer.build), in pixels per zoom: one staff space is 0.18 px per zoom percent.
+   */
+  private extraHeight(o: LayerOptions): (zoom: number) => number {
+    const rows = (o.beats !== 'off' ? 3.1 : 0) + (o.articulation || o.dynamics ? 2.6 : 0) + (o.articulation ? 2 : 0) + (o.dynamics ? 2 : 0)
+    return (zoom) => rows * 0.18 * zoom
+  }
+
+  private options(o: LayerOptions, zoom: number, width: number) {
+    return {
       scale: zoom,
       pageWidth: Math.round((width * 100) / zoom),
       pageHeight: 60000,
       adjustPageHeight: true,
       adjustPageWidth: false, // the toolkit is shared with the lesson screen
       pageMarginBottom: 30,
-      breaks: o.bookLayout ? 'encoded' : 'auto',
-      header: 'none',
-      footer: 'none',
+      breaks: (o.bookLayout ? 'encoded' : 'auto') as 'encoded' | 'auto',
+      header: 'none' as const,
+      footer: 'none' as const,
       svgViewBox: false,
       lyricSize: 3.6,
       spacingSystem: 14,
       pageMarginLeft: 30,
       pageMarginRight: 30,
       pageMarginTop: 30,
-    })
-    this.tk.loadData(this.transform(o))
-    let html = ''
-    for (let p = 1; p <= this.tk.getPageCount(); p++) html += this.tk.renderToSVG(p)
+    }
+  }
+
+  private finish(o: LayerOptions, html: string) {
     this.el.innerHTML = html
     this.beats.mode = o.beats
     this.beats.rhythm = o.rhythm
@@ -204,12 +254,25 @@ export class ScoreView {
     const e = this.noteEl(id)
     if (e) {
       e.classList.add('current')
-      const r = e.getBoundingClientRect()
-      const c = this.el.getBoundingClientRect()
-      if (r.top < c.top + 40 || r.bottom > c.bottom - 40) {
-        this.el.scrollBy({ top: r.top - c.top - c.height / 3, behavior: 'smooth' })
-      }
+      this.followSystem(e)
     }
+  }
+
+  /**
+   * Predictive scrolling: as soon as the cursor enters a staff line, the next line must already be
+   * completely visible (David reads ahead). If it is not, the current line moves to the top.
+   */
+  private followSystem(e: Element) {
+    const sys = e.closest('g.system')
+    if (!sys || this.el.scrollHeight <= this.el.clientHeight) return
+    const c = this.el.getBoundingClientRect()
+    const r = sys.getBoundingClientRect()
+    let next = sys.nextElementSibling
+    while (next && !next.classList.contains('system')) next = next.nextElementSibling
+    const nb = next?.getBoundingClientRect()
+    const margin = 8
+    const needed = r.top < c.top + margin || r.bottom > c.bottom || (nb && nb.bottom > c.bottom - margin)
+    if (needed) this.el.scrollBy({ top: r.top - c.top - margin, behavior: 'smooth' })
   }
 
   /** Dim everything outside the given set of measure indices (selected phrase). */

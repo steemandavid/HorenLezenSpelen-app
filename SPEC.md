@@ -147,6 +147,7 @@ De vingerzetting is zelf een laag met drie standen in de rij Lagen: **Vingers: u
 - De app **stelt zinnen voor** op basis van komma's (ademhaling), herhalingstekens en volta's, met standaard 2 tot 4 maten.
 - De gebruiker kan zinnen **aanpassen, splitsen, samenvoegen en een naam geven**.
 - Een zin oefenen: in een lus, met alle lagen, metronomen en de tempotrainer.
+- **Gebouwd (2026-12-15, keuze van David):** in het oefenscherm staan enkel "Hele stuk" en de eigen zinnen (twee tikken op een begin- en eindmaat); de voorgestelde zinnen zijn er niet meer zichtbaar (de weekplanner gebruikt ze nog). Een eigen zin herhaalt **zonder aftellen**: het aftellen gaat vanzelf uit bij een eigen zin en springt bij "Hele stuk" terug naar de laatste manuele instelling. De tempotrainer (Gelukt/Nog niet) is weg: David zet het tempo zelf.
 - **Ketenen:** zin 1, dan zin 1+2, dan zin 1+2+3 … (stukken aan elkaar rijgen).
 
 ### 4.8 Tempotrainer (V1)
@@ -189,6 +190,7 @@ De vingerzetting is zelf een laag met drie standen in de rij Lagen: **Vingers: u
 
 ### 4.12 Voortgang (V1)
 - Per stuk en per zin: **rood / oranje / groen** (zelfbeoordeling na het oefenen), hoogst gehaalde tempo, aantal oefenbeurten, laatste oefendatum.
+- **Gewijzigd (2026-12-15, keuze van David):** rood/oranje/groen vervangen door een **status per stuk**, zelf te zetten: nieuw, ontdekken (vooral ritme), aanleren (traag, 65 tot 85%), bijna klaar (vol tempo), gekend. De app stelt na drie oefenbeurten een volgende status voor; David bevestigt met één tik. De stukkenlijst toont de status en filtert erop. Nog te doen: de weekplanner draagt nu "rood/oranje" over; dat moet de status worden (bv. alles wat niet gekend is).
 - Een overzicht per les met de kleuren van alle stukken.
 - Een eenvoudige oefenkalender (welke dagen geoefend, hoeveel minuten).
 

@@ -1,5 +1,20 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-15 (3): nieuwe vormgeving in de app (voorstel 11)
+
+### Wat
+1. **Oefenscherm in de gekozen vormgeving:** donkerblauwe kopbalk met icoon, tabs als segmentknop, stukkenlijst zonder toetsenbord (gegroepeerd per les, met status en filter), vergrootglas voor zoeken; donker oefenscherm met één bedieningsrij (play twee keer zo groot, Boek-track/Trompet, tempo, Aftellen en Herhalen als iconen) en de groepjes Zin, Lagen, Weergave, Vingers (met Noten markeren) en Metronoom als zwevende panelen; de partituur als wit blad met de maatnummering en het aftellen erboven.
+2. **Partituur past op het scherm:** de grootste zoom waarbij het hele stuk past (met alle lagen aan, zodat een laag aan/uit de notenbalk niet laat verspringen). Lange stukken scrollen **voorspellend** mee: zodra de cursor een notenbalk binnengaat en de volgende niet helemaal zichtbaar is, schuift de huidige naar boven.
+3. **Status per stuk** (nieuw, ontdekken, aanleren, bijna klaar, gekend) in plaats van Gelukt/Nog niet en Rood/Oranje/Groen; de app stelt een volgende status voor uit de laatste drie oefenbeurten.
+4. **Zinnen:** enkel "Hele stuk" en eigen zinnen. Een eigen zin zet het **aftellen uit**; "Hele stuk" zet het terug op de laatste manuele instelling.
+5. **Icoon:** trompet a (Flaticon) op een lichte achtergrond als favicon, app-icoon en linksboven; nieuwe bestandsnamen (de service worker cachet iconen). Naamsvermelding in README en `index.html`.
+6. Tests aangepast aan de nieuwe bediening (schakelaars, stukkenlijst, geen voorgestelde zinnen); nieuw: `scroll.mjs`.
+
+### Notes
+- Alle tests slagen: `tsc`, `week`, `phone`, `layers`, `beats`, `source`, `scroll`, `offline` (tegen preview). In `beats` faalde de rusttest één keer op timing; bij herhaling in orde.
+- De weekplanner draagt nog "rood/oranje" over; zonder die knoppen blijft dat leeg. Moet de status worden (SPEC §4.12).
+- Een app die al op het startscherm staat, houdt mogelijk het oude icoon tot ze opnieuw geïnstalleerd wordt.
+
 ## 2026-12-15 (2): voorstel 11, de keuze van David
 
 ### Wat
