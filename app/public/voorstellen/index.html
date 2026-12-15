@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Vormgeving: 10 voorstellen</title>
+<link rel="icon" href="trompet-a.png" />
+<style>
+/* ---------- the page around the mock-ups ---------- */
+:root { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #1d2b3a; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9ecef; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+.page { max-width: 1500px; margin: 0 auto; padding: 14px 16px 40px; }
+.page h1 { font-size: 1.35rem; margin: 4px 0 6px; }
+.page p.lead { margin: 0 0 12px; color: #4a5866; max-width: 70em; line-height: 1.45; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-bottom: 10px; }
+.bar .lbl { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: #6a7684; margin-right: 4px; }
+.pills { display: inline-flex; background: #fff; border-radius: 10px; padding: 3px; gap: 2px; box-shadow: 0 1px 2px rgba(0,0,0,.08); flex-wrap: wrap; }
+.pills button { border: 0; background: transparent; padding: 7px 11px; border-radius: 8px; min-height: 38px; font-weight: 600; color: #4a5866; }
+.pills button.on { background: #1d2b3a; color: #fff; }
+.pills img { width: 26px; height: 26px; vertical-align: middle; }
+.about { background: #fff; border-radius: 12px; padding: 12px 16px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.about h2 { margin: 0 0 4px; font-size: 1.15rem; }
+.about .pro { color: #2b8a3e; } .about .con { color: #b35c00; }
+.about p { margin: 4px 0; line-height: 1.4; }
+.stage { position: relative; margin: 0 auto; }
+.frame-wrap { transform-origin: top left; position: absolute; top: 0; left: 0; }
+.frame { position: relative; overflow: hidden; border-radius: 18px; box-shadow: 0 0 0 10px #22272e, 0 12px 40px rgba(0,0,0,.35); }
+.devlabel { text-align: center; color: #6a7684; font-size: .85rem; margin: 18px 0 0; }
+.nav { display: flex; justify-content: space-between; margin-top: 26px; gap: 10px; }
+.nav button { border: 0; background: #1d2b3a; color: #fff; border-radius: 10px; padding: 10px 16px; min-height: 44px; font-weight: 600; }
+.nav a { align-self: center; color: #1c6fc4; }
+body.full { background: #fff; }
+body.full .page { padding: 0; max-width: none; }
+body.full .page > :not(.stage) { display: none; }
+body.full .frame { border-radius: 0; box-shadow: none; }
+
+/* ---------- the mock app: shared ---------- */
+.app { --chrome: #16324f; --chromeFg: #fff; --chromeMute: #b9c7d6; --bg: #f4f2ed; --panel: #fff; --line: #d7dbe0; --ink: #16324f;
+  --mute: #66737f; --accent: #1c7ed6; --accentSoft: #e3effb; --paper: #fff; --gold: #c9971c; --radius: 12px;
+  position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font-size: 15px; }
+.app .hdr { display: flex; align-items: center; gap: 12px; padding: 8px 14px; background: var(--chrome); color: var(--chromeFg); flex: none; }
+.app .logo { width: 38px; height: 38px; border-radius: 10px; background: #fdf8ec; display: grid; place-items: center; flex: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); }
+.app .logo img { width: 30px; height: 30px; }
+.app .tabs { display: inline-flex; padding: 3px; border-radius: 12px; background: rgba(255,255,255,.12); gap: 2px; flex: none; }
+.app .tabs button { border: 0; background: transparent; color: var(--chromeMute); padding: 8px 14px; border-radius: 9px; font-weight: 600; min-height: 40px; }
+.app .tabs button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.app .picker { position: relative; flex: 1 1 260px; max-width: 420px; min-width: 0; }
+.app .picker input { width: 100%; font: inherit; font-size: 1rem; padding: 9px 12px 9px 36px; border-radius: 10px; border: 1px solid transparent; background: #fff; color: var(--ink); min-height: 42px; }
+.app .picker svg { position: absolute; left: 10px; top: 11px; width: 20px; height: 20px; color: var(--mute); }
+.app .plist { position: absolute; top: calc(100% + 6px); left: 0; right: 0; min-width: 320px; background: #fff; color: var(--ink); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.25); z-index: 40; overflow: hidden; }
+.app .plist .filt { display: flex; gap: 4px; padding: 8px; border-bottom: 1px solid #eee; flex-wrap: wrap; }
+.app .plist .filt button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 10px; font-size: .85rem; }
+.app .plist .filt button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.app .plist .grp { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); padding: 8px 12px 2px; }
+.app .plist .it { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: #fff; text-align: left; padding: 9px 12px; min-height: 42px; }
+.app .plist .it:hover { background: var(--accentSoft); }
+.app .plist .it small { color: var(--mute); margin-left: auto; }
+.app .stat { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 6px 12px 6px 8px; min-height: 36px; font-weight: 600; font-size: .9rem; background: rgba(255,255,255,.14); color: var(--chromeFg); white-space: nowrap; flex: none; }
+.app .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; }
+.s0 { background: #adb5bd; } .s1 { background: #9775fa; } .s2 { background: #f08c00; } .s3 { background: #1c7ed6; } .s4 { background: #2f9e44; }
+.app .spacer { flex: 1; }
+
+/* transport */
+.app .tr { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.app .play { width: 76px; height: 76px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; display: grid; place-items: center; box-shadow: 0 3px 10px rgba(28,126,214,.4); flex: none; }
+.app .play svg { width: 34px; height: 34px; }
+.app.playing .play { background: #e03131; box-shadow: 0 3px 10px rgba(224,49,49,.4); }
+.app .src { display: inline-flex; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--panel); }
+.app .src button { white-space: nowrap; border: 0; background: transparent; padding: 0 14px; min-height: 46px; display: inline-flex; align-items: center; gap: 7px; font-weight: 600; color: var(--mute); }
+.app .src button + button { border-left: 1px solid var(--line); }
+.app .src button.on { color: var(--ink); background: var(--accentSoft); }
+.app .src button .chk { width: 18px; height: 18px; border-radius: 5px; border: 2px solid currentColor; display: grid; place-items: center; font-size: 12px; line-height: 1; }
+.app .src button.on .chk { background: var(--accent); border-color: var(--accent); color: #fff; }
+.app .tempo { display: inline-flex; align-items: center; gap: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 3px; }
+.app .tempo > button { width: 46px; height: 42px; border: 0; border-radius: 9px; background: transparent; font-size: 1.5rem; line-height: 1; }
+.app .tempo > button:active { background: var(--accentSoft); }
+.app .tempo .val { min-width: 92px; text-align: center; line-height: 1.05; }
+.app .tempo .val b { font-size: 1.3rem; font-variant-numeric: tabular-nums; display: block; }
+.app .tempo .val small { color: var(--mute); font-size: .78rem; }
+.app .tempo input[type=range] { width: 150px; accent-color: var(--accent); }
+.app .presets { display: inline-flex; gap: 3px; }
+.app .presets button { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 0 8px; min-height: 34px; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.app .presets button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.app .ic { width: 46px; height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); display: grid; place-items: center; color: var(--mute); position: relative; flex: none; }
+.app .ic svg { width: 24px; height: 24px; }
+.app .ic.on { color: var(--accent); border-color: var(--accent); background: var(--accentSoft); }
+.app .ic .tip { position: absolute; bottom: -2px; right: 2px; font-size: 9px; font-weight: 800; }
+
+/* option groups (chips) */
+.app .groups { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.app .chip { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 0 12px 0 10px; min-height: 44px; max-width: 260px; }
+.app .chip svg { width: 20px; height: 20px; color: var(--mute); flex: none; }
+.app .chip .t { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; min-width: 0; }
+.app .chip .t b { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); font-weight: 700; }
+.app .chip .t span { font-weight: 600; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
+.app .chip .t span.off { color: var(--mute); font-weight: 500; }
+.app .chip .chev { width: 14px; height: 14px; margin-left: 2px; }
+.app .chip.open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accentSoft); }
+.app .chip.sel { border-color: var(--accent); background: var(--accentSoft); }
+.app .compact .chip { flex-direction: column; gap: 1px; padding: 5px 6px 4px; min-height: 52px; min-width: 62px; justify-content: center; position: relative; }
+.app .compact .chip .t b { display: none; }
+.app .compact .chip .t span { font-size: 0; }
+.app .compact .chip .t span::after { content: attr(data-short); font-size: .7rem; font-weight: 600; color: var(--mute); max-width: 74px; }
+.app .compact .chip .chev { display: none; }
+.app .compact .chip.on::after { content: ''; position: absolute; top: 5px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+
+/* popover */
+.app .pop { position: absolute; z-index: 50; background: var(--panel); color: var(--ink); border-radius: 14px; box-shadow: 0 12px 36px rgba(0,0,0,.25), 0 0 0 1px rgba(0,0,0,.05); padding: 12px 14px; min-width: 250px; max-width: 360px; }
+.app .pop h4 { margin: 0 0 8px; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); }
+.app .opt { display: flex; align-items: center; gap: 10px; padding: 6px 2px; min-height: 44px; cursor: pointer; }
+.app .opt.sub { padding-left: 34px; min-height: 36px; }
+.app .opt .sw { width: 42px; height: 24px; border-radius: 12px; background: #ced4da; position: relative; flex: none; transition: background .15s; }
+.app .opt .sw::after { content: ''; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.app .opt.on .sw { background: var(--accent); }
+.app .opt.on .sw::after { left: 21px; }
+.app .opt .ex { margin-left: auto; color: var(--mute); font-size: .82rem; }
+.app .opt input[type=range] { margin-left: auto; width: 110px; accent-color: var(--accent); }
+.app .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.app .seg button { border: 0; background: var(--panel); padding: 0 14px; min-height: 42px; font-weight: 600; }
+.app .seg button + button { border-left: 1px solid var(--line); }
+.app .seg button.on { background: var(--ink); color: #fff; }
+.app .hint { color: var(--mute); font-size: .85rem; line-height: 1.35; }
+.app .stsel { display: flex; flex-direction: column; gap: 2px; }
+.app .stsel button { display: flex; align-items: center; gap: 10px; border: 0; background: transparent; padding: 8px 6px; border-radius: 8px; text-align: left; min-height: 42px; }
+.app .stsel button.on { background: var(--accentSoft); font-weight: 700; }
+.app .stsel button small { color: var(--mute); font-weight: 400; margin-left: auto; font-size: .8rem; }
+.app .suggest { margin-top: 8px; background: #fff9db; border: 1px solid #f0d878; border-radius: 10px; padding: 8px 10px; font-size: .88rem; }
+.app .suggest button { margin-top: 6px; border: 0; background: var(--ink); color: #fff; border-radius: 8px; padding: 6px 10px; }
+.app .ptabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: -4px -6px 8px; }
+.app .ptabs button { border: 0; background: transparent; padding: 8px 10px; min-height: 40px; font-weight: 600; color: var(--mute); border-bottom: 3px solid transparent; }
+.app .ptabs button.on { color: var(--ink); border-bottom-color: var(--accent); }
+
+/* strip: count-in + measure numbers */
+.app .strip { display: flex; align-items: center; gap: 4px; padding: 6px 12px; background: var(--panel); border-bottom: 1px solid var(--line); overflow-x: auto; flex: none; scrollbar-width: none; }
+.app .strip .ci { display: inline-flex; gap: 5px; padding-right: 10px; margin-right: 6px; border-right: 2px solid var(--line); }
+.app .strip .ci i { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; background: #eef0f3; color: #9aa5b1; font-size: .9rem; transition: transform .08s; }
+.app .strip .ci i.on { background: #f08c00; color: #fff; transform: scale(1.18); }
+.app .strip .ci.off { opacity: .35; }
+.app .strip .m { min-width: 32px; height: 30px; border: 1px solid var(--line); background: var(--panel); border-radius: 7px; font-size: .82rem; font-weight: 600; color: var(--mute); flex: none; }
+.app .strip .m.insel { background: var(--accentSoft); border-color: var(--accent); color: var(--ink); }
+.app .strip .m.cur { background: var(--accent); color: #fff; border-color: var(--accent); }
+.app .strip .info { margin-left: auto; padding-left: 12px; color: var(--mute); font-size: .85rem; white-space: nowrap; }
+
+/* score */
+.app .score { flex: 1; min-height: 0; overflow-y: auto; background: var(--paper); position: relative; scrollbar-width: thin; }
+.app .score svg { display: block; margin: 0 auto; }
+.app .score .note { fill: #1b1b1b; }
+.app .score .note.cur { fill: var(--accent); }
+.app .score .note.done { fill: #1b1b1b; }
+.app .score .staff line { stroke: #555; }
+.app .score .mbox { fill: transparent; cursor: pointer; }
+.app .score .mbox.insel { fill: rgba(28,126,214,.08); }
+.app .score .mbox.tap { stroke: #f08c00; stroke-width: 3; fill: rgba(240,140,0,.06); }
+.app .score text { font-family: system-ui, sans-serif; }
+.app .score .lay-names { fill: #c2255c; font-weight: 700; }
+.app .score .lay-count { fill: #4a5d73; font-weight: 600; }
+.app .score .lay-count.one { fill: var(--accent); font-weight: 800; }
+.app .score .lay-count.cur { fill: #fff; }
+.app .score .halo { fill: transparent; }
+.app .score .halo.cur { fill: var(--accent); }
+.app .score .lay-fing { fill: #e8590c; font-weight: 800; }
+.app .score .lay-num { fill: #4a5d73; font-weight: 700; }
+.app .score .lay-dyn { font-family: 'Times New Roman', serif; font-style: italic; font-weight: 700; fill: #7048e8; }
+.app .score .rbar { fill: #ffd8a8; }
+.app .score .marked { fill: #e8590c; }
+.app .bigcount { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; font-size: 160px; font-weight: 900; color: rgba(240,140,0,.85); text-shadow: 0 4px 30px rgba(0,0,0,.15); }
+.app .demo { position: absolute; right: 10px; bottom: 8px; font-size: .75rem; color: #99a; pointer-events: none; }
+
+/* ---------- variant layouts ---------- */
+.app .toolbar { background: var(--panel); border-bottom: 1px solid var(--line); padding: 10px 14px; display: flex; flex-direction: column; gap: 10px; flex: none; }
+.app .toolbar.row { flex-direction: row; align-items: center; flex-wrap: wrap; }
+.app .toolbar.bottom { border-bottom: 0; border-top: 1px solid var(--line); }
+.app .body { flex: 1; min-height: 0; display: flex; }
+.app .body > .col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.app .rail { width: 92px; flex: none; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; padding: 10px 8px; overflow-y: auto; }
+.app .rail .chip { flex-direction: column; padding: 8px 4px; gap: 4px; max-width: none; min-height: 64px; justify-content: center; }
+.app .rail .chip .t { align-items: center; text-align: center; }
+.app .rail .chip .t span { font-size: .72rem; max-width: 76px; white-space: normal; text-align: center; }
+.app .rail .chip .chev { display: none; }
+.app .drawer { position: absolute; top: 0; right: 0; bottom: 0; width: 360px; background: var(--panel); box-shadow: -10px 0 30px rgba(0,0,0,.2); z-index: 45; transform: translateX(105%); transition: transform .22s ease; display: flex; flex-direction: column; }
+.app .drawer.open { transform: none; }
+.app .drawer .dh { display: flex; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); font-weight: 700; }
+.app .drawer .dh button { margin-left: auto; border: 0; background: #eef0f3; border-radius: 8px; min-height: 36px; padding: 0 12px; }
+.app .drawer .db { overflow-y: auto; padding: 4px 14px 20px; }
+.app .drawer details { border-bottom: 1px solid #eee; padding: 4px 0; }
+.app .drawer summary { list-style: none; display: flex; align-items: center; gap: 8px; min-height: 48px; cursor: pointer; font-weight: 700; }
+.app .drawer summary::-webkit-details-marker { display: none; }
+.app .drawer summary span { margin-left: auto; font-weight: 500; color: var(--mute); font-size: .85rem; }
+.app .floatT { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); background: rgba(255,255,255,.96); border-radius: 999px; padding: 8px 16px 8px 8px; box-shadow: 0 8px 30px rgba(0,0,0,.22); z-index: 30; display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
+.app .scorewrap { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
+.app .floatC { position: absolute; top: 10px; right: 14px; z-index: 30; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 70%; }
+.app .floatC .chip { box-shadow: 0 3px 12px rgba(0,0,0,.12); }
+.app .card { background: var(--panel); border-radius: 16px; box-shadow: 0 2px 10px rgba(80,60,20,.10); padding: 10px 14px; display: flex; flex-direction: column; gap: 10px; margin: 10px 12px 8px; flex: none; }
+.app .papercard { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0 12px 12px; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,.15); }
+
+/* focus: while playing only the transport stays */
+.app.focus.playing .hide-when-playing { display: none !important; }
+.app.focus.playing .hdr { padding-top: 3px; padding-bottom: 3px; }
+.app.focus.playing .hdr .logo { width: 28px; height: 28px; }
+
+/* themes */
+.app.t-light { --chrome: #fff; --chromeFg: #16324f; --chromeMute: #66737f; --bg: #f7f7f5; }
+.app.t-light .hdr { border-bottom: 1px solid var(--line); }
+.app.t-light .tabs { background: #eef0f3; }
+.app.t-light .tabs button.on { background: var(--ink); color: #fff; }
+.app.t-light .picker input { border-color: var(--line); }
+.app.t-light .stat { background: #eef0f3; }
+.app.t-dark { --chrome: #12161c; --chromeFg: #e9edf2; --chromeMute: #8a96a3; --bg: #1a1f27; --panel: #232a34; --line: #36404d; --ink: #e9edf2; --mute: #94a1af; --accent: #4dabf7; --accentSoft: #1e3a52; }
+.app.t-dark .tabs button.on { background: #e9edf2; color: #12161c; }
+.app.t-dark .picker input { background: #2c3440; color: var(--ink); }
+.app.t-dark .plist, .app.t-dark .plist .it { background: #232a34; color: var(--ink); }
+.app.t-dark .seg button.on, .app.t-dark .presets button.on { background: #e9edf2; color: #12161c; }
+.app.t-dark .strip .ci i { background: #2c3440; }
+.app.t-gold { --chrome: #fffaf0; --chromeFg: #5a4210; --chromeMute: #8d7a55; --bg: #f6efe0; --panel: #fffdf8; --line: #e7dcc3; --ink: #3d2f12; --mute: #8d7a55; --accent: #b8860b; --accentSoft: #fbf0d4; }
+.app.t-gold .hdr { border-bottom: 1px solid var(--line); }
+.app.t-gold .hdr .title { font-family: Georgia, 'Times New Roman', serif; font-size: 1.15rem; font-weight: 700; }
+.app.t-gold .tabs { background: #f3e8cc; }
+.app.t-gold .tabs button.on { background: #b8860b; color: #fff; }
+.app.t-gold .picker input { border-color: var(--line); }
+.app.t-gold .stat { background: #f3e8cc; }
+.app.t-gold .play { background: linear-gradient(#e0b23a, #b8860b); box-shadow: 0 3px 12px rgba(184,134,11,.45); }
+.app.t-gold .seg button.on, .app.t-gold .presets button.on { background: #5a4210; }
+.app.t-gold .score .note.cur, .app.t-gold .score .halo.cur { fill: #b8860b; }
+.app.t-gold .score .lay-count.one { fill: #b8860b; }
+.app.t-gold .strip .m.cur { background: #b8860b; border-color: #b8860b; }
+
+/* devices */
+.app.d-phone { font-size: 14px; }
+.app.d-phone .hdr { flex-wrap: wrap; gap: 8px; padding: 6px 8px; }
+.app.d-phone .hdr .title { display: none; }
+.app.d-phone .picker { order: 5; flex: 1 1 100%; max-width: none; }
+.app.d-phone .tabs button { padding: 6px 9px; }
+.app.d-phone .play { width: 60px; height: 60px; }
+.app.d-phone .src button { padding: 0 9px; }
+.app.d-phone .src button .lbl2 { display: none; }
+.app .src .lbl3 { display: none; }
+.app.d-phone .src .lbl3 { display: inline; }
+.app.d-phone .tempo .val { min-width: 64px; }
+.app.d-phone .tempo > button { width: 38px; }
+.app.d-phone .tempo input[type=range], .app.d-phone .presets { display: none; }
+.app.d-phone .groups { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.app.d-phone .chip .t span { max-width: 110px; }
+.app.d-phone .rail { display: none; }
+.app.d-phone .drawer { width: 100%; }
+.app.d-phone .floatT { padding: 6px 10px 6px 6px; gap: 6px; }
+.app.d-phone .floatC { display: none; }
+.app.d-phone .ic { width: 42px; height: 42px; }
+.app.d-phone .stat .stxt { display: none; }
+.app.d-port .tempo input[type=range] { width: 110px; }
+.app.d-phone .toolbar { padding: 8px; }
+.app.d-phone .tr { gap: 6px; flex-wrap: nowrap; }
+.app.d-phone .play { width: 54px; height: 54px; }
+.app.d-phone .play svg { width: 26px; height: 26px; }
+.app.d-phone .ic { width: 38px; height: 42px; border-radius: 10px; }
+.app.d-phone .tempo > button { width: 34px; }
+.app.d-phone .tempo .val { min-width: 52px; }
+.app.d-phone .tempo .val b { font-size: 1.1rem; }
+.app.d-phone .src button { padding: 0 7px; gap: 4px; }
+.app.d-phone .src button svg { display: none; }
+.app.d-phone .src button .chk { display: none; }
+.app.d-phone .src button.on { background: var(--accent); color: #fff; }
+.app.d-phone .ic { width: 36px; }
+.app.d-phone .floatT { padding: 6px; gap: 5px; }
+.app.d-phone .floatT { left: 8px; right: 8px; transform: none; justify-content: space-between; border-radius: 18px; }
+.app.d-phone .toolbar.row .spacer { display: none; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Vormgeving van het oefenscherm: 10 voorstellen</h1>
+  <p class="lead">Elk voorstel is klikbaar: druk op ▶ (een demo zonder geluid, met een zelfverzonnen melodie), open de groepjes, kies een status, tik twee keer op een maat voor een eigen zin. Met <b>Lang stuk</b> zie je hoe het predictief meescrollen werkt: de volgende notenbalk staat altijd al in beeld. <b>Op ware grootte</b> opent het voorstel schermvullend, ideaal om op de tablet te proberen.</p>
+  <div class="bar">
+    <span><span class="lbl">Toestel</span><span class="pills" id="devs"></span></span>
+    <span><span class="lbl">Stuk</span><span class="pills" id="lens"></span></span>
+    <span><span class="lbl">Icoon</span><span class="pills" id="icons"></span></span>
+  </div>
+  <div class="bar"><span class="lbl">Voorstel</span><span class="pills" id="props"></span></div>
+  <div class="about" id="about"></div>
+  <div class="stage" id="stage"></div>
+  <p class="devlabel" id="devlabel"></p>
+  <div class="nav"><button id="prev">← Vorige</button><a id="fullLink" href="#">Op ware grootte openen ↗</a><button id="next">Volgende →</button></div>
+</div>
+
+<script>
+'use strict'
+// ---------------- icons ----------------
+const I = {
+  play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.4-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>',
+  stop: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>',
+  loop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg>',
+  count: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.6"/><circle cx="12" cy="12" r="2.6" opacity=".7"/><circle cx="19" cy="12" r="2.6" opacity=".4"/></svg>',
+  layers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 13 10 5 10-5"/></svg>',
+  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  hand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 11V3.5a1.5 1.5 0 0 1 3 0V11M14 11V5a1.5 1.5 0 0 1 3 0v8c0 5-3 8-7 8-3 0-4.5-2-6-5l-1.4-2.6a1.5 1.5 0 0 1 2.6-1.5L8 14"/></svg>',
+  metro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M9 3h6l4 18H5L9 3z"/><path d="M12 17 17 6"/><path d="M7.5 14h9"/></svg>',
+  brk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 4H5v16h3M16 4h3v16h-3"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  chev: '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>',
+  book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>',
+}
+
+// ---------------- the made-up melody (not from the book) ----------------
+// step: 0 = bottom staff line (mi/E4), 1 space up = 1 ... null = rest; d = beats
+const BASE = [
+  [[0,1],[2,1],[2,1],[3,1]], [[2,2],[0,2]], [[1,1],[1,1],[3,1],[2,1]], [[0,4]],
+  [[2,.5],[3,.5],[4,1],[5,1],[4,1]], [[3,2],[2,1],[null,1]], [[1,1],[2,1],[0,1],[-1,1]], [[-2,3],[null,1]],
+]
+const VAR = [
+  [[4,1],[4,1],[5,1],[4,1]], [[3,2],[2,2]], [[1,.5],[2,.5],[3,1],[2,1],[1,1]], [[2,4]],
+  [[5,1],[4,1],[3,1],[2,1]], [[1,2],[3,2]], [[2,1],[1,1],[0,1],[-1,1]], [[0,2],[null,2]],
+]
+const NAMES = ['do','re','mi','fa','sol','la','si','do','re']   // index step+2
+const FING = { '-2':'0', '-1':'1 3', '0':'1 2', '1':'1', '2':'0', '3':'1 2', '4':'2', '5':'0', '6':'1' }
+const HARD = new Set([-1, 3, 4])
+const DYN = { 0: 'mf', 4: 'p', 8: 'f', 16: 'mp' }
+function melody(long) { return long ? [...BASE, ...VAR, ...BASE, ...VAR.slice(0, 4), ...BASE.slice(4)] : BASE }
+
+const PIECES = [
+  { les: 16, list: [['Zonnige ochtend', 2], ['Over de brug', 4], ['Kleine wals', 3]] },
+  { les: 17, list: [['De oude molen', 2], ['Mars van de tinnen soldaat', 1], ['Avondlied', 0]] },
+  { les: 18, list: [['Regen op het dak', 0], ['Echo in het bos', 0]] },
+]
+const STATUS = [['Nieuw','nog niet begonnen'], ['Ontdekken','ritme verkennen'], ['Aanleren','traag, 65 tot 85%'], ['Bijna klaar','op vol tempo'], ['Gekend','zit erin']]
+
+// ---------------- proposals ----------------
+const P = [
+  { name: 'Helder en rustig', theme: '', layout: 'stack', order: ['T', 'C', 'S'],
+    idea: 'De vertrouwde donkerblauwe balk bovenaan. Daaronder twee rustige rijen: eerst de afspeelbediening, dan de ingeklapte groepjes met wat er aan staat. Daarna de maatnummering met het aftellen, en dan de partituur.',
+    pro: 'Logische volgorde van boven naar onder, alles meteen herkenbaar.', con: 'Neemt twee rijen in boven de maatnummering.' },
+  { name: 'Alles op één regel', theme: 't-light', layout: 'stack', order: ['TC', 'S'],
+    idea: 'Lichte, open vormgeving. De afspeelbediening en de groepjes staan samen op één regel: op een liggende tablet past dat, zodat de partituur het meeste plaats krijgt.',
+    pro: 'Maximale ruimte voor de partituur.', con: 'De groepjes zijn compacte knoppen: een blauwe stip toont dat er iets aan staat, wat precies zie je pas bij openklappen. Op een staande tablet of telefoon loopt de regel over.' },
+  { name: 'Bediening onderaan', theme: '', layout: 'stack', order: ['S'], bottom: ['C', 'T'], popUp: true,
+    idea: 'De partituur staat direct onder de tabs, helemaal bovenaan. De bediening zit onderaan, waar je duim op de tablet ligt; de groepjes klappen naar boven open.',
+    pro: 'Je ogen gaan meteen naar de noten; de knoppen liggen binnen handbereik.', con: 'Ongewoner; de maatnummering staat dan tussen partituur en bediening.' },
+  { name: 'Zijrail links', theme: 't-light', layout: 'rail', order: ['T', 'S'],
+    idea: 'De groepjes staan als smalle, verticale knoppenrij links. Een liggend scherm heeft breedte over maar weinig hoogte: zo blijft er boven maar één rij over.',
+    pro: 'Benut de breedte van een liggende tablet; partituur bijna even hoog als het scherm.', con: 'Kost wat breedte, dus wat kleinere maten.' },
+  { name: 'Instellingenlade', theme: '', layout: 'stack', order: ['T', 'S'], drawer: true,
+    idea: 'Bovenaan enkel de afspeelbediening en één knop "Instellingen". Die schuift rechts een lade open met alle groepen onder elkaar, als uitklapbare secties.',
+    pro: 'Zeer rustig scherm; alle instellingen op één plek.', con: 'Je ziet niet in één oogopslag welke lagen aan staan (wel onder de knop als samenvatting).' },
+  { name: 'Donker podium', theme: 't-dark', layout: 'stack', order: ['T', 'C', 'S'], paperCard: true,
+    idea: 'Donkere omgeving, zoals een podium, met de partituur als helder wit blad. Het oog wordt naar de noten getrokken, en het scherm verblindt minder bij weinig licht.',
+    pro: 'Partituur springt eruit; prettig bij avondlicht.', con: 'Wijkt sterk af van de huidige stijl.' },
+  { name: 'Zwevende bediening', theme: 't-light', layout: 'stack', order: ['S'], float: true,
+    idea: 'De partituur neemt het hele scherm. De afspeelknop, bron en tempo zweven als pil onderaan; de groepjes zweven rechtsboven.',
+    pro: 'Meeste ruimte, modern.', con: 'De zwevende pil kan de onderste notenbalk deels bedekken (er is extra ruimte onderaan voorzien).' },
+  { name: 'Goud en papier', theme: 't-gold', layout: 'stack', order: ['CARD', 'S'], paperCard: true,
+    idea: 'Warme papierkleuren en goud, passend bij het trompet-icoon. De bediening zit in één kaart, de partituur als blad papier eronder.',
+    pro: 'Warm en eigen karakter, past bij een muziekboek.', con: 'Iets minder contrast dan de blauwe stijl.' },
+  { name: 'Focus tijdens het spelen', theme: '', layout: 'stack', order: ['TC', 'S'], focus: true, presets: true,
+    idea: 'Zoals voorstel 2, maar zodra je op ▶ drukt verdwijnen de groepjes en de tabs: enkel stop, bron en tempo blijven. Bij stop komt alles terug. Met snelkeuzes voor het tempo (65, 75, 85, 100%).',
+    pro: 'Tijdens het spelen niets dat afleidt; snel naar een vast tempo.', con: 'Het scherm verandert van vorm tijdens het spelen.' },
+  { name: 'Eén instellingenpaneel met tabs', theme: 't-light', layout: 'stack', order: ['TC1', 'S'], tabsPanel: true, slider: true,
+    idea: 'Naast de afspeelbediening (met een tempo-schuifregelaar) staan maar twee knoppen: de zin en "Weergave en klank". Dat laatste opent één paneel met tabbladen: Lagen, Weergave, Vingers, Metronoom.',
+    pro: 'Heel compact; tempo traploos met de schuifregelaar.', con: 'Een tik extra om tussen groepen te wisselen.' },
+]
+
+const DEVICES = [['land', 'Tablet liggend', 1180, 820], ['port', 'Tablet staand', 820, 1180], ['laptop', 'Laptop', 1440, 900], ['phone', 'Telefoon', 390, 844]]
+const ICONS = ['trompet-a.png', 'trompet-b.png', 'trompet-c.png']
+
+// ---------------- page state ----------------
+const qs = new URLSearchParams(location.search)
+const page = { p: +(qs.get('p') || 1), dev: qs.get('dev') || 'land', long: qs.get('long') === '1', icon: +(qs.get('icon') || 0), full: qs.get('full') === '1' }
+if (page.full) document.body.classList.add('full')
+
+function pills(id, items, cur, on) {
+  const el = document.getElementById(id); el.innerHTML = ''
+  items.forEach(([v, label]) => { const b = document.createElement('button'); b.innerHTML = label; if (v === cur) b.className = 'on'; b.onclick = () => on(v); el.appendChild(b) })
+}
+function url(extra = {}) { const o = { ...page, ...extra }; return `?p=${o.p}&dev=${o.dev}&long=${o.long ? 1 : 0}&icon=${o.icon}${o.full ? '&full=1' : ''}` }
+function go(extra) { Object.assign(page, extra); history.replaceState(null, '', url()); build() }
+
+// ---------------- the mock app ----------------
+let app   // current instance
+function build() {
+  pills('devs', DEVICES.map(d => [d[0], d[1]]), page.dev, v => go({ dev: v }))
+  pills('lens', [[false, 'Kort stuk'], [true, 'Lang stuk']], page.long, v => go({ long: v }))
+  pills('icons', ICONS.map((f, i) => [i, `<img src="${f}" alt="">`]), page.icon, v => go({ icon: v }))
+  pills('props', P.map((p, i) => [i + 1, String(i + 1)]), page.p, v => go({ p: v }))
+  const pr = P[page.p - 1]
+  document.getElementById('about').innerHTML = `<h2>${page.p}. ${pr.name}</h2><p>${pr.idea}</p><p><span class="pro">＋ ${pr.pro}</span><br><span class="con">－ ${pr.con}</span></p>`
+  document.getElementById('fullLink').href = url({ full: true })
+  if (app) app.destroy()
+  app = new Mock(document.getElementById('stage'), pr, page)
+}
+document.getElementById('prev').onclick = () => go({ p: page.p === 1 ? 10 : page.p - 1 })
+document.getElementById('next').onclick = () => go({ p: page.p === 10 ? 1 : page.p + 1 })
+window.addEventListener('resize', () => app && app.fit())
+
+class Mock {
+  constructor(stage, pr, pg) {
+    this.stage = stage; this.pr = pr; this.pg = pg
+    const d = DEVICES.find(x => x[0] === pg.dev)
+    this.W = d[2]; this.H = d[3]; this.devName = d[1]
+    this.st = { playing: false, track: true, synth: false, tempo: .75, countIn: true, loop: true,
+      rhythm: false, names: false, beats: true, offbeats: false, nums: true, artic: false, dyn: false, fing: 'special', mark: false,
+      barClick: false, rhythmClick: false, barVol: .7, rhyVol: .6, synthVol: .8, status: 2, sel: null, tap: null, open: null, ptab: 0, filter: -1 }
+    this.mel = melody(pg.long)
+    this.events = []   // flattened notes {mi, beat, d, step}
+    this.mel.forEach((m, mi) => { let b = 0; m.forEach(([s, dd], k) => { this.events.push({ mi, k, b, d: dd, step: s }); b += dd }) })
+    this.render()
+  }
+  destroy() { this.stop(); this.stage.innerHTML = '' }
+  fit() {
+    if (this.pg.full) { this.wrap.style.transform = ''; this.frame.style.width = innerWidth + 'px'; this.frame.style.height = innerHeight + 'px'; this.stage.style.height = innerHeight + 'px'; this.W0 = innerWidth; this.H0 = innerHeight; this.drawScore(); return }
+    const avail = Math.min(this.stage.parentElement.clientWidth - 24, 1460)
+    const s = Math.min(1, avail / (this.W + 20))
+    this.scale = s
+    this.wrap.style.transform = `translate(${(avail - this.W * s) / 2 + 12}px, 10px) scale(${s})`
+    this.stage.style.height = this.H * s + 22 + 'px'
+    document.getElementById('devlabel').textContent = `${this.devName}, ${this.W} × ${this.H} (hier op ${Math.round(s * 100)}%). Op ware grootte: de link hieronder.`
+  }
+
+  // ---------- pieces of UI ----------
+  hdr() {
+    const pr = this.pr, st = this.st
+    return `<div class="hdr hide-when-playing-no">
+      <div class="logo"><img src="${ICONS[this.pg.icon]}" alt=""></div>
+      ${pr.theme === 't-gold' ? '<span class="title">Horen, Lezen &amp; Spelen</span>' : ''}
+      <nav class="tabs hide-when-playing" role="tablist"><button>Vandaag</button><button class="on">Oefenen</button><button>Les</button></nav>
+      <div class="picker hide-when-playing">${I.search}<input data-a="pick" value="Les 17 · De oude molen" aria-label="Kies of zoek een stuk"></div>
+      <button class="stat" data-a="status"><i class="dot s${st.status}"></i><span class="stxt">${STATUS[st.status][0]}</span></button>
+    </div>`
+  }
+  transport(opt = {}) {
+    const st = this.st, pr = this.pr
+    const tempo = `<div class="tempo"><button data-a="tdown" aria-label="Trager">−</button><span class="val"><b>${Math.round(st.tempo * 100)}%</b><small>♩ = ${Math.round(112 * st.tempo)}</small></span><button data-a="tup" aria-label="Sneller">+</button>${pr.slider || opt.slider ? `<input type="range" min="40" max="120" step="1" value="${Math.round(st.tempo * 100)}" data-a="tslide" aria-label="Tempo">` : ''}</div>`
+    const presets = pr.presets ? `<span class="presets">${[65, 75, 85, 100].map(v => `<button data-a="preset" data-v="${v}" class="${Math.round(st.tempo * 100) === v ? 'on' : ''}">${v}</button>`).join('')}</span>` : ''
+    return `<button class="play" data-a="play" aria-label="Afspelen">${st.playing ? I.stop : I.play}</button>
+      <span class="src"><button data-a="track" class="${st.track ? 'on' : ''}"><span class="chk">${st.track ? '✓' : ''}</span>${I.book.replace('<svg', '<svg width="20" height="20"')}<span class="lbl2">Boek-track</span><span class="lbl3">Boek</span></button><button data-a="synth" class="${st.synth ? 'on' : ''}"><span class="chk">${st.synth ? '✓' : ''}</span><span class="lbl2">Trompet</span><span class="lbl3">Tr.</span></button></span>
+      ${tempo}${presets}
+      <button class="ic ${st.countIn ? 'on' : ''}" data-a="countIn" title="Aftellen" aria-label="Aftellen">${I.count}</button>
+      <button class="ic ${st.loop ? 'on' : ''}" data-a="loop" title="Herhalen" aria-label="Herhalen">${I.loop}</button>`
+  }
+  sum(g) {
+    const st = this.st
+    if (g === 'lagen') { const a = [st.rhythm && 'Ritme', st.names && 'Namen', st.beats && (st.offbeats ? 'Tellen &' : 'Tellen')].filter(Boolean); return a.length ? a.join(' · ') : null }
+    if (g === 'weerg') { const a = [st.nums && 'Maatnrs', st.artic && 'Artic.', st.dyn && 'Dynamiek'].filter(Boolean); return a.length ? a.join(' · ') : null }
+    if (g === 'fing') return st.fing === 'off' ? null : st.fing === 'all' ? 'Alle' : 'Moeilijke'
+    if (g === 'metro') { const a = [st.barClick && 'Maat', st.rhythmClick && 'Ritme'].filter(Boolean); return a.length ? a.join(' + ') : null }
+    if (g === 'zin') return (st.sel ? `Maat ${st.sel[0]} tot ${st.sel[1]}` : 'Hele stuk') + (st.mark ? ' · markeren' : '')
+    if (g === 'all') return [this.sum('lagen'), this.sum('fing') && 'Vingers', this.sum('metro') && 'Metronoom'].filter(Boolean).join(' · ') || 'Alles uit'
+  }
+  chip(g, icon, label) {
+    const s = this.sum(g)
+    const on = s && g !== 'zin' && g !== 'all'
+    return `<button class="chip ${on ? 'on' : ''} ${this.st.open === g ? 'open' : ''} ${g === 'zin' && this.st.sel ? 'sel' : ''}" data-a="open" data-g="${g}" title="${label}: ${s || 'uit'}">${icon}<span class="t"><b>${label}</b><span class="${s ? '' : 'off'}" data-short="${label}">${s || 'uit'}</span></span>${I.chev}</button>`
+  }
+  chips() {
+    if (this.pr.tabsPanel) return this.chip('zin', I.brk, 'Zin') + this.chip('all', I.gear, 'Weergave en klank')
+    return this.chip('zin', I.brk, 'Zin') + this.chip('lagen', I.layers, 'Lagen') + this.chip('weerg', I.eye, 'Weergave') + this.chip('fing', I.hand, 'Vingers') + this.chip('metro', I.metro, 'Metronoom')
+  }
+  strip() {
+    const st = this.st
+    let h = `<div class="strip"><span class="ci ${st.countIn ? '' : 'off'}">${[1, 2, 3, 4].map(i => `<i data-ci="${i}">${i}</i>`).join('')}</span>`
+    this.mel.forEach((_, mi) => { h += `<button class="m ${this.inSel(mi + 1) ? 'insel' : ''}" data-a="m" data-m="${mi + 1}">${mi + 1}</button>` })
+    return h + `<span class="info">${this.mel.length} maten · 4/4</span></div>`
+  }
+  inSel(m) { const s = this.st.sel; return s && m >= s[0] && m <= s[1] }
+
+  render() {
+    const pr = this.pr, st = this.st
+    const tr = (cls = '') => `<div class="toolbar row ${cls}"><div class="tr">${this.transport()}</div></div>`
+    const ch = (cls = '') => `<div class="toolbar row hide-when-playing ${cls}"><div class="groups">${this.chips()}</div></div>`
+    const blocks = {
+      T: () => tr(), C: () => ch(),
+      TC: () => `<div class="toolbar row"><div class="tr">${this.transport()}</div><span class="spacer"></span><div class="groups compact hide-when-playing">${this.chips()}</div></div>`,
+      TC1: () => `<div class="toolbar row"><div class="tr">${this.transport({ slider: true })}</div><span class="spacer"></span><div class="groups">${this.chips()}</div></div>`,
+      CARD: () => `<div class="card"><div class="tr">${this.transport()}</div><div class="groups">${this.chips()}</div></div>`,
+      S: () => this.strip(),
+    }
+    if (pr.drawer) blocks.T = () => `<div class="toolbar row"><div class="tr">${this.transport()}</div><span class="spacer"></span><button class="chip ${this.drawerOpen ? 'open' : ''}" data-a="drawer">${I.gear}<span class="t"><b>Instellingen</b><span>${this.sum('all')}</span></span></button>${this.chip('zin', I.brk, 'Zin')}</div>`
+    const scoreBox = `<div class="score" data-score></div>`
+    let mid = pr.order.map(k => blocks[k]()).join('')
+    let body
+    if (pr.layout === 'rail') body = `<div class="body"><div class="rail">${this.chips()}</div><div class="col">${mid}${scoreBox}</div></div>`
+    else if (pr.paperCard && pr.order.includes('S')) body = mid.replace(this.strip(), '') + `<div class="papercard">${this.strip()}${scoreBox}</div>`
+    else if (pr.float) body = mid + `<div class="scorewrap">${scoreBox}<div class="floatC hide-when-playing">${this.chips()}</div></div>`
+    else body = mid + scoreBox
+    if (pr.bottom) body += pr.bottom.map(k => k === 'T' ? tr('bottom') : ch('bottom')).join('')
+    if (pr.float) body += `<div class="floatT">${this.transport()}</div>`
+    if (pr.drawer) body += `<div class="drawer ${this.drawerOpen ? 'open' : ''}"><div class="dh">Instellingen<button data-a="drawer">Sluiten</button></div><div class="db">${['lagen', 'weerg', 'fing', 'metro'].map(g => `<details ${g === 'lagen' ? 'open' : ''}><summary>${{ lagen: 'Lagen', weerg: 'Weergave', fing: 'Vingers', metro: 'Metronoom' }[g]}<span>${this.sum(g) || 'uit'}</span></summary>${this.panel(g)}</details>`).join('')}</div></div>`
+
+    const first = !this.frame
+    if (first) {
+      this.stage.innerHTML = `<div class="frame-wrap"><div class="frame"></div></div>`
+      this.wrap = this.stage.firstChild; this.frame = this.wrap.firstChild
+      this.frame.style.width = this.W + 'px'; this.frame.style.height = this.H + 'px'
+      this.frame.addEventListener('click', e => this.onClick(e))
+      this.frame.addEventListener('input', e => this.onInput(e))
+      this.frame.addEventListener('focusin', e => { if (e.target.dataset.a === 'pick') this.showList('') })
+    }
+    const keepScroll = this.scoreEl ? this.scoreEl.scrollTop : 0
+    this.frame.innerHTML = `<div class="app ${pr.theme} d-${this.pg.dev} ${pr.focus ? 'focus' : ''} ${st.playing ? 'playing' : ''}">${this.hdr()}${body}<div class="demo">demo zonder geluid · zelfverzonnen melodie</div></div>`
+    this.appEl = this.frame.firstChild
+    this.scoreEl = this.frame.querySelector('[data-score]')
+    if (first) this.fit()
+    this.drawScore()
+    this.scoreEl.scrollTop = keepScroll
+    if (st.open) this.openPop(st.open)
+  }
+
+  // ---------- popover contents ----------
+  sw(key, label, ex = '', sub = false) { return `<div class="opt ${sub ? 'sub' : ''} ${this.st[key] ? 'on' : ''}" data-a="sw" data-k="${key}"><span class="sw"></span>${label}${ex ? `<span class="ex">${ex}</span>` : ''}</div>` }
+  panel(g) {
+    const st = this.st
+    if (g === 'lagen') return this.sw('rhythm', 'Ritme', 'balkjes onder de noten') + this.sw('names', 'Notennamen', 'do re mi') + this.sw('beats', 'Tellen', '1 2 3 4') + this.sw('offbeats', 'met &amp;', '1 &amp; 2 &amp;', true)
+    if (g === 'weerg') return this.sw('nums', 'Maatnummers') + this.sw('artic', 'Articulatie', 'bogen, accenten') + this.sw('dyn', 'Dynamiek', 'p, mf, f')
+    if (g === 'fing') return `<div class="seg">${[['off', 'Uit'], ['special', 'Moeilijke'], ['all', 'Alle']].map(([v, l]) => `<button data-a="fing" data-v="${v}" class="${st.fing === v ? 'on' : ''}">${l}</button>`).join('')}</div><p class="hint">Moeilijke: enkel bij noten die nieuw of lastig zijn.</p>`
+    if (g === 'metro') return `<div class="opt ${st.barClick ? 'on' : ''}" data-a="sw" data-k="barClick"><span class="sw"></span>Maat<input type="range" min="0" max="1" step=".05" value="${st.barVol}" data-a="vol" data-k="barVol" aria-label="Volume maattik"></div>
+      <div class="opt ${st.rhythmClick ? 'on' : ''}" data-a="sw" data-k="rhythmClick"><span class="sw"></span>Ritme<input type="range" min="0" max="1" step=".05" value="${st.rhyVol}" data-a="vol" data-k="rhyVol" aria-label="Volume ritmetik"></div>
+      <div class="opt"><span style="width:42px"></span>Klank<input type="range" min="0" max="1" step=".05" value="${st.synthVol}" data-a="vol" data-k="synthVol" aria-label="Volume klank"></div>`
+    if (g === 'zin') return `<div class="seg"><button data-a="whole" class="${st.sel ? '' : 'on'}">Hele stuk</button><button class="${st.sel ? 'on' : ''}" disabled>${st.sel ? `Maat ${st.sel[0]} tot ${st.sel[1]}` : 'Eigen zin'}</button></div>
+      <p class="hint">Eigen zin: tik op de beginmaat en daarna op de eindmaat, in de partituur of in de maatnummering.</p>${this.sw('mark', 'Noten markeren', 'tik op een noot')}`
+    if (g === 'all') {
+      const tabs = ['Lagen', 'Weergave', 'Vingers', 'Metronoom'], keys = ['lagen', 'weerg', 'fing', 'metro']
+      return `<div class="ptabs">${tabs.map((t, i) => `<button data-a="ptab" data-v="${i}" class="${st.ptab === i ? 'on' : ''}">${t}</button>`).join('')}</div>${this.panel(keys[st.ptab])}`
+    }
+    if (g === 'status') {
+      const sug = st.status < 3 ? `<div class="suggest">Voorstel: <b>${STATUS[st.status + 1][0]}</b>. Je speelde dit stuk de laatste 3 keer op ${st.status === 1 ? '75%' : '100%'}.<br><button data-a="setstat" data-v="${st.status + 1}">Zet op ${STATUS[st.status + 1][0]}</button></div>` : ''
+      return `<h4>Waar sta je met dit stuk?</h4><div class="stsel">${STATUS.map(([n, d], i) => `<button data-a="setstat" data-v="${i}" class="${st.status === i ? 'on' : ''}"><i class="dot s${i}"></i>${n}<small>${d}</small></button>`).join('')}</div>${sug}<p class="hint" style="margin-top:8px">12× geoefend · laatst gisteren · meestal op 75%</p>`
+    }
+    return ''
+  }
+  openPop(g) {
+    const anchor = this.frame.querySelector(g === 'status' ? '[data-a="status"]' : `[data-g="${g}"]`)
+    if (!anchor) return
+    const pop = document.createElement('div'); pop.className = 'pop'
+    pop.innerHTML = (g === 'status' ? '' : `<h4>${{ lagen: 'Lagen', weerg: 'Weergave', fing: 'Vingers', metro: 'Metronoom', zin: 'Zin', all: 'Weergave en klank' }[g]}</h4>`) + this.panel(g)
+    this.appEl.appendChild(pop)
+    const s = this.pg.full ? 1 : this.scale, fr = this.frame.getBoundingClientRect(), r = anchor.getBoundingClientRect()
+    const x = (r.left - fr.left) / s, y = (r.top - fr.top) / s, w = r.width / s, h = r.height / s
+    const fw = this.frame.clientWidth, fh = this.frame.clientHeight
+    const inRail = anchor.closest('.rail')
+    let left = inRail ? x + w + 8 : Math.min(x, fw - pop.offsetWidth - 10)
+    let top = inRail ? Math.min(y, fh - pop.offsetHeight - 10) : y + h + 8
+    if (!inRail && (this.pr.popUp || anchor.closest('.floatT') || top + pop.offsetHeight > fh - 6)) top = Math.max(6, y - pop.offsetHeight - 8)
+    pop.style.left = Math.max(6, left) + 'px'; pop.style.top = top + 'px'
+  }
+  showList(q) {
+    this.frame.querySelector('.plist')?.remove()
+    const box = this.frame.querySelector('.picker'), st = this.st
+    let h = `<div class="plist"><div class="filt">${[[-1, 'Alle'], ...STATUS.map((s, i) => [i, s[0]])].map(([v, l]) => `<button data-a="filter" data-v="${v}" class="${st.filter === v ? 'on' : ''}">${l}</button>`).join('')}</div>`
+    PIECES.forEach(g => {
+      const items = g.list.filter(([t, s]) => (st.filter < 0 || s === st.filter) && t.toLowerCase().includes(q.toLowerCase()))
+      if (!items.length) return
+      h += `<div class="grp">Les ${g.les}</div>` + items.map(([t, s]) => `<button class="it" data-a="pickit"><i class="dot s${s}"></i>${t}<small>${STATUS[s][0]}</small></button>`).join('')
+    })
+    box.insertAdjacentHTML('beforeend', h + '</div>')
+  }
+
+  // ---------- events ----------
+  onClick(e) {
+    const t = e.target.closest('[data-a]'), st = this.st
+    if (!e.target.closest('.picker')) this.frame.querySelector('.plist')?.remove()
+    const inPop = e.target.closest('.pop')
+    if (!t) { if (!inPop && st.open) { st.open = null; this.render() } return }
+    const a = t.dataset.a
+    const rerender = () => this.render()
+    switch (a) {
+      case 'play': st.playing ? this.stop() : this.start(); break
+      case 'track': st.track = !st.track; rerender(); break
+      case 'synth': st.synth = !st.synth; rerender(); break
+      case 'tdown': this.setTempo(st.tempo - .05); break
+      case 'tup': this.setTempo(st.tempo + .05); break
+      case 'preset': this.setTempo(+t.dataset.v / 100); break
+      case 'countIn': st.countIn = !st.countIn; rerender(); break
+      case 'loop': st.loop = !st.loop; rerender(); break
+      case 'open': st.open = st.open === t.dataset.g ? null : t.dataset.g; rerender(); break
+      case 'status': st.open = st.open === 'status' ? null : 'status'; rerender(); break
+      case 'setstat': st.status = +t.dataset.v; rerender(); break
+      case 'sw': if (e.target.tagName === 'INPUT') return; st[t.dataset.k] = !st[t.dataset.k]; if (t.dataset.k === 'offbeats' && st.offbeats) st.beats = true; rerender(); break
+      case 'fing': st.fing = t.dataset.v; rerender(); break
+      case 'ptab': st.ptab = +t.dataset.v; rerender(); break
+      case 'whole': st.sel = null; st.tap = null; rerender(); break
+      case 'drawer': this.drawerOpen = !this.drawerOpen; st.open = null; rerender(); break
+      case 'm': this.tapMeasure(+t.dataset.m); break
+      case 'filter': st.filter = +t.dataset.v; this.showList(this.frame.querySelector('.picker input').value === 'Les 17 · De oude molen' ? '' : this.frame.querySelector('.picker input').value); break
+      case 'pickit': this.frame.querySelector('.plist')?.remove(); break
+      case 'vol': break
+    }
+  }
+  onInput(e) {
+    const t = e.target, st = this.st
+    if (t.dataset.a === 'pick') { this.showList(t.value); return }
+    if (t.dataset.a === 'tslide') { st.tempo = +t.value / 100; const v = this.frame.querySelector('.tempo .val'); v.innerHTML = `<b>${t.value}%</b><small>♩ = ${Math.round(112 * st.tempo)}</small>`; return }
+    if (t.dataset.a === 'vol') st[t.dataset.k] = +t.value
+  }
+  setTempo(v) { this.st.tempo = Math.max(.4, Math.min(1.2, Math.round(v * 20) / 20)); this.render() }
+  tapMeasure(m) {
+    const st = this.st
+    if (st.tap == null) { st.tap = m; st.sel = null }
+    else { st.sel = [Math.min(st.tap, m), Math.max(st.tap, m)]; st.tap = null }
+    this.render()
+  }
+
+  // ---------- score drawing ----------
+  drawScore() {
+    const el = this.scoreEl, st = this.st
+    const W = el.clientWidth, H = el.clientHeight
+    const n = this.mel.length
+    const per = W > 1000 ? 4 : W > 560 ? 3 : 2
+    const nSys = Math.ceil(n / per)
+    const below = (st.names ? 2.6 : 0) + (st.beats ? 2.8 : 0) + (st.rhythm ? 1.2 : 0)
+    const above = 3.5 + (st.fing !== 'off' ? 2.4 : 0) + (st.nums ? 0 : 0)
+    const unit = 4 + above + below + 4.5      // system height in staff spaces
+    const bottomPad = this.pr.float ? 110 : 20
+    let s = (H - 10 - bottomPad) / (nSys * unit)
+    s = Math.min(s, (W - 70) / (per * 22), 15)
+    s = Math.max(s, 8)
+    this.s = s
+    const left = 30 + 5.4 * s, mw = (W - left - 26) / per
+    const sysH = unit * s
+    const totalH = Math.max(nSys * sysH + bottomPad, 0)
+    let g = ''
+    this.sysTops = []
+    this.notePos = []
+    for (let si = 0; si < nSys; si++) {
+      const y0 = si * sysH + above * s + 8    // top staff line
+      this.sysTops.push(si * sysH)
+      g += `<g class="staff">${[0, 1, 2, 3, 4].map(l => `<line x1="24" x2="${left + mw * Math.min(per, n - si * per)}" y1="${y0 + l * s}" y2="${y0 + l * s}" stroke-width="${Math.max(1, s / 10)}"/>`).join('')}</g>`
+      g += `<text x="${26}" y="${y0 + 4.1 * s}" font-size="${6.2 * s}" font-family="serif">𝄞</text>`
+      if (si === 0) g += `<text x="${left - 1.5 * s}" y="${y0 + 1.9 * s}" font-size="${2.3 * s}" font-weight="800" text-anchor="middle">4</text><text x="${left - 1.5 * s}" y="${y0 + 3.9 * s}" font-size="${2.3 * s}" font-weight="800" text-anchor="middle">4</text>`
+      for (let k = 0; k < per; k++) {
+        const mi = si * per + k
+        if (mi >= n) break
+        const x0 = left + k * mw
+        const m = mi + 1
+        g += `<rect class="mbox ${this.inSel(m) ? 'insel' : ''} ${st.tap === m ? 'tap' : ''}" data-mb="${m}" x="${x0}" y="${y0 - above * s + 4}" width="${mw}" height="${sysH - 8}" rx="6"/>`
+        g += `<line x1="${x0 + mw}" x2="${x0 + mw}" y1="${y0}" y2="${y0 + 4 * s}" stroke="#333" stroke-width="${Math.max(1.2, s / 8)}"/>`
+        if (st.nums) g += `<text class="lay-num" x="${x0 + 4}" y="${y0 - (st.fing !== 'off' ? 2.9 : 1.2) * s}" font-size="${1.5 * s}">${m}</text>`
+        if (st.dyn && DYN[mi] !== undefined) g += `<text class="lay-dyn" x="${x0 + 1.6 * s}" y="${y0 + 4 * s + 2.4 * s}" font-size="${2.6 * s}">${DYN[mi]}</text>`
+        const pad = 2.2 * s, inner = mw - 2 * pad
+        let by = y0 + 4 * s + 2.4 * s + (st.dyn ? 1.2 * s : 0)
+        // beats layer
+        if (st.beats) {
+          const ty = by + 2.2 * s
+          for (let b = 0; b < 4; b += st.offbeats ? .5 : 1) {
+            const bx = x0 + pad + b / 4 * inner + .6 * s
+            const lab = b % 1 ? '&' : String(b + 1)
+            g += `<circle class="halo" data-bt="${mi}:${b}" cx="${bx}" cy="${ty - .55 * s}" r="${1.05 * s}"/><text class="lay-count ${b === 0 ? 'one' : ''}" data-btt="${mi}:${b}" x="${bx}" y="${ty}" font-size="${(b % 1 ? 1.2 : 1.55) * s}" text-anchor="middle">${lab}</text>`
+          }
+          by += 2.8 * s
+        }
+        this.mel[mi].forEach(([step, d], j) => {
+          const b = this.mel[mi].slice(0, j).reduce((a, x) => a + x[1], 0)
+          const x = x0 + pad + b / 4 * inner + .6 * s
+          const ev = this.events.findIndex(e => e.mi === mi && e.k === j)
+          this.notePos[ev] = { x, si }
+          if (step === null) { g += `<rect class="note" data-n="${ev}" x="${x - .6 * s}" y="${y0 + 1.5 * s}" width="${1.2 * s}" height="${.55 * s}"/>`; return }
+          const ny = y0 + 4 * s - step * s / 2
+          for (let l = -2; l >= step; l -= 2) g += `<line x1="${x - 1.1 * s}" x2="${x + 1.1 * s}" y1="${y0 + 4 * s - l * s / 2}" y2="${y0 + 4 * s - l * s / 2}" stroke="#444" stroke-width="${Math.max(1, s / 10)}"/>`
+          const hollow = d >= 2, up = step < 4
+          const sx = up ? x + .62 * s : x - .62 * s, sy2 = up ? ny - 3.4 * s : ny + 3.4 * s
+          const marked = st.mark && step === 3
+          g += `<g class="note ${marked ? 'marked' : ''}" data-n="${ev}">`
+          g += `<ellipse cx="${x}" cy="${ny}" rx="${.68 * s}" ry="${.48 * s}" transform="rotate(-22 ${x} ${ny})" ${hollow ? `fill="#fff" stroke="currentColor" stroke-width="${.22 * s}" style="color:inherit"` : ''}/>`
+          if (d < 4) g += `<line x1="${sx}" x2="${sx}" y1="${ny}" y2="${sy2}" stroke="currentColor" stroke-width="${Math.max(1.2, s / 8)}"/>`
+          if (d === .5) g += `<path d="M${sx} ${sy2} q ${.9 * s} ${up ? 1 : -1 * s} ${.7 * s} ${up ? 2.2 * s : -2.2 * s}" stroke="currentColor" fill="none" stroke-width="${Math.max(1.2, s / 7)}"/>`
+          if (d === 3) g += `<circle cx="${x + 1.2 * s}" cy="${ny - .25 * s}" r="${.22 * s}"/>`
+          g += `</g>`
+          if (st.artic && mi === 4 && j === 0) g += `<path d="M${x} ${ny + 1.2 * s} Q ${x + .9 * inner / 4} ${ny + 2.6 * s} ${x + inner / 4} ${ny + 1.2 * s}" fill="none" stroke="#0ca678" stroke-width="${s / 5}"/>`
+          if (st.artic && (mi === 2 && j === 0)) g += `<text x="${x}" y="${ny + 2 * s}" font-size="${1.6 * s}" fill="#d6336c" text-anchor="middle">&gt;</text>`
+          const showF = st.fing === 'all' || (st.fing === 'special' && HARD.has(step))
+          if (showF) g += `<text class="lay-fing" x="${x}" y="${y0 - 1.1 * s}" font-size="${1.45 * s}" text-anchor="middle">${FING[step]}</text>`
+          let ly = y0 + 4 * s + 2.4 * s + (st.dyn ? 1.2 * s : 0) + (st.beats ? 2.8 * s : 0)
+          if (st.names) { g += `<text class="lay-names" x="${x}" y="${ly + 1.6 * s}" font-size="${1.5 * s}" text-anchor="middle">${NAMES[step + 2]}</text>`; ly += 2.6 * s }
+          if (st.rhythm) g += `<rect class="rbar" x="${x - .6 * s}" y="${ly}" width="${d / 4 * inner - .4 * s}" height="${.7 * s}" rx="${.35 * s}"/>`
+        })
+      }
+    }
+    el.innerHTML = `<svg width="${W}" height="${totalH}" style="color:#1b1b1b">${g}</svg>`
+    this.sysH = sysH
+    el.querySelectorAll('.mbox').forEach(r => r.addEventListener('click', ev => { ev.stopPropagation(); if (this.st.open) { this.st.open = null } this.tapMeasure(+r.dataset.mb) }))
+  }
+
+  // ---------- demo playback with predictive scrolling ----------
+  start() {
+    const st = this.st
+    st.playing = true; st.open = null; this.render()
+    const beatMs = 60000 / (112 * st.tempo)
+    const range = st.sel ? [st.sel[0] - 1, st.sel[1] - 1] : [0, this.mel.length - 1]
+    const evs = this.events.map((e, i) => ({ ...e, i })).filter(e => e.mi >= range[0] && e.mi <= range[1])
+    const t0 = performance.now() + (st.countIn ? 4 * beatMs : 0)
+    const startBeat = range[0] * 4, total = (range[1] - range[0] + 1) * 4
+    if (this.pr.float || this.pg.dev === 'phone') { /* nothing extra */ }
+    const tick = (now) => {
+      if (!this.st.playing) return
+      const el = this.scoreEl
+      let beat = (now - t0) / beatMs
+      // count-in dots
+      this.frame.querySelectorAll('.strip .ci i').forEach((d, k) => d.classList.toggle('on', beat < 0 && Math.floor(beat + 4) === k))
+      if (beat >= total) {
+        if (this.st.loop) { this.stop(); this.start(); return }
+        this.stop(); return
+      }
+      const ab = startBeat + Math.max(0, beat)
+      const cur = beat < 0 ? null : evs.find(e => ab >= e.mi * 4 + e.b && ab < e.mi * 4 + e.b + e.d)
+      el.querySelectorAll('.note.cur').forEach(n => n.classList.remove('cur'))
+      el.querySelectorAll('.halo.cur, .lay-count.cur').forEach(n => n.classList.remove('cur'))
+      this.frame.querySelectorAll('.strip .m.cur').forEach(n => n.classList.remove('cur'))
+      if (cur) {
+        el.querySelectorAll(`[data-n="${cur.i}"]`).forEach(n => n.classList.add('cur'))
+        const half = this.st.offbeats ? .5 : 1, bb = Math.floor((ab - cur.mi * 4) / half) * half
+        el.querySelectorAll(`[data-bt="${cur.mi}:${bb}"], [data-btt="${cur.mi}:${bb}"]`).forEach(n => n.classList.add('cur'))
+        this.frame.querySelector(`.strip .m[data-m="${cur.mi + 1}"]`)?.classList.add('cur')
+        // predictive scroll: glide continuously so that the system being played sits in the upper part
+        // of the view and the next system is always fully visible before the current one ends
+        const per = el.clientWidth > 1000 ? 4 : el.clientWidth > 560 ? 3 : 2
+        const sys = Math.floor(cur.mi / per)
+        const within = ((ab / 4) - sys * per) / per            // 0..1 through the current system
+        const target = (sys + within) * this.sysH - el.clientHeight * .18
+        const max = el.scrollHeight - el.clientHeight
+        if (max > 0) el.scrollTop += (Math.max(0, Math.min(max, target)) - el.scrollTop) * .12
+      }
+      this.raf = requestAnimationFrame(tick)
+    }
+    this.raf = requestAnimationFrame(tick)
+  }
+  stop() {
+    cancelAnimationFrame(this.raf)
+    if (!this.st.playing) return
+    this.st.playing = false
+    this.render()
+  }
+}
+build()
+</script>
+</body>
+</html>

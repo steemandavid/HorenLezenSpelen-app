@@ -1,5 +1,17 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-15: 10 voorstellen voor de vormgeving van het oefenscherm
+
+### Wat
+1. **Klikbare voorstellenpagina** `app/public/voorstellen/index.html` (live op `/trompet/voorstellen/`, achter de login): 10 ontwerpen van het oefenscherm met een zelfverzonnen melodie (geen boekmateriaal). Te bekijken als tablet liggend/staand, laptop of telefoon, met een kort of lang stuk en met een van de drie trompet-icoontjes van David. "Op ware grootte" opent een voorstel schermvullend.
+2. In elk voorstel: tabs als één segmentknop, één veld "kies of zoek een stuk" (met filter op status), status per stuk (nieuw, ontdekken, aanleren, bijna klaar, gekend; met een voorstel voor de volgende status), een vaste afspeelbalk (grote play, Boek-track/Trompet, tempo, Aftellen en Herhalen als iconen), ingeklapte groepjes Zin, Lagen, Weergave, Vingers en Metronoom die tonen wat er aan staat en als zwevend paneel openklappen, de aftelbolletjes vóór de maatnummering, en een partituur die in het scherm past en bij lange stukken voorspellend meescrollt (de volgende notenbalk is altijd al zichtbaar).
+3. Test `app/.tests/voorstellen.mjs` (screenshots, ook spelend en uitgeklapt).
+4. Werkplan `docs/vormgeving-plan.md` met de afspraken van David.
+
+### Notes
+- De echte app is nog niet veranderd: eerst kiest David een voorstel en een icoon.
+- Gelukt/Nog niet en Rood/Oranje/Groen vallen weg (David stelt het tempo zelf in); de status per stuk komt in de plaats.
+
 ## 2026-12-14 (sessie 2): les 20 compleet
 
 ### Wat
