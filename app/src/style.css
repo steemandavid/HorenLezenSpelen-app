@@ -23,7 +23,12 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 
 /* ---------- top bar ---------- */
 #top { display: flex; align-items: center; gap: 12px; padding: 8px 14px; background: var(--navy); color: #fff; flex: none; position: relative; z-index: 30; }
-#top .logo { width: 40px; height: 40px; border-radius: 10px; flex: none; }
+#top .logo { width: 40px; height: 40px; border-radius: 10px; display: block; }
+.logowrap { position: relative; flex: none; }
+#syncDot { position: absolute; right: -3px; bottom: -3px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--navy); background: transparent; }
+#syncDot.sync-ok { background: #40c057; }
+#syncDot.sync-busy { background: #fab005; }
+#syncDot.sync-offline { background: #868e96; }
 .tabs { display: inline-flex; padding: 3px; border-radius: 12px; background: rgba(255,255,255,.12); gap: 2px; flex: none; }
 .tabs button { border: 0; background: transparent; color: #b9c7d6; padding: 8px 14px; border-radius: 9px; font-weight: 600; min-height: 40px; }
 .tabs button.on { background: #fff; color: var(--navy); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
@@ -117,6 +122,10 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .stsel button { display: flex; align-items: center; gap: 10px; border: 0; background: transparent; color: var(--d-ink); padding: 8px 8px; border-radius: 8px; text-align: left; min-height: 44px; }
 .stsel button.on { background: var(--d-soft); font-weight: 700; }
 .stsel button small { color: var(--d-mute); font-weight: 400; margin-left: auto; font-size: .8rem; padding-left: 12px; }
+.pop .stats { display: flex; gap: 8px; margin-top: 10px; }
+.pop .stats > div { flex: 1; background: var(--d-panel2); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; }
+.pop .stats b { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.pop .stats small { color: var(--d-mute); font-size: .78rem; }
 .suggest { margin-top: 10px; background: #3b3320; border: 1px solid #806a2a; border-radius: 10px; padding: 8px 10px; font-size: .88rem; line-height: 1.35; }
 .suggest button { margin-top: 6px; border: 0; background: #f0c14b; color: #2b2208; font-weight: 700; border-radius: 8px; padding: 7px 12px; min-height: 36px; }
 

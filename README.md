@@ -69,6 +69,16 @@ Gekozen door David uit 10 voorstellen (`/trompet/voorstellen/`, voorstel 11): vo
 - **Partituur als wit blad**, met bovenaan de maatnummering en ervoor het aftellen. De zoom wordt per stuk en schermgrootte zo gekozen dat het hele stuk op het scherm past, met alle lagen aan (dan verspringt de notenbalk niet bij het aan- of uitzetten van een laag). Past het niet, dan scrolt de partituur **voorspellend** mee: de volgende notenbalk staat altijd al in beeld (`ScoreView.followSystem`).
 - Tests: `scroll.mjs` (voorspellend scrollen op een telefoonscherm), `source.mjs` (stukkenlijst, zoeken, status, aftellen bij zinnen).
 
+## Sync tussen toestellen en oefentijd (2026-12-15)
+
+Zie SPEC §4.13 voor de requirements.
+
+- `app/src/store.ts`: alle opslag loopt hierlangs; elke gesynchroniseerde sleutel krijgt een tijdstempel (`hls:sync:meta`). Statistieken (oefentijd, aantal keer, laatste beurten) staan per toestel in `hls:stats:<toestel>` en worden opgeteld. `migrate()` verhuist bij de eerste start de oude tellingen van een toestel naar zijn eigen statistieken.
+- `app/src/sync.ts`: stuurt gewijzigde sleutels naar `sync.php` en neemt die van de andere toestellen over (nieuwste wint). Gegevens van vóór de sync (tijdstempel 0) worden samengevoegd in plaats van overschreven. Een stip op het icoon toont de toestand: groen gesynchroniseerd, geel bezig, grijs geen verbinding.
+- `app/public/sync.php`: één JSON-bestand per account in `trompet/data/` (op de server), met een dagelijkse reservekopie (14 dagen). `deploy.sh` zet `data/.htaccess` (`Require all denied`), zodat die map niet via het web leesbaar is.
+- `app/src/practice.ts`: de oefentijd. Telt de tijd tussen twee handelingen als die hoogstens 5 minuten is; scherm uit of 5 minuten niets doen = oefenen gedaan.
+- Lokaal testen: `cd app && npx vite build && HLS_DEV_USER=test php -S localhost:8095 -t dist`, dan `node .tests/sync.mjs` (twee toestellen met oude gegevens). De regels van de oefenklok: `node --experimental-strip-types .tests/practice.test.ts`.
+
 ## Naamsvermelding
 
 - **Trompet-icoon** (favicon, app-icoon, kopbalk: `app/public/icon-trompet-*.png`, `favicon-trompet-64.png`, en `voorstellen/trompet-a.png`): van [Flaticon](https://www.flaticon.com), gebruikt onder de gratis Flaticon-licentie, die een naamsvermelding vraagt. De vermelding staat hier en in `app/index.html`, niet zichtbaar in de app (keuze van David).

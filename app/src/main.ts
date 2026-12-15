@@ -7,6 +7,9 @@ import type { IndexEntry, Phrase, Piece } from './types'
 import { LessonView, type Lesson } from './lesson'
 import { TodayView, savePlan } from './today'
 import type { Task, WeekPlan } from './planner'
+import * as store from './store'
+import * as sync from './sync'
+import { PracticeClock, fmtDuration } from './practice'
 
 const DEEL = 'deel1'
 let allPieces: IndexEntry[] = []
@@ -119,12 +122,14 @@ interface Stored {
   marks: number[]
   /** where David stands with the piece: 0 nieuw .. 4 gekend (set by hand; the app only suggests) */
   status?: number
-  /** the last completed passes: tempo and whether only the rhythm was played */
-  plays?: { t: number; r: boolean }[]
+  /** last playing speed used for this piece (taken over on another device) */
+  tempo?: number
+  /** last chosen phrase: 'all' or 'start-end' */
+  sel?: string
 }
-const load = (id: string): Stored =>
-  ({ custom: [], progress: {}, marks: [], ...JSON.parse(localStorage.getItem(`hls:${id}`) || '{}') })
-const save = (id: string, s: Stored) => localStorage.setItem(`hls:${id}`, JSON.stringify(s))
+// counts and the last passes are in the statistics per device (store.ts), not here
+const load = (id: string): Stored => ({ custom: [], progress: {}, marks: [], ...store.getJson<Partial<Stored>>(`hls:${id}`, {}) })
+const save = (id: string, s: Stored) => store.set(`hls:${id}`, s)
 const settingsKey = 'hls:settings'
 
 // ---------- app state ----------
@@ -140,9 +145,13 @@ const opts: PlayOptions = {
   source: 'track', tempo: 0.7, barClick: false, rhythmClick: false, barVolume: 0.7, rhythmVolume: 0.6,
   synthVolume: 0.8, countIn: true, loop: true, rhythmOnly: false,
 }
-Object.assign(opts, JSON.parse(localStorage.getItem(settingsKey) || '{}').opts || {})
-Object.assign(layers, JSON.parse(localStorage.getItem(settingsKey) || '{}').layers || {})
-const persistSettings = () => localStorage.setItem(settingsKey, JSON.stringify({ opts: { ...opts, countIn: countInManual }, layers }))
+function loadSettings() {
+  const st = store.getJson<{ opts?: Partial<PlayOptions>; layers?: Partial<LayerOptions> }>(settingsKey, {})
+  Object.assign(opts, st.opts || {})
+  Object.assign(layers, st.layers || {})
+}
+loadSettings()
+const persistSettings = () => store.set(settingsKey, { opts: { ...opts, countIn: countInManual }, layers })
 /** The count-in as David last set it by hand; a phrase repeats without counting in (wish of David, 2026-12-15). */
 let countInManual = opts.countIn
 function setCountInFor(whole: boolean) {
@@ -158,6 +167,7 @@ const fetchPiece = async (id: string): Promise<Piece> => {
   if (!pieceCache.has(id)) pieceCache.set(id, await fetch(`content/${DEEL}/${id}.json`).then((r) => r.json()))
   return pieceCache.get(id)!
 }
+const clock = new PracticeClock((id, ms) => store.updateMyStats(id, (s) => (s.secs += ms / 1000)))
 const lessonView = new LessonView($('view-lesson'), player)
 const todayView = new TodayView($('view-today'), fetchPiece)
 let activeTask: { task: Task; plan: WeekPlan } | null = null
@@ -170,6 +180,8 @@ function showView(v: View) {
   document.querySelectorAll<HTMLButtonElement>('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.view === v))
   document.body.classList.toggle('in-practice', v === 'practice')
   localStorage.setItem('hls:view', v)
+  if (v === 'practice' && piece) clock.open(piece.id)
+  else clock.close()
   if (v === 'today') todayView.show()
   if (v === 'lesson') void lessonView.show()
   if (v === 'practice') render()
@@ -223,6 +235,13 @@ function finishTask(markDone: boolean) {
 
 // ---------- loading ----------
 async function init() {
+  store.migrate()
+  sync.onStatus.push((st) => { $('syncDot').className = `sync-${st}`; $('syncDot').title = st === 'offline' ? 'Niet gesynchroniseerd (geen verbinding)' : st === 'ok' ? 'Gesynchroniseerd met je andere toestellen' : 'Synchroniseren…' })
+  await sync.initialSync()
+  loadSettings()
+  countInManual = opts.countIn
+  sync.startSync()
+  sync.onRemote.push(remoteChanged)
   const idx: { pieces: IndexEntry[] } = await fetch(`content/${DEEL}/index.json`).then((r) => r.json())
   const lessen: { lessen: Lesson[] } = await fetch(`content/${DEEL}/lessen.json`).then((r) => r.json()).catch(() => ({ lessen: [] }))
   allPieces = idx.pieces
@@ -240,7 +259,7 @@ async function init() {
   selEl.innerHTML = idx.pieces
     .map((p) => `<option value="${p.id}">Les ${p.les}${p.track ? ` · Track ${p.track}` : ''} · ${p.title}</option>`)
     .join('')
-  const last = localStorage.getItem('hls:last')
+  const last = store.getRaw('hls:last')
   if (last && idx.pieces.some((p) => p.id === last)) selEl.value = last
   selEl.onchange = () => openPiece(selEl.value)
   bindControls()
@@ -251,7 +270,7 @@ async function init() {
 
 async function openPiece(id: string) {
   player.stop()
-  localStorage.setItem('hls:last', id)
+  store.set('hls:last', id)
   const [p, xml] = await Promise.all([
     fetchPiece(id),
     fetch(`content/${DEEL}/${id}.musicxml`).then((r) => r.text()),
@@ -266,9 +285,44 @@ async function openPiece(id: string) {
   await score.load(piece, xml)
   player.setPiece(piece)
   syncSource()
+  if (stored.tempo) opts.tempo = stored.tempo
+  const want = stored.sel
   selectWhole()
   syncControls()
   render()
+  // the phrase last chosen for this piece (also on another device)
+  const ph = want && want !== 'all' ? allPhrases().find((x) => `${x.start}-${x.end}` === want) : null
+  if (ph) selectPhrase(ph)
+  if (document.body.classList.contains('in-practice')) clock.open(id)
+}
+
+/** Data changed on another device (sync.ts): show it, but never in the middle of playing. */
+let remotePending = new Set<string>()
+function remoteChanged(keys: string[]) {
+  keys.forEach((k) => remotePending.add(k))
+  if (!player.state.playing) applyRemote()
+}
+function applyRemote() {
+  const keys = [...remotePending]
+  remotePending = new Set()
+  if (!keys.length) return
+  if (keys.includes(settingsKey)) {
+    const tempo = opts.tempo // the speed belongs to the piece
+    loadSettings()
+    opts.tempo = tempo
+    countInManual = opts.countIn
+    if (piece) { setCountInFor(sel.key === 'all'); syncControls(); render() }
+  }
+  if (piece && keys.includes(`hls:${piece.id}`)) {
+    stored = load(piece.id)
+    score.userMarks = new Set(stored.marks)
+    if (stored.tempo && stored.tempo !== opts.tempo) setTempo(stored.tempo)
+    renderPhrases()
+    showProgress()
+    render()
+  }
+  if (keys.some((k) => k === 'hls:week' || k === 'hls:weeks') && $('view-today').classList.contains('on')) todayView.show()
+  if (openPop === 'status') renderStatusPop()
 }
 
 function render() {
@@ -286,12 +340,15 @@ function selectWhole() {
   sel = { a: 0, b: piece.playOrder.length - 1, key: 'all' }
   if (firstMusic < 0) sel.a = 0
   setCountInFor(true)
+  if (stored.sel && stored.sel !== 'all') { stored.sel = 'all'; save(piece.id, stored) }
 }
 
 function selectPhrase(p: Phrase) {
   sel = { a: p.start, b: p.end, key: `${p.start}-${p.end}` }
   tapStart = null
   setCountInFor(false)
+  stored.sel = sel.key
+  save(piece.id, stored)
   afterSelect()
 }
 
@@ -409,7 +466,7 @@ function showProgress() {
 /** A next status the app suggests from the last passes; David confirms it with one tap. */
 function suggestStatus(): { to: number; why: string } | null {
   const st = stored.status ?? 0
-  const plays = stored.plays ?? []
+  const plays = store.totalStats(piece.id).plays
   const last = plays.slice(-3)
   const pct = (t: number) => `${Math.round(t * 100)}%`
   if (last.length === 3 && st <= 2 && last.every((p) => !p.r && p.t >= 1)) return { to: 3, why: `Je speelde dit stuk de laatste 3 keer op vol tempo.` }
@@ -421,14 +478,15 @@ function suggestStatus(): { to: number; why: string } | null {
 function renderStatusPop() {
   const st = stored.status ?? 0
   const sug = suggestStatus()
-  const count = Object.values(stored.progress).reduce((a, p) => a + (p.count ?? 0), 0)
-  const plays = stored.plays ?? []
+  const tot = store.totalStats(piece.id)
+  const count = tot.count
+  const plays = tot.plays
   const tempos = plays.filter((p) => !p.r).map((p) => p.t).sort((a, b) => a - b)
   const usual = tempos.length ? ` · meestal op ${Math.round(tempos[Math.floor(tempos.length / 2)] * 100)}%` : ''
   const pop = $('pop-status')
   pop.innerHTML = `<h4>Waar sta je met dit stuk?</h4><div class="stsel">${STATUS.map(([n, d], i) => `<button data-v="${i}" class="${st === i ? 'on' : ''}"><i class="dot s${i}"></i>${n}<small>${d}</small></button>`).join('')}</div>`
     + (sug ? `<div class="suggest">Voorstel: <b>${STATUS[sug.to][0]}</b>. ${sug.why}<br><button data-v="${sug.to}">Zet op ${STATUS[sug.to][0]}</button></div>` : '')
-    + `<p class="hint">${count}× geoefend${usual}</p>`
+    + `<div class="stats"><div><b>${fmtDuration(tot.secs + clock.pending() / 1000)}</b><small>oefentijd</small></div><div><b>${count}×</b><small>geoefend</small></div>${usual ? `<div><b>${usual.replace(' · meestal op ', '')}</b><small>meestal</small></div>` : ''}</div>`
   pop.querySelectorAll<HTMLButtonElement>('button[data-v]').forEach((b) => (b.onclick = () => {
     stored.status = Number(b.dataset.v)
     save(piece.id, stored)
@@ -453,6 +511,7 @@ function setTempo(t: number) {
   $('tempoVal').innerHTML = `<b>${Math.round(opts.tempo * 100)}%</b><small>♩ = ${Math.round(player.bpm * opts.tempo)}</small>`
   player.update({ tempo: opts.tempo })
   persistSettings()
+  if (piece && stored && stored.tempo !== opts.tempo) { stored.tempo = opts.tempo; save(piece.id, stored) }
 }
 
 // ---------- playback ----------
@@ -468,6 +527,7 @@ function stop() {
   $('play').classList.remove('on')
   $('play').setAttribute('aria-label', 'Afspelen')
   wakeLock?.release?.(); wakeLock = null
+  if (remotePending.size) window.setTimeout(applyRemote, 0)
 }
 
 player.onState = (s) => {
@@ -485,11 +545,8 @@ player.onClock = (q) => {
   countView.update(player.visTicks, q)
 }
 player.onLoop = () => {
-  const pr = (stored.progress[sel.key] ||= {})
-  pr.count = (pr.count ?? 0) + 1
-  stored.plays = [...(stored.plays ?? []), { t: opts.tempo, r: opts.rhythmOnly }].slice(-10)
-  save(piece.id, stored)
-  showProgress()
+  store.updateMyStats(piece.id, (s) => { s.count++; s.plays.push({ t: opts.tempo, r: opts.rhythmOnly, at: Date.now() }) })
+  if (openPop === 'status') renderStatusPop()
 }
 
 // ---------- controls ----------
@@ -563,6 +620,9 @@ function bindControls() {
     if (openPop && !t.closest('.pop') && !t.closest('.chip') && !t.closest('#statusBtn')) closePops()
   })
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePops() })
+  // practice time: every action keeps the session going (scroll by the app itself does not count)
+  for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchmove', 'change']) document.addEventListener(ev, () => clock.action(), { capture: true, passive: true })
+  document.addEventListener('visibilitychange', () => (document.visibilityState === 'visible' ? clock.visible() : clock.hidden()))
   score.onNoteClick = (id, measureIdx) => {
     if ($<HTMLInputElement>('markMode').checked) {
       const n = piece.notes.find((x) => x.id === id)!

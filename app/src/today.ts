@@ -4,12 +4,13 @@ import {
   type CarryItem, type DayPlan, type Task, type WeekPlan,
 } from './planner'
 import type { IndexEntry, Piece } from './types'
+import * as store from './store'
 
 const KEY = 'hls:week'
 const HISTORY = 'hls:weeks'
 
-export const loadPlan = (): WeekPlan | null => JSON.parse(localStorage.getItem(KEY) || 'null')
-export const savePlan = (p: WeekPlan) => localStorage.setItem(KEY, JSON.stringify(p))
+export const loadPlan = (): WeekPlan | null => store.getJson<WeekPlan | null>(KEY, null)
+export const savePlan = (p: WeekPlan) => store.set(KEY, p)
 
 /** Today's date; can be overridden for testing with ?today=YYYY-MM-DD */
 export function todayIso(): string {
@@ -150,9 +151,9 @@ export class TodayView {
         progressColor: (pid, key) => progressOf(pid)[key]?.color,
       })
       if (prev) {
-        const hist = JSON.parse(localStorage.getItem(HISTORY) || '[]')
+        const hist = store.getJson<WeekPlan[]>(HISTORY, [])
         hist.push(prev)
-        localStorage.setItem(HISTORY, JSON.stringify(hist.slice(-30)))
+        store.set(HISTORY, hist.slice(-30))
       }
       savePlan(plan)
       this.showForm = false

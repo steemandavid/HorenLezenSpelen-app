@@ -116,7 +116,8 @@ export class Player {
     else this.startSynth(ctx.currentTime + 0.1)
     this.visTicks = this.buildVisTicks(track)
     this.timer = window.setInterval(() => this.tick(), TICK_MS)
-    const frame = () => { this.updateCursor(); this.onClock?.(this.clock().q); this.raf = requestAnimationFrame(frame) }
+    // one clock reading per frame for both the cursor and the lit beat, so that they never disagree
+    const frame = () => { const c = this.clock(); this.updateCursor(c); this.onClock?.(c.q); this.raf = requestAnimationFrame(frame) }
     this.raf = requestAnimationFrame(frame)
   }
 
@@ -400,18 +401,20 @@ export class Player {
   }
 
   // ---------------- cursor ----------------
-  private updateCursor() {
+  private updateCursor(c = this.clock()) {
     if (!this.ctx || !this.state.playing) return
-    const { q: clockQ, counting } = this.clock()
+    const { q: clockQ, counting } = c
     const q = clockQ ?? 0 // quarter position in slice
     let noteId: string | null = null
     let k = this.state.k
     if (!counting) {
       // keep the event itself: after a repeat the same note ids occur again later in the timeline
       let last: Timeline['notes'][number] | Timeline['rests'][number] | null = null
-      for (const n of this.tl.notes) if (n.t <= q + 1e-6) last = n
-      for (const r of this.tl.rests) if (r.t <= q + 1e-6 && (!last || r.t >= last.t)) last = r
-      for (const m of this.tl.measures) if (m.t <= q + 1e-6) k = m.k
+      // the same margin as the lit beat (beats.ts): a note and its beat light up in the same frame
+      const eps = 1e-3
+      for (const n of this.tl.notes) if (n.t <= q + eps) last = n
+      for (const r of this.tl.rests) if (r.t <= q + eps && (!last || r.t >= last.t)) last = r
+      for (const m of this.tl.measures) if (m.t <= q + eps) k = m.k
       if (last) {
         noteId = last.id
         if (q > last.t + last.dur) noteId = null // in a rest

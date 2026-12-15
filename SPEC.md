@@ -194,12 +194,32 @@ De vingerzetting is zelf een laag met drie standen in de rij Lagen: **Vingers: u
 - Een overzicht per les met de kleuren van alle stukken.
 - Een eenvoudige oefenkalender (welke dagen geoefend, hoeveel minuten).
 
-### 4.13 Synchronisatie tussen toestellen (V2)
-- Voortgang, weekplan, huiswerk, zinsindeling en markeringen worden gesynchroniseerd tussen tablet en telefoons, zodat het ook buitenshuis werkt (bv. bij de les huiswerk invoeren op de telefoon).
-- **Beslissing van David (2026-12-13): via de eigen site**, niet via een aparte server. Een klein script op de LWS-hosting van steeman.be (PHP, zoals de site zelf), achter dezelfde login, bewaart de gegevens per account: de toestellen van david delen ze met elkaar, eline heeft haar eigen gegevens. Elk toestel met internet stuurt zijn wijzigingen en haalt die van de andere op. Nog te testen: mag dat script op de hosting bestanden schrijven. David: "als dat pas in een latere fase is gepland, wacht daar dan op", dus het blijft in fase 3 (V2) staan.
-- De app blijft **offline-first**: alles werkt zonder verbinding en synchroniseert zodra er verbinding is.
-- Eenvoudige beveiliging: dezelfde login als de site, verbinding via HTTPS.
-- V1: gegevens lokaal per toestel (browser, `localStorage`). Daardoor telt elk toestel apart: "14× geoefend" op het ene toestel en "22×" op het andere is samen 36. "× geoefend" telt bovendien elke herhaling (elke keer dat de lus opnieuw begint), niet elke oefenbeurt. Een export/import-knop als tussenoplossing is niet gebouwd.
+### 4.13 Synchronisatie tussen toestellen (V2, gebouwd 2026-12-15)
+**Doel (David, 2026-12-15):** de app naadloos op meerdere toestellen gebruiken (tablet, laptop, telefoon). Wie een oefensessie op het ene toestel stopt, kan ze op het andere verderzetten met dezelfde instellingen, zinnen, markeringen, status en statistieken. De statistieken die al op de verschillende toestellen staan, gaan niet verloren.
+
+**Wat wordt gesynchroniseerd (per account)**
+| Gegeven | Sleutel | Samenvoegen |
+|---|---|---|
+| Instellingen: lagen, vingers, metronoom, volumes, bron (Boek-track/Trompet), aftellen (manueel), herhalen | `hls:settings` | nieuwste wint |
+| Per stuk: eigen zinnen, gemarkeerde noten, status, laatst gebruikte speelsnelheid, laatst gekozen zin, beste tempo | `hls:<stuk>` | nieuwste wint; bij de eerste sync van een toestel worden zinnen en markeringen samengevoegd (unie), status en beste tempo het hoogste |
+| Laatst geopende stuk (overnemen op een ander toestel) | `hls:last` | nieuwste wint |
+| Weekplan (huiswerk, taken, afgevinkt) en eerdere weken | `hls:week`, `hls:weeks` | nieuwste wint; bij de eerste sync: het plan van de recentste les, afgevinkte taken samengevoegd |
+| Statistieken: oefentijd, aantal keer geoefend, tempo van de laatste beurten | `hls:stats:<toestel>` | elk toestel schrijft enkel zijn eigen sleutel; de app telt alle toestellen op. Zo gaat er nooit iets verloren, ook niet als twee toestellen tegelijk offline oefenen. |
+
+Niet gesynchroniseerd: het gekozen tabblad (per toestel), de toestel-id en de sync-boekhouding.
+
+**Oefentijd per stuk**
+- Telt vanaf het openen van een stuk in het tabblad Oefenen tot het sluiten (ander stuk, ander tabblad, app dicht).
+- Elke handeling (tikken, toets, scrollen, instelling, play/stop) houdt de sessie open. Na **5 minuten zonder handeling** of wanneer het **scherm uitgaat** (app op de achtergrond) is het oefenen gedaan: de tijd na de laatste handeling telt niet mee. Afspelen zonder aanraken telt als oefenen zolang er binnen 5 minuten weer een handeling volgt.
+- Getoond in de statistieken (status van het stuk): totale oefentijd van alle toestellen samen.
+
+**Werking**
+- **Offline-first:** alles blijft lokaal werken (`localStorage`); elke wijziging krijgt een tijdstempel. Bij verbinding stuurt het toestel zijn wijzigingen en haalt het die van de andere toestellen op.
+- **Wanneer:** bij het starten van de app (kort wachten, dan verder zonder), 2 seconden na een wijziging, bij terugkeren naar de app, elke minuut zolang de app open is, en bij het wegzetten van de app.
+- **Server:** `sync.php` op de eigen hosting (PHP 8.4, getest 2026-12-15: mag schrijven, ziet de login), achter dezelfde login. Eén bestand per account in `trompet/data/` (niet via het web leesbaar), met een dagelijkse reservekopie (14 dagen). Eline heeft haar eigen gegevens.
+- **Bestaande gegevens:** bij de eerste start van de nieuwe versie verhuist elk toestel zijn eigen tellingen naar zijn eigen statistiekensleutel; bij de eerste sync worden de gegevens per stuk samengevoegd in plaats van overschreven.
+- Wijzigingen van een ander toestel verschijnen meteen (niet tijdens het afspelen: dan na stop). Het stuk wisselt niet vanzelf; bij het starten opent de app wel het laatst geopende stuk, ook als dat op een ander toestel was.
+- Tijdstempels komen van de klok van elk toestel (die staan normaal automatisch juist).
 
 ### 4.14 Later
 - **Microfoonfeedback:** de app luistert mee en kleurt noten groen of rood op toonhoogte en timing; ingebouwde stemapparaat.
@@ -235,7 +255,7 @@ Aandachtspunten bij het uitwerken:
 - **Audio:** Web Audio API voor de gegenereerde trompetklank (sample-based) en voor sample-nauwkeurige metronomen. Tracks vertraagd met behoud van toonhoogte (time-stretching).
 - **Herhalingen en sprongen:** de speelvolgorde wordt één keer berekend in de contentpipeline (Python) en meegeleverd in de JSON. De app gebruikt die lijst voor de cursor, de zinnen, de speelvolgorde-balk en de audiotijdskaart.
 - **Hosting:** https://www.steeman.be/trompet/ op de LWS-hosting (Apache, FTP-deploy), afgeschermd met persoonlijke logins (basic auth; nu: david, eline/lerares). Eventuele andere leerlingen met een eigen boek krijgen een eigen account.
-- **Sync (V2):** een klein script op de bestaande LWS-hosting (PHP), achter dezelfde login, met de gegevens in een bestand per account (beslissing 2026-12-13, §4.13). Een aparte VPS is niet nodig; een REST-service in een container blijft de optie als de hosting het schrijven van bestanden niet toelaat.
+- **Sync (V2):** `sync.php` op de bestaande LWS-hosting, achter dezelfde login, met de gegevens in een bestand per account (beslissing 2026-12-13, gebouwd 2026-12-15, §4.13).
 - **Contentpipeline:** scripts in de repo (PDF naar afbeeldingen, Audiveris, validatie van MusicXML, generator voor de tijdskaarten), met de resultaten als versiebeheerde contentbestanden.
 
 ## 7. Fasering
@@ -244,7 +264,7 @@ Aandachtspunten bij het uitwerken:
 | **0. Proef** ✅ | Les 19, tracks 94 en 95 omgezet en gesynchroniseerd. Werkend prototype met partituur, lagen, metronomen, boek-track, zinnen en tempotrainer (zie README, "Fase 0"). Nog open: notenherkenning op de PDF testen. |
 | **1. Content deel 1** | PDF van deel 1 volledig omzetten, metadata, tijdskaarten, controle |
 | **2. V1-app** (grotendeels ✅, wacht op content) | bibliotheek, partituur, lagen (ritme/toonhoogte/vingers), metronomen, boek-audio, zinnen, tempotrainer, weekplanner, lesintro, voortgang |
-| **3. V2** | articulatie- en dynamieklaag ✅ (2026-12-13, zie §4.3), verloopvisualisatie (pijlen, uitgerold, schema; volgend), speciale oefentypes, sync tussen toestellen (via de eigen site, §4.13) |
+| **3. V2** | articulatie- en dynamieklaag ✅ (2026-12-13, zie §4.3), sync tussen toestellen ✅ (2026-12-15, via de eigen site, §4.13), verloopvisualisatie (pijlen, uitgerold, schema; volgend), speciale oefentypes |
 | **4. Later** | microfoon, opnemen, delen 2, 3 en Bonus, demo-modus (§4.15) |
 
 ## 8. Referentievoorbeeld: *Melodie van de taiga* (deel 1, les 19, track 95, p. 48)
@@ -259,6 +279,6 @@ Gebruikt als acceptatietest voor V1:
 1. Hoeveel lessen telt deel 1, en waar eindigt deel 1 in de PDF? (Volgt uit de scan.)
 2. Bevat de Complete uitgave aparte pagina's met extra ritme-oefeningen (bv. "zie bladzijde 55") die als eigen oefeningen in de app moeten?
 3. Welke vingerzettingsvarianten gebruikt de leraar (bv. alternatieve grepen voor hoge noten)?
-4. Welke server wordt gebruikt voor de sync (V2), en onder welke domeinnaam? **Beantwoord 2026-12-13:** de eigen site (script op de LWS-hosting, achter de bestaande login), zie §4.13. Open: of die hosting het script bestanden mag laten schrijven.
+4. Welke server wordt gebruikt voor de sync (V2), en onder welke domeinnaam? **Beantwoord 2026-12-13:** de eigen site (script op de LWS-hosting, achter de bestaande login), zie §4.13. Getest 2026-12-15: het script mag schrijven en ziet de login.
 5. Moet de gegenereerde trompetklank realistisch zijn (samples), of volstaat een eenvoudige klank?
 6. Demo-modus (§4.15): hoe mag het stuk uit het boek zonder login getoond worden (toestemming, demo-code of een eigen voorbeeldstuk)?

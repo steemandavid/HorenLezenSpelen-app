@@ -12,6 +12,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return
   const url = new URL(req.url)
   if (url.origin !== location.origin) return
+  if (url.pathname.endsWith('.php')) return // sync: always the network, never a cached answer
   if (url.pathname.endsWith('.mp3')) return e.respondWith(audio(req))
   if (req.mode === 'navigate' || /\.(json|musicxml|html)$/.test(url.pathname) || url.pathname.endsWith('/'))
     return e.respondWith(networkFirst(req))

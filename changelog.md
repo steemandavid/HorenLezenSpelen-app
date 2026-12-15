@@ -1,5 +1,20 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-15 (4): oefentijd per stuk en sync tussen toestellen
+
+### Wat
+1. **Oefentijd per stuk** in de statistieken (status van het stuk, samen met "× geoefend" en het gewone tempo). Telt van het openen van een stuk tot het sluiten; na 5 minuten zonder handeling of als het scherm uitgaat is het oefenen gedaan (de tijd na de laatste handeling telt niet).
+2. **Sync tussen toestellen** via `sync.php` op de eigen site, achter de login, per account (requirements in SPEC §4.13). Gesynchroniseerd: instellingen, per stuk de eigen zinnen, markeringen, status, speelsnelheid en laatst gekozen zin, het laatst geopende stuk, het weekplan en de statistieken (per toestel, opgeteld). Offline-first; een stip op het icoon toont de toestand.
+3. **Bestaande gegevens blijven:** elk toestel verhuist zijn tellingen naar zijn eigen statistieken; bij de eerste sync worden zinnen en markeringen samengevoegd, de hoogste status en het beste tempo gehouden.
+4. **Speelsnelheid en zin per stuk:** een stuk opent met de snelheid en de zin waarmee je het laatst oefende (ook op een ander toestel).
+5. **Speler:** de cursor en de oplichtende tel lezen de klok één keer per beeldje en met dezelfde marge (één beeldje lang konden ze verschillen; de rusttest van `beats.mjs` faalde daardoor af en toe).
+6. Tests: `sync.mjs` (twee toestellen, lokaal met `php -S`), `practice.test.ts` (regels van de oefenklok).
+
+### Notes
+- Getest op de hosting (2026-12-15): PHP 8.4, het script ziet de login en mag schrijven in `trompet/data/`.
+- Tijdstempels komen van de klok van elk toestel.
+- Afspelen zonder iets aan te raken telt als oefenen zolang er binnen 5 minuten weer een handeling volgt (regel van David).
+
 ## 2026-12-15 (3): nieuwe vormgeving in de app (voorstel 11)
 
 ### Wat
