@@ -214,6 +214,22 @@ body.full .frame { border-radius: 0; box-shadow: none; }
 .app.t-dark .plist, .app.t-dark .plist .it { background: #232a34; color: var(--ink); }
 .app.t-dark .seg button.on, .app.t-dark .presets button.on { background: #e9edf2; color: #12161c; }
 .app.t-dark .strip .ci i { background: #2c3440; }
+.app.t-navy { --chrome: #16324f; --chromeMute: #b9c7d6; }
+.app .picker.lst { display: flex; gap: 6px; }
+.app .pickbtn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; border: 0; border-radius: 10px; background: rgba(255,255,255,.12); color: var(--chromeFg); min-height: 44px; padding: 0 12px; text-align: left; font-size: 1rem; font-weight: 600; }
+.app .pickbtn .pt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app .pickbtn .pt small { font-weight: 500; color: var(--chromeMute); margin-right: 8px; }
+.app .pickbtn .chev { width: 18px; height: 18px; flex: none; }
+.app .picker.lst .srch { width: 44px; height: 44px; flex: none; border: 0; border-radius: 10px; background: rgba(255,255,255,.12); color: var(--chromeFg); display: grid; place-items: center; }
+.app .picker.lst svg { position: static; color: currentColor; }
+.app .picker.lst .srch svg { width: 22px; height: 22px; }
+.app .plist .qrow { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.app .plist .qrow svg { width: 20px; height: 20px; color: var(--mute); }
+.app .plist .qrow input { flex: 1; font: inherit; font-size: 1rem; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: transparent; color: inherit; }
+.app .plist .items { max-height: 420px; overflow-y: auto; }
+.app.t-dark .plist .filt button { background: transparent; color: var(--ink); border-color: var(--line); }
+.app.t-dark .plist .filt button.on { background: #e9edf2; color: #12161c; }
+.app.t-dark .plist .it:hover { background: #2c3440; }
 .app.t-gold { --chrome: #fffaf0; --chromeFg: #5a4210; --chromeMute: #8d7a55; --bg: #f6efe0; --panel: #fffdf8; --line: #e7dcc3; --ink: #3d2f12; --mute: #8d7a55; --accent: #b8860b; --accentSoft: #fbf0d4; }
 .app.t-gold .hdr { border-bottom: 1px solid var(--line); }
 .app.t-gold .hdr .title { font-family: Georgia, 'Times New Roman', serif; font-size: 1.15rem; font-weight: 700; }
@@ -358,6 +374,9 @@ const P = [
   { name: 'Eén instellingenpaneel met tabs', theme: 't-light', layout: 'stack', order: ['TC1', 'S'], tabsPanel: true, slider: true,
     idea: 'Naast de afspeelbediening (met een tempo-schuifregelaar) staan maar twee knoppen: de zin en "Weergave en klank". Dat laatste opent één paneel met tabbladen: Lagen, Weergave, Vingers, Metronoom.',
     pro: 'Heel compact; tempo traploos met de schuifregelaar.', con: 'Een tik extra om tussen groepen te wisselen.' },
+  { name: 'Jouw keuze: voorstel 2 in donker podium', theme: 't-dark t-navy', layout: 'stack', order: ['TC', 'S'], paperCard: true, pickList: true, markInFing: true,
+    idea: 'Voorstel 2 (alles op één regel) in de stijl van Donker podium, met de donkerblauwe bovenbalk van voorstel 1. Het stuk kies je uit een echte keuzelijst, zonder toetsenbord; het vergrootglas ernaast opent de zoekfunctie. Noten markeren staat nu bij Vingers.',
+    pro: 'Maximale ruimte voor de partituur, het witte blad springt eruit, en geen toetsenbord bij het kiezen van een stuk.', con: 'Wat er precies aan staat in een groepje zie je pas bij openklappen (een blauwe stip toont dat er iets aan staat).' },
 ]
 
 const DEVICES = [['land', 'Tablet liggend', 1180, 820], ['port', 'Tablet staand', 820, 1180], ['laptop', 'Laptop', 1440, 900], ['phone', 'Telefoon', 390, 844]]
@@ -388,8 +407,8 @@ function build() {
   if (app) app.destroy()
   app = new Mock(document.getElementById('stage'), pr, page)
 }
-document.getElementById('prev').onclick = () => go({ p: page.p === 1 ? 10 : page.p - 1 })
-document.getElementById('next').onclick = () => go({ p: page.p === 10 ? 1 : page.p + 1 })
+document.getElementById('prev').onclick = () => go({ p: page.p === 1 ? P.length : page.p - 1 })
+document.getElementById('next').onclick = () => go({ p: page.p === P.length ? 1 : page.p + 1 })
 window.addEventListener('resize', () => app && app.fit())
 
 class Mock {
@@ -423,7 +442,8 @@ class Mock {
       <div class="logo"><img src="${ICONS[this.pg.icon]}" alt=""></div>
       ${pr.theme === 't-gold' ? '<span class="title">Horen, Lezen &amp; Spelen</span>' : ''}
       <nav class="tabs hide-when-playing" role="tablist"><button>Vandaag</button><button class="on">Oefenen</button><button>Les</button></nav>
-      <div class="picker hide-when-playing">${I.search}<input data-a="pick" value="Les 17 · De oude molen" aria-label="Kies of zoek een stuk"></div>
+      ${pr.pickList ? `<div class="picker lst hide-when-playing"><button class="pickbtn" data-a="pickbtn" aria-haspopup="listbox"><span class="pt"><small>Les 17</small>De oude molen</span>${I.chev}</button><button class="srch" data-a="srch" aria-label="Zoek een stuk" title="Zoeken">${I.search}</button></div>`
+        : `<div class="picker hide-when-playing">${I.search}<input data-a="pick" value="Les 17 · De oude molen" aria-label="Kies of zoek een stuk"></div>`}
       <button class="stat" data-a="status"><i class="dot s${st.status}"></i><span class="stxt">${STATUS[st.status][0]}</span></button>
     </div>`
   }
@@ -441,9 +461,9 @@ class Mock {
     const st = this.st
     if (g === 'lagen') { const a = [st.rhythm && 'Ritme', st.names && 'Namen', st.beats && (st.offbeats ? 'Tellen &' : 'Tellen')].filter(Boolean); return a.length ? a.join(' · ') : null }
     if (g === 'weerg') { const a = [st.nums && 'Maatnrs', st.artic && 'Artic.', st.dyn && 'Dynamiek'].filter(Boolean); return a.length ? a.join(' · ') : null }
-    if (g === 'fing') return st.fing === 'off' ? null : st.fing === 'all' ? 'Alle' : 'Moeilijke'
+    if (g === 'fing') { const f = st.fing === 'off' ? null : st.fing === 'all' ? 'Alle' : 'Moeilijke'; return this.pr.markInFing && st.mark ? (f ? f + ' · markeren' : 'Markeren') : f }
     if (g === 'metro') { const a = [st.barClick && 'Maat', st.rhythmClick && 'Ritme'].filter(Boolean); return a.length ? a.join(' + ') : null }
-    if (g === 'zin') return (st.sel ? `Maat ${st.sel[0]} tot ${st.sel[1]}` : 'Hele stuk') + (st.mark ? ' · markeren' : '')
+    if (g === 'zin') return (st.sel ? `Maat ${st.sel[0]} tot ${st.sel[1]}` : 'Hele stuk') + (st.mark && !this.pr.markInFing ? ' · markeren' : '')
     if (g === 'all') return [this.sum('lagen'), this.sum('fing') && 'Vingers', this.sum('metro') && 'Metronoom'].filter(Boolean).join(' · ') || 'Alles uit'
   }
   chip(g, icon, label) {
@@ -511,12 +531,12 @@ class Mock {
     const st = this.st
     if (g === 'lagen') return this.sw('rhythm', 'Ritme', 'balkjes onder de noten') + this.sw('names', 'Notennamen', 'do re mi') + this.sw('beats', 'Tellen', '1 2 3 4') + this.sw('offbeats', 'met &amp;', '1 &amp; 2 &amp;', true)
     if (g === 'weerg') return this.sw('nums', 'Maatnummers') + this.sw('artic', 'Articulatie', 'bogen, accenten') + this.sw('dyn', 'Dynamiek', 'p, mf, f')
-    if (g === 'fing') return `<div class="seg">${[['off', 'Uit'], ['special', 'Moeilijke'], ['all', 'Alle']].map(([v, l]) => `<button data-a="fing" data-v="${v}" class="${st.fing === v ? 'on' : ''}">${l}</button>`).join('')}</div><p class="hint">Moeilijke: enkel bij noten die nieuw of lastig zijn.</p>`
+    if (g === 'fing') return `<div class="seg">${[['off', 'Uit'], ['special', 'Moeilijke'], ['all', 'Alle']].map(([v, l]) => `<button data-a="fing" data-v="${v}" class="${st.fing === v ? 'on' : ''}">${l}</button>`).join('')}</div><p class="hint">Moeilijke: enkel bij noten die nieuw of lastig zijn.</p>${this.pr.markInFing ? this.sw('mark', 'Noten markeren', 'tik op een noot') + '<p class="hint">Gemarkeerde noten krijgen de oranje kleur, net als de moeilijke.</p>' : ''}`
     if (g === 'metro') return `<div class="opt ${st.barClick ? 'on' : ''}" data-a="sw" data-k="barClick"><span class="sw"></span>Maat<input type="range" min="0" max="1" step=".05" value="${st.barVol}" data-a="vol" data-k="barVol" aria-label="Volume maattik"></div>
       <div class="opt ${st.rhythmClick ? 'on' : ''}" data-a="sw" data-k="rhythmClick"><span class="sw"></span>Ritme<input type="range" min="0" max="1" step=".05" value="${st.rhyVol}" data-a="vol" data-k="rhyVol" aria-label="Volume ritmetik"></div>
       <div class="opt"><span style="width:42px"></span>Klank<input type="range" min="0" max="1" step=".05" value="${st.synthVol}" data-a="vol" data-k="synthVol" aria-label="Volume klank"></div>`
     if (g === 'zin') return `<div class="seg"><button data-a="whole" class="${st.sel ? '' : 'on'}">Hele stuk</button><button class="${st.sel ? 'on' : ''}" disabled>${st.sel ? `Maat ${st.sel[0]} tot ${st.sel[1]}` : 'Eigen zin'}</button></div>
-      <p class="hint">Eigen zin: tik op de beginmaat en daarna op de eindmaat, in de partituur of in de maatnummering.</p>${this.sw('mark', 'Noten markeren', 'tik op een noot')}`
+      <p class="hint">Eigen zin: tik op de beginmaat en daarna op de eindmaat, in de partituur of in de maatnummering.</p>${this.pr.markInFing ? '' : this.sw('mark', 'Noten markeren', 'tik op een noot')}`
     if (g === 'all') {
       const tabs = ['Lagen', 'Weergave', 'Vingers', 'Metronoom'], keys = ['lagen', 'weerg', 'fing', 'metro']
       return `<div class="ptabs">${tabs.map((t, i) => `<button data-a="ptab" data-v="${i}" class="${st.ptab === i ? 'on' : ''}">${t}</button>`).join('')}</div>${this.panel(keys[st.ptab])}`
@@ -542,16 +562,23 @@ class Mock {
     if (!inRail && (this.pr.popUp || anchor.closest('.floatT') || top + pop.offsetHeight > fh - 6)) top = Math.max(6, y - pop.offsetHeight - 8)
     pop.style.left = Math.max(6, left) + 'px'; pop.style.top = top + 'px'
   }
-  showList(q) {
+  showList(q, search = false) {
     this.frame.querySelector('.plist')?.remove()
     const box = this.frame.querySelector('.picker'), st = this.st
-    let h = `<div class="plist"><div class="filt">${[[-1, 'Alle'], ...STATUS.map((s, i) => [i, s[0]])].map(([v, l]) => `<button data-a="filter" data-v="${v}" class="${st.filter === v ? 'on' : ''}">${l}</button>`).join('')}</div>`
+    this.q = q
+    let h = `<div class="plist">${search ? `<div class="qrow">${I.search}<input data-a="q" placeholder="Zoek titel of track…" aria-label="Zoek een stuk"></div>` : ''}<div class="filt">${[[-1, 'Alle'], ...STATUS.map((s, i) => [i, s[0]])].map(([v, l]) => `<button data-a="filter" data-v="${v}" class="${st.filter === v ? 'on' : ''}">${l}</button>`).join('')}</div><div class="items">${this.items(q)}</div></div>`
+    box.insertAdjacentHTML('beforeend', h)
+    if (search) box.querySelector('[data-a="q"]').focus()
+  }
+  items(q) {
+    const st = this.st
+    let h = ''
     PIECES.forEach(g => {
       const items = g.list.filter(([t, s]) => (st.filter < 0 || s === st.filter) && t.toLowerCase().includes(q.toLowerCase()))
       if (!items.length) return
       h += `<div class="grp">Les ${g.les}</div>` + items.map(([t, s]) => `<button class="it" data-a="pickit"><i class="dot s${s}"></i>${t}<small>${STATUS[s][0]}</small></button>`).join('')
     })
-    box.insertAdjacentHTML('beforeend', h + '</div>')
+    return h || '<div class="grp">Geen stukken gevonden</div>'
   }
 
   // ---------- events ----------
@@ -580,7 +607,9 @@ class Mock {
       case 'whole': st.sel = null; st.tap = null; rerender(); break
       case 'drawer': this.drawerOpen = !this.drawerOpen; st.open = null; rerender(); break
       case 'm': this.tapMeasure(+t.dataset.m); break
-      case 'filter': st.filter = +t.dataset.v; this.showList(this.frame.querySelector('.picker input').value === 'Les 17 · De oude molen' ? '' : this.frame.querySelector('.picker input').value); break
+      case 'filter': st.filter = +t.dataset.v; this.frame.querySelectorAll('.plist .filt button').forEach(b => b.classList.toggle('on', +b.dataset.v === st.filter)); this.frame.querySelector('.plist .items').innerHTML = this.items(this.q || ''); break
+      case 'pickbtn': if (this.frame.querySelector('.plist')) this.frame.querySelector('.plist').remove(); else this.showList(''); break
+      case 'srch': this.showList('', true); break
       case 'pickit': this.frame.querySelector('.plist')?.remove(); break
       case 'vol': break
     }
@@ -588,6 +617,7 @@ class Mock {
   onInput(e) {
     const t = e.target, st = this.st
     if (t.dataset.a === 'pick') { this.showList(t.value); return }
+    if (t.dataset.a === 'q') { this.q = t.value; this.frame.querySelector('.plist .items').innerHTML = this.items(t.value); return }
     if (t.dataset.a === 'tslide') { st.tempo = +t.value / 100; const v = this.frame.querySelector('.tempo .val'); v.innerHTML = `<b>${t.value}%</b><small>♩ = ${Math.round(112 * st.tempo)}</small>`; return }
     if (t.dataset.a === 'vol') st[t.dataset.k] = +t.value
   }

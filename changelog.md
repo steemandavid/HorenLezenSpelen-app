@@ -1,5 +1,11 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-15 (2): voorstel 11, de keuze van David
+
+### Wat
+1. **Voorstel 11** op `/trompet/voorstellen/?p=11`: voorstel 2 (alles op één regel) in de stijl van Donker podium, met de donkerblauwe bovenbalk van voorstel 1. Het stuk kies je uit een echte keuzelijst (geen schermtoetsenbord op de tablet); een vergrootglas ernaast opent de zoekfunctie in dezelfde lijst. Noten markeren staat bij Vingers in plaats van bij Zin.
+2. Test `app/.tests/voorstel11.mjs` (lijst, zoeken, Vingers met markeren, telefoon).
+
 ## 2026-12-15: 10 voorstellen voor de vormgeving van het oefenscherm
 
 ### Wat
