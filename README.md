@@ -81,7 +81,7 @@ Zie SPEC §4.13 voor de requirements.
 
 ## Solo-editor (2026-12-15)
 
-Zelf noten schrijven in de solomaten van een stuk (SPEC §4.16). `app/src/solo.ts` is de logica zonder scherm: het gegevensmodel (noten in zestienden per maat), de bewerkingen, de toonsets, de voorbeeldsolo en `applySolo`, die de solo in een kopie van het stuk (noten voor speler en lagen) en in de MusicXML (noten, rusten, voortekens, waardestrepen, overbindingen) schrijft. `app/src/soloedit.ts` is de knoppenbalk en het tikken; `ScoreView.editHit` (score.ts) zet een tik om in maat, plaats en hoogte. Opslag per stuk in `hls:solo:<stuk>` (gesynchroniseerd). Test: `app/.tests/solo.mjs` (dev-server).
+Zelf noten schrijven in de solomaten van een stuk (SPEC §4.16). `app/src/solo.ts` is de logica zonder scherm: het gegevensmodel (noten in zestienden per maat), de bewerkingen, de toonsets, de voorbeeldsolo en `applySolo`, die de solo in een kopie van het stuk (noten voor speler en lagen) en in de MusicXML (noten, rusten, voortekens, waardestrepen, overbindingen) schrijft. `app/src/soloedit.ts` is de knoppenbalk en het tikken; `ScoreView.editHit` (score.ts) zet een tik om in maat, plaats en hoogte. Opslag per stuk in `hls:solo:<stuk>` (gesynchroniseerd). Test: `app/.tests/solo.mjs` en `app/.tests/solomelody.mjs` (de voorbeeldsolo, 200 keer met een vaste toevalsreeks; beide tegen de dev-server).
 
 ## Naamsvermelding
 

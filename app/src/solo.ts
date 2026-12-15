@@ -351,50 +351,163 @@ export function applySolo(piece: Piece, xml: string, solo: Solo): { piece: Piece
 
 // ---------- example solo ----------
 
+/** A note of the melody while varying it: q = place in the tone set (fractional: between two tones). */
+interface Cell { p: number; d: number; q: number; t?: boolean }
+
 /**
- * An example solo to start from: rhythms taken from the piece itself, tones from the set, moving
- * mostly by step; every fourth measure and the last one end on a long note, the last one on the
- * tone the piece ends with (or the nearest tone of the set).
+ * Place of a pitch in the tone set, as a number: 3 = the fourth tone, 3.5 = halfway to the fifth.
+ * Outside the set it goes on at the average step size, so the shape of a melody survives.
+ */
+export function placeOf(tones: Tone[], midi: number): number {
+  const n = tones.length
+  if (n < 2) return 0
+  const avg = (tones[n - 1].midi - tones[0].midi) / (n - 1) || 2
+  if (midi <= tones[0].midi) return (midi - tones[0].midi) / avg
+  if (midi >= tones[n - 1].midi) return n - 1 + (midi - tones[n - 1].midi) / avg
+  const k = tones.findIndex((t) => t.midi >= midi)
+  const a = tones[k - 1], b = tones[k]
+  return k - 1 + (midi - a.midi) / (b.midi - a.midi)
+}
+/** Back to a tone of the set; beyond an end the melody turns around instead of sticking to one tone. */
+const toIndex = (q: number, n: number) => {
+  let i = Math.round(q)
+  if (n < 2) return 0
+  while (i < 0 || i > n - 1) i = i < 0 ? -i : 2 * (n - 1) - i
+  return i
+}
+
+/**
+ * The melody of the piece as material: its measures in playing order (each once), only full
+ * measures that are mostly notes (no intro, opmaat or a measure that is mostly rests).
+ */
+function themeOf(piece: Piece, tones: Tone[]): Cell[][] {
+  const seen = new Set<number>()
+  const out: Cell[][] = []
+  for (const mi of piece.playOrder) {
+    const m = piece.measures[mi]
+    if (seen.has(mi) || m.fill || m.intro || m.pickup) continue
+    seen.add(mi)
+    const cells = piece.notes.filter((n) => n.measure === mi)
+      .map((n) => ({ p: frac(n.pos) * 4, d: frac(n.dur) * 4, q: placeOf(tones, n.midi), t: n.tieStart || undefined }))
+    if (!cells.length || !cells.every((c) => Number.isInteger(c.p) && VALUES.includes(c.d))) continue
+    if (cells.reduce((a, c) => a + c.d, 0) * 2 < measureLen(piece, mi)) continue
+    out.push(cells)
+  }
+  return out
+}
+
+type Kind = 'thema' | 'sequens' | 'ontwikkeling' | 'slot'
+
+/**
+ * An example solo that builds on the melody of the piece (wish of David, 2026-12-15): the solo
+ * measures are cut into phrases of four, and every phrase takes four measures of the piece's own
+ * melody and varies them, as a soloist would:
+ * - the first phrase quotes the theme, with a few ornaments (thema);
+ * - the middle phrases repeat it a tone higher or lower (sequens), or develop it: the melody turned
+ *   upside down, the rhythm of another measure, notes split into passing tones or merged (ontwikkeling);
+ * - the last phrase comes back to the theme and closes (slot).
+ * Each phrase ends on a held note: halfway on the fifth of the closing tone, at the end on the tone
+ * the piece itself ends with. Every tone is from the chosen set; where the melody goes beyond the
+ * set, the phrase is moved up or down so that its shape stays.
  */
 export function exampleSolo(piece: Piece, tones: Tone[], rnd: () => number = Math.random): Solo {
   const fill = fillMeasures(piece)
   if (!fill.length || !tones.length) return {}
-  // rhythms of the piece: measures of full length with notes on the sixteenth grid
-  const rhythms: { p: number; d: number }[][] = []
-  for (const m of piece.measures) {
-    if (m.fill || m.intro || m.pickup) continue
-    const ns = piece.notes.filter((n) => n.measure === m.idx)
-    const r = ns.map((n) => ({ p: frac(n.pos) * 4, d: frac(n.dur) * 4 }))
-    if (r.length && r.every((x) => Number.isInteger(x.p) && VALUES.includes(x.d))) rhythms.push(r)
-  }
-  const fallback = (len: number) => [[{ p: 0, d: 4 }, { p: 4, d: 4 }, { p: 8, d: 8 }], [{ p: 0, d: 2 }, { p: 2, d: 2 }, { p: 4, d: 4 }, { p: 8, d: 4 }, { p: 12, d: 4 }]].map((r) => r.filter((x) => x.p + x.d <= len))
+  const n = tones.length
+  let theme = themeOf(piece, tones)
+  if (!theme.length) theme = [[{ p: 0, d: 4, q: 0 }, { p: 4, d: 4, q: 1 }, { p: 8, d: 8, q: 2 }]]
+  const chunks: Cell[][][] = []
+  for (let k = 0; k < theme.length; k += 4) chunks.push(theme.slice(k, k + 4))
+  const chance = (x: number) => rnd() < x
   const pick = <T,>(a: T[]) => a[Math.floor(rnd() * a.length)]
-  const last = [...piece.notes].sort((a, b) => b.measure - a.measure || frac(b.pos) - frac(a.pos))[0]
-  const end = last ? tones.reduce((b, t) => (Math.abs(t.midi - last.midi) < Math.abs(b.midi - last.midi) ? t : b), tones[0]) : tones[0]
-  let i = Math.max(0, tones.indexOf(end))
+
+  // the closing tone: the last note the piece plays; the fifth above it for the half closes
+  const lastMi = [...piece.playOrder].reverse().find((mi) => piece.notes.some((x) => x.measure === mi))
+  const lastNote = piece.notes.filter((x) => x.measure === lastMi).sort((a, b) => frac(b.pos) - frac(a.pos))[0]
+  const finalPc = lastNote ? lastNote.midi % 12 : tones[0].midi % 12
+  const nearestWith = (pc: number, q: number) => {
+    const ks = tones.map((t, k) => k).filter((k) => tones[k].midi % 12 === pc)
+    return ks.length ? ks.reduce((b, k) => (Math.abs(k - q) < Math.abs(b - q) ? k : b)) : null
+  }
+
+  // phrases of four measures; a last phrase of one measure joins the one before
+  const phrases: number[][] = []
+  for (let k = 0; k < fill.length; k += 4) phrases.push(fill.slice(k, k + 4))
+  if (phrases.length > 1 && phrases[phrases.length - 1].length === 1) phrases[phrases.length - 2].push(...phrases.pop()!)
+
   const out: Solo = {}
-  fill.forEach((mi, k) => {
-    const len = measureLen(piece, mi)
-    const fit = rhythms.filter((r) => r.every((x) => x.p + x.d <= len))
-    let r = (fit.length ? pick(fit) : pick(fallback(len))).map((x) => ({ ...x }))
-    const closing = k === fill.length - 1 || k % 4 === 3
-    if (closing) {
-      // a long note at the end of the phrase: the first notes of the rhythm, then held to the end
-      const head = r.filter((x) => x.p + x.d <= len / 2)
-      r = [...head, { p: len / 2, d: len / 2 }].filter((x) => fitLen(x.d) === x.d)
-    }
-    const ns: SoloNote[] = []
-    r.forEach((x, j) => {
-      const isEnd = k === fill.length - 1 && j === r.length - 1
-      if (isEnd) i = tones.indexOf(end)
-      else {
-        const step = pick([-2, -1, -1, 0, 1, 1, 2])
-        i = Math.max(0, Math.min(tones.length - 1, i + step))
+  let prevShift = 0
+  phrases.forEach((ph, j) => {
+    const kind: Kind = j === 0 ? 'thema' : j === phrases.length - 1 ? 'slot' : pick(['sequens', 'ontwikkeling'] as Kind[])
+    const src = chunks[j % chunks.length]
+    const want = kind === 'sequens' ? pick([-2, -1, 1, 2]) : kind === 'ontwikkeling' ? pick([-1, 0, 1]) : 0
+    ph.forEach((mi, k) => {
+      const len = measureLen(piece, mi)
+      // the last phrase ends with the end of the theme; the others take the chunk in order
+      const from = kind === 'slot' ? src[(src.length - ph.length + k + src.length * 4) % src.length] : src[k % src.length]
+      let cells = from.filter((c) => c.p + c.d <= len).map((c) => ({ ...c }))
+      if (kind === 'ontwikkeling') {
+        if (chance(0.4)) { const q0 = cells[0].q; cells.forEach((c) => (c.q = q0 - (c.q - q0))) } // upside down
+        if (chance(0.3)) {
+          // the rhythm of another measure of the piece, the tones of this one
+          const other = pick(theme).filter((c) => c.p + c.d <= len)
+          const qs = cells.map((c) => c.q)
+          cells = other.map((c, x) => ({ p: c.p, d: c.d, q: qs[Math.min(qs.length - 1, Math.floor((x * qs.length) / other.length))] }))
+        }
       }
-      const t = tones[i]
-      ns.push({ p: x.p, d: x.d, s: t.s, a: t.a, o: t.o })
+      // ornaments: a long note split into the note and a passing tone, two short notes merged
+      const split = kind === 'thema' || kind === 'slot' ? 0.2 : 0.35
+      const merge = kind === 'ontwikkeling' ? 0.3 : 0.15
+      const res: Cell[] = []
+      cells.forEach((c, x) => {
+        const next = cells[x + 1]
+        const half = c.d === 16 ? 8 : c.d === 8 ? 4 : c.d === 4 ? 2 : c.d === 6 ? 4 : 0
+        if (half && !c.t && chance(split)) {
+          const dir = next ? Math.sign(next.q - c.q) || pick([-1, 1]) : pick([-1, 1])
+          res.push({ p: c.p, d: half, q: c.q }, { p: c.p + half, d: c.d - half, q: c.q + dir })
+        } else res.push({ ...c })
+      })
+      for (let x = 0; x + 1 < res.length; x++) {
+        const a = res[x], b = res[x + 1]
+        if (a.d === 2 && b.d === 2 && a.p % 4 === 0 && b.p === a.p + 2 && !a.t && chance(merge)) { a.d = 4; res.splice(x + 1, 1) }
+      }
+      cells = res
+      // up or down so that the measure stays in the set (little jumping between measures)
+      let best = want, cost = Infinity
+      for (let s = -6; s <= 6; s++) {
+        const outside = cells.filter((c) => c.q + s < -0.4 || c.q + s > n - 0.6).length
+        const cst = outside * 10 + Math.abs(s - want) * 2 + Math.abs(s - prevShift)
+        if (cst < cost) { cost = cst; best = s }
+      }
+      prevShift = best
+      cells.forEach((c) => (c.q += best))
+      // the end of a phrase: the last note held to the end of the measure, on the fifth or the closing tone
+      const lastOfPhrase = k === ph.length - 1
+      const lastOfSolo = lastOfPhrase && j === phrases.length - 1
+      if (lastOfSolo) {
+        const head = cells.filter((c) => c.p + c.d <= len / 2)
+        const q = nearestWith(finalPc, head.length ? head[head.length - 1].q : n / 2)
+        cells = fitLen(len / 2) === len / 2 ? [...head, { p: len / 2, d: len / 2, q: q ?? 0 }] : head
+      } else if (lastOfPhrase) {
+        // a measure that already ends on a long note keeps it; otherwise the first half, then held
+        const c = cells[cells.length - 1]
+        const pc = j % 2 === 0 ? (finalPc + 7) % 12 : finalPc
+        if (c && c.d >= 4 && c.p + c.d === len) {
+          c.q = nearestWith(pc, c.q) ?? c.q
+        } else if (fitLen(len / 2) === len / 2) {
+          const head = cells.filter((x) => x.p + x.d <= len / 2)
+          const q = nearestWith(pc, head.length ? head[head.length - 1].q : c?.q ?? n / 2)
+          cells = [...head, { p: len / 2, d: len / 2, q: q ?? 0 }]
+        }
+      }
+      const ns: SoloNote[] = cells.map((c) => {
+        const t = tones[toIndex(c.q, n)]
+        return { p: c.p, d: c.d, s: t.s, a: t.a, o: t.o, ...(c.t ? { t: true } : {}) }
+      })
+      // a tie only where the next note follows right away at the same pitch
+      ns.forEach((x, k2) => { const y = ns[k2 + 1]; if (x.t && !(y && y.p === x.p + x.d && midiOf(y) === midiOf(x))) delete x.t })
+      out[mi] = ns
     })
-    out[mi] = ns
   })
   return out
 }

@@ -1,5 +1,12 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-15 (9): voorbeeldsolo bouwt voort op de melodie van het stuk
+
+### Wat
+- De knop **Voorbeeld** van de solo-editor maakte losse ritmes met willekeurige stappen: klopte met de maat, maar niet met het stuk (feedback David). Nu (`exampleSolo` in `solo.ts`): zinnen van vier maten, elk gebouwd op vier maten van de eigen melodie: thema met versieringen, sequens (een toon hoger/lager), uitwerking (omkering, ritme van een andere maat, doorgangsnoten, samengevoegde noten), slot met het einde van het thema. Zinseinden op een lange noot (kwint halverwege, slottoon op het einde).
+- Toonhoogten worden als plaats in de toonset bewaard (`placeOf`), zodat de vorm van de melodie blijft ook in een klein kader; een zin die buiten het kader valt schuift op.
+- Test `solomelody.mjs`: 200 voorbeelden, allemaal in het kader, eerste zin volgt het ritme van het thema, slot op do, elke zin eindigt op een lange noot, geen grote sprongen, telkens anders.
+
 ## 2026-12-15 (8): solo-editor, knop Wis maat
 
 - Nieuwe knop **Wis maat** in de bewerkbalk: wist alle noten in de maat van de gekozen noot (ongedaan te maken met ↶). Test in `solo.mjs`.
