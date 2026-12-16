@@ -67,9 +67,58 @@ export class ScoreView {
   onExerciseTap: ((e: MouseEvent) => boolean) | null = null
   /** while tapping along with a klapduet, a tap on the score is a beat, not a choice of measure */
   swallowClicks = false
+  /**
+   * Dragging over measures (wish of David, 2026-12-16): from the measure where the drag starts to the one
+   * under the finger now (null: the drag was cancelled, e.g. the browser scrolls); done = the finger is
+   * lifted. Return false when dragging does not choose measures now (solo editor, exercise, ...).
+   * A drag that stays in one measure is a tap (onMeasureClick).
+   */
+  onMeasureDrag: ((from: number, to: number | null, done: boolean) => boolean | void) | null = null
+  private drag: { from: number; to: number; moved: boolean; id: number } | null = null
+  private eatClick = false // a tap or drag was just handled: the click of that same gesture is ignored
 
   constructor(private el: HTMLElement) {
-    el.addEventListener('click', (e) => this.handleClick(e))
+    el.addEventListener('click', (e) => {
+      if (this.eatClick) { this.eatClick = false; return }
+      this.handleClick(e)
+    })
+    el.addEventListener('pointerdown', (e) => {
+      this.drag = null
+      this.eatClick = false // a new gesture
+      if (this.swallowClicks || this.editing || e.button > 0) return
+      const m = this.measureAt(e.clientX, e.clientY)
+      if (m !== null) this.drag = { from: m, to: m, moved: false, id: e.pointerId }
+    })
+    el.addEventListener('pointermove', (e) => {
+      const d = this.drag
+      if (!d || d.id !== e.pointerId) return
+      const m = this.measureAt(e.clientX, e.clientY)
+      if (m === null || m === d.to) return
+      if (this.onMeasureDrag?.(d.from, m, false) === false) { this.drag = null; return }
+      d.to = m
+      d.moved = true
+    })
+    const end = (e: PointerEvent, cancelled: boolean) => {
+      const d = this.drag
+      if (!d || d.id !== e.pointerId) return
+      this.drag = null
+      if (!d.moved) {
+        // a tap: handled here, not on the click (on a touchscreen the browser does not always send one)
+        if (!cancelled) { this.eatClick = true; this.handleClick(e) }
+        return
+      }
+      this.eatClick = true
+      this.onMeasureDrag?.(d.from, cancelled ? null : d.to, true)
+    }
+    el.addEventListener('pointerup', (e) => end(e, false))
+    el.addEventListener('pointercancel', (e) => end(e, true))
+  }
+
+  /** The measure (index) under a point of the screen, or null. */
+  private measureAt(x: number, y: number): number | null {
+    const m = document.elementFromPoint(x, y)?.closest('g.measure')
+    if (!m || !this.el.contains(m) || !/^m\d+$/.test(m.id)) return null
+    return Number(m.id.slice(1))
   }
 
   async load(piece: Piece, xml: string) {
@@ -473,10 +522,6 @@ export class ScoreView {
       if (n) { this.onNoteClick?.(n.id, n.measure); return }
     }
     const mG = t.closest('g.measure')
-    if (mG) {
-      const first = mG.querySelector('g.note')
-      const n = first && this.piece.notes.find((x) => x.id === first.id)
-      if (n) this.onMeasureClick?.(n.measure)
-    }
+    if (mG && /^m\d+$/.test(mG.id)) this.onMeasureClick?.(Number(mG.id.slice(1)))
   }
 }

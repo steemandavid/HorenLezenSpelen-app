@@ -87,6 +87,12 @@ Zie SPEC §4.13 voor de requirements.
 
 Groepje **Opdracht** in het oefenscherm (SPEC §4.11). `app/src/exercises.ts` bevat de logica (volgorde van de quiz, keuzenamen, komma's van het boek, het kommavoorstel), `app/src/exerciseview.ts` de balk en de tekens op de partituur; `ScoreView.onExerciseTap` geeft de tikken op de partituur door. Welke opdracht het boek bij een stuk geeft, staat in de header van het `.hls`-bestand: `exercise: notennamen` of `exercise: kommas`. Test: `app/.tests/exercises.mjs`.
 
+## Tikken, slepen, echo in de planner, klankvoorbeeld (2026-12-16)
+
+- **Partituur:** tikken op een maat speelt af vanaf daar (`playFromMeasure` in `main.ts`), slepen over maten maakt een eigen zin (`ScoreView.onMeasureDrag`, `measureDrag`). De tik wordt bij het loslaten afgehandeld, de klik die erop volgt genegeerd. Test `app/.tests/taps.mjs` (muis en aanraakscherm).
+- **Echo-oefeningen** staan in de stukkenlijst (`openEcho`), niet meer in het tabblad Les. De weekplanner maakt taken `echo` en `opdracht` (`planner.ts`, huiswerkformulier in `today.ts`). Test `app/.tests/weekex.mjs`.
+- **Klankvoorbeeld:** `app/public/voorstellen/klank.html` met opnames in `app/public/klank/<set>/<midi>.mp3` (klinkende toonhoogte, midi 52 tot 82; uit midi-js-soundfonts, CC BY 3.0 / CC BY-SA 3.0, naamsvermelding in de pagina).
+
 ## Solo-editor (2026-12-15)
 
 Zelf noten schrijven in de solomaten van een stuk (SPEC §4.16). `app/src/solo.ts` is de logica zonder scherm: het gegevensmodel (noten in zestienden per maat), de bewerkingen, de toonsets, de voorbeeldsolo en `applySolo`, die de solo in een kopie van het stuk (noten voor speler en lagen) en in de MusicXML (noten, rusten, voortekens, waardestrepen, overbindingen) schrijft. `app/src/soloedit.ts` is de knoppenbalk en het tikken; `ScoreView.editHit` (score.ts) zet een tik om in maat, plaats en hoogte. Opslag per stuk in `hls:solo:<stuk>` (gesynchroniseerd). Test: `app/.tests/solo.mjs` en `app/.tests/solomelody.mjs` (de voorbeeldsolo, 200 keer met een vaste toevalsreeks; beide tegen de dev-server).

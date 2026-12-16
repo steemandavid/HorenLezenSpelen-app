@@ -145,7 +145,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .where { color: #66737f; font-size: .85rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; flex: none; }
 #score rect.taprect { fill: rgba(28,126,214,.10); stroke: var(--accent); stroke-width: 70px; stroke-dasharray: 260px 160px; pointer-events: none; }
 
-#score { flex: 1; min-height: 0; overflow: auto; background: #fff; padding: 4px; -webkit-overflow-scrolling: touch; }
+#score { flex: 1; min-height: 0; overflow: auto; background: #fff; padding: 4px; -webkit-overflow-scrolling: touch; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; } /* a sideways drag over the measures makes a phrase; up and down scrolls */
 #score svg { display: block; margin: 0 auto; }
 #score g.note.special { fill: var(--special); color: var(--special); }
 #score g.note.special-nieuw { fill: var(--new); color: var(--new); }

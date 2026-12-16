@@ -1,5 +1,13 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-16 (5): tikken en slepen, echo en opdrachten in de weekplanner, klankvoorbeeld
+
+### Wat
+- **Tikken op een maat speelt af vanaf daar**; **slepen over maten maakt een eigen zin** (opdracht van David). Tik binnen de gekozen zin: tot het einde van de zin; erbuiten: het hele stuk. Slepen zijwaarts beginnen (op en neer scrolt). Twee tikken in de maatnummering maakt nog altijd ook een zin. Een tik wordt bij het loslaten afgehandeld: op een aanraakscherm stuurde Chrome na een sleepbeweging soms geen klik. Test `taps.mjs` (muis en aanraken); `beats.mjs` maakt zijn zinnen nu via de maatnummering.
+- **Echo-oefeningen uit het tabblad Les gehaald** (ze staan in de stukkenlijst). **Weekplanner:** echo-oefeningen (in het huiswerkformulier, aangevinkt) en de opdrachten uit het boek (notennamen, komma's) worden taken vanaf zaterdag; Start opent de echo of zet de opdracht aan. Test `weekex.mjs`; `echo.mjs` werkt nu via de stukkenlijst.
+- **Klankvoorbeeld** `/trompet/voorstellen/klank.html`: een eigen melodie (niets uit het boek) met de huidige klank en drie sets opnames (FluidR3, Musyng Kite, FatBoy; even luid gemaakt), ook als toonladder over het hele bereik. Toonhoogte van de opnames nagemeten (pyin). Wacht op de keuze van David.
+- Vraag van David: de optie "Uitklappen" staat in het groepje **Weergave** als **Uitgeklapt**.
+
 ## 2026-12-16 (4): plan voor het inscannen van het boek, lokale hulpmiddelen
 
 ### Wat

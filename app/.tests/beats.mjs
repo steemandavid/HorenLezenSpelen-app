@@ -120,11 +120,13 @@ check(t2.some((s) => s.num === String(piece.playOrder[5])), 'boek-track: cursor 
 
 // rests light up like notes: the quarter rest in Carmen maat 4 (second time through, exactly on beat 2) and the intro of the taiga
 await setSource('none')
-// a custom phrase by tapping a measure in the score twice: the first tap gets a frame, the second ends the phrase
-await tapNote('#score g.measure#m4 g.notehead >> nth=0')
+// a custom phrase by tapping a box of the measure numbers twice: the first tap gets a frame, the second ends
+// the phrase (in the score itself a tap plays from there and a drag makes a phrase: .tests/taps.mjs)
+const k4 = piece.playOrder.indexOf(4)
+await page.click(`#strip .box[data-k="${k4}"]`)
 const framed = await frames()
-await tapNote('#score g.measure#m4 g.notehead >> nth=0')
-check(framed === 1 && (await frames()) === 0, 'eigen zin: de aangeklikte beginmaat krijgt een kader, weg na de tweede tik')
+await page.click(`#strip .box[data-k="${k4}"]`)
+check(framed === 1 && (await frames()) === 0, 'eigen zin: de aangetikte beginmaat krijgt een kader, weg na de tweede tik')
 await page.click('#play')
 const t3 = await sample(9000)
 await page.click('#play')
@@ -200,7 +202,8 @@ check(await page.evaluate(() => { const n = document.querySelector('#score g.mnu
 await page.$eval('#lBeats', (e) => e.checked || e.click()); await page.waitForTimeout(250)
 // the number of the measure being played lights up
 await setSource('none')
-await tapNote('#score g.measure#m5 g.notehead >> nth=0'); await tapNote('#score g.measure#m5 g.notehead >> nth=0')
+const kT5 = await page.evaluate(() => fetch('content/deel1/095-melodie-van-de-taiga.json').then((r) => r.json()).then((p) => p.playOrder.indexOf(5)))
+await page.click(`#strip .box[data-k="${kT5}"]`); await page.click(`#strip .box[data-k="${kT5}"]`)
 await page.click('#play')
 const t5 = await sample(7000)
 await page.click('#play')

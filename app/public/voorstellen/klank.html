@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Trompetklank vergelijken</title>
+<!--
+  Voorstel (2026-12-16): de gegenereerde trompetklank van de app naast drie sets opnames van trompettonen.
+  De melodie is zelf gemaakt (niets uit het boek). Opnames: midi-js-soundfonts van Benjamin Gleitzman
+  (github.com/gleitz/midi-js-soundfonts), uit FluidR3_GM (Frank Wen, CC BY 3.0), Musyng Kite
+  (CC BY-SA 3.0) en FatBoy (CC BY-SA 3.0); in ../klank/<set>/<midi>.mp3 (klinkende toonhoogte).
+-->
+<style>
+  body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #f5f2ea; color: #1d2733; margin: 0; padding: 24px; }
+  main { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; margin: 0 0 6px; }
+  p { line-height: 1.5; }
+  .row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; background: #fff; border: 1px solid #e3ddd0; border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
+  .row b { display: block; }
+  .row small { color: #667; }
+  button { font: inherit; font-weight: 700; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #c9d1da; background: #fff; cursor: pointer; }
+  button.on { background: #1c7ed6; color: #fff; border-color: #1c7ed6; }
+  .ctl { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; margin: 16px 0; }
+  .note { font-size: .85rem; color: #667; margin-top: 28px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Trompetklank vergelijken</h1>
+  <p>Dezelfde melodie (zelf gemaakt, met legato, staccato, accenten, zacht en luid) met de klank die de app nu gebruikt, en met drie sets opnames van echte trompettonen. Luister liefst met een hoofdtelefoon of goede luidspreker. Welke klinkt het best om mee te spelen?</p>
+  <div class="ctl">
+    <label>Tempo <input type="range" id="tempo" min="60" max="132" value="92" /> <span id="tv">92</span></label>
+    <label><input type="checkbox" id="scale" /> toonladder (alle tonen van fa♯ tot do′′)</label>
+  </div>
+  <div id="rows"></div>
+  <p class="note">Opnames: <a href="https://github.com/gleitz/midi-js-soundfonts">midi-js-soundfonts</a> (Benjamin Gleitzman), uit FluidR3_GM (Frank Wen, CC BY 3.0), Musyng Kite (CC BY-SA 3.0) en FatBoy (CC BY-SA 3.0). Ze zouden samen ongeveer 1 MB extra zijn voor de app (offline ook).</p>
+</main>
+<script>
+const SETS = [
+  { id: 'synth', title: 'A. Nu in de app', sub: 'gegenereerd (zaagtand en blokgolf door een filter)' },
+  { id: 'FluidR3_GM', title: 'B. FluidR3', sub: 'opnames, klassiek en helder' },
+  { id: 'MusyngKite', title: 'C. Musyng Kite', sub: 'opnames, voller' },
+  { id: 'FatBoy', title: 'D. FatBoy', sub: 'opnames, warm' },
+]
+// written pitch (Bb trumpet: sounds a major second lower), duration in quarters, s = staccato, l = slur to next, a = accent, v = level 0..1
+const N = (name, dur, flags = '', v = 0.7) => ({ midi: toMidi(name), dur, staccato: flags.includes('s'), slur: flags.includes('l'), accent: flags.includes('a'), v })
+function toMidi(s) { const m = /^([A-G])(#|b)?(\d)$/.exec(s); return 12 * (+m[3] + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) }
+const MELODY = [
+  N('C4', 1, 's', .7), N('E4', 1, 's', .7), N('G4', 1, 's', .7), N('C5', 1, 'a', .8),
+  N('B4', 2, 'l', .6), N('A4', 1, 'l', .6), N('G4', 1, '', .6),
+  N('F4', .5, 'l', .4), N('G4', .5, 'l', .4), N('A4', .5, 'l', .4), N('Bb4', .5, 'l', .4), N('C5', 2, '', .45),
+  N('A4', 1.5, '', .5), N('G4', .5, '', .5), N('F4', 2, '', .5),
+  N('D5', 1, 'a', .9), N('C5', 1, 'a', .9), N('Bb4', 1, 'a', .9), N('A4', 1, 'a', .9),
+  N('G4', .5, 's', .8), N('A4', .5, 's', .8), N('G4', .5, 's', .8), N('F4', .5, 's', .8), N('E4', 2, '', .7),
+  N('F4', 1, 'l', .5), N('A4', 1, 'l', .55), N('C5', 1, 'l', .6), N('F5', 1, '', .75),
+  N('E5', 1, 'l', .6), N('D5', 1, 'l', .5), N('C5', 1, 'l', .45), N('F4', 3, '', .35),
+]
+const SCALE = Array.from({ length: 31 }, (_, i) => ({ midi: 54 + i, dur: .5, staccato: false, slur: false, accent: false, v: .6 }))
+let ctx = null, master = null, playing = null, stopAt = 0
+const buffers = {}
+// equally loud as the generated sound (measured mean level of each set)
+const GAIN = { FluidR3_GM: 0.6 / 0.026, MusyngKite: 0.6 / 0.016, FatBoy: 0.6 / 0.012 }
+const hz = (m) => 440 * Math.pow(2, (m - 69) / 12)
+async function buffer(set, midi) {
+  const k = `${set}/${midi}`
+  if (!buffers[k]) buffers[k] = fetch(`../klank/${set}/${midi}.mp3`).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b))
+  return buffers[k]
+}
+function synthNote(at, n, len, vol) {
+  // the same as playNote in app/src/player.ts
+  const f = hz(n.midi - 2)
+  const o1 = ctx.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = f
+  const o2 = ctx.createOscillator(); o2.type = 'square'; o2.frequency.value = f * 1.003
+  const g2 = ctx.createGain(); g2.gain.value = 0.35
+  const filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.Q.value = 2
+  const env = ctx.createGain()
+  const attack = n.slur || n.staccato ? 0.02 : 0.04
+  filt.frequency.setValueAtTime(f * 1.5, at)
+  filt.frequency.linearRampToValueAtTime(f * (3 + 5 * n.v), at + attack * 2)
+  filt.frequency.linearRampToValueAtTime(f * (2.5 + 3 * n.v), at + len)
+  env.gain.setValueAtTime(0.0001, at)
+  env.gain.linearRampToValueAtTime(vol, at + attack)
+  env.gain.linearRampToValueAtTime(vol * 0.8, at + Math.max(attack + 0.01, len - 0.03))
+  env.gain.linearRampToValueAtTime(0.0001, at + len + 0.03)
+  o1.connect(filt); o2.connect(g2).connect(filt); filt.connect(env).connect(master)
+  o1.start(at); o2.start(at); o1.stop(at + len + 0.05); o2.stop(at + len + 0.05)
+}
+function sampleNote(at, n, len, vol, buf, set) {
+  vol *= GAIN[set] / 2.2
+  const src = ctx.createBufferSource(); src.buffer = buf
+  const env = ctx.createGain()
+  // a slurred note starts softly (no new attack), the others with the attack of the recording
+  env.gain.setValueAtTime(n.slurIn ? 0.0001 : vol * 2.2, at)
+  if (n.slurIn) env.gain.linearRampToValueAtTime(vol * 2.2, at + 0.03)
+  env.gain.setValueAtTime(vol * 2.2, at + Math.max(0.03, len - 0.04))
+  env.gain.linearRampToValueAtTime(0.0001, at + len + 0.04)
+  src.connect(env).connect(master)
+  src.start(at, n.slurIn ? 0.04 : 0); src.stop(at + len + 0.06)
+}
+async function play(set, btn) {
+  if (playing) { stopAll(); if (playing === btn) { playing = null; return } }
+  ctx = ctx || new AudioContext()
+  master = ctx.createGain(); master.gain.value = 0.9
+  const comp = ctx.createDynamicsCompressor(); master.connect(comp).connect(ctx.destination)
+  const notes = document.getElementById('scale').checked ? SCALE : MELODY
+  const spq = 60 / +document.getElementById('tempo').value
+  if (set !== 'synth') await Promise.all(notes.map((n) => buffer(set, n.midi - 2)))
+  let t = ctx.currentTime + 0.15
+  notes.forEach((n, i) => {
+    const prev = notes[i - 1]
+    let len = n.dur * spq
+    len *= n.staccato ? 0.45 : n.slur ? 1.0 : 0.88
+    const vol = (0.07 + 0.4 * n.v * (n.accent ? 1.25 : 1))
+    const at = t
+    if (set === 'synth') synthNote(at, n, len, vol)
+    else buffers[`${set}/${n.midi - 2}`].then((b) => sampleNote(at, { ...n, slurIn: !!prev?.slur }, len, vol, b, set))
+    t += n.dur * spq
+  })
+  stopAt = t
+  playing = btn; btn.classList.add('on'); btn.textContent = 'Stop'
+  const me = master
+  setTimeout(() => { if (master === me && playing === btn) { stopAll(); playing = null } }, (t - ctx.currentTime) * 1000 + 300)
+}
+function stopAll() {
+  if (master) { master.disconnect(); master = null }
+  document.querySelectorAll('button.on').forEach((b) => { b.classList.remove('on'); b.textContent = 'Speel' })
+}
+document.getElementById('rows').innerHTML = SETS.map((s) => `<div class="row"><div><b>${s.title}</b><small>${s.sub}</small></div><span></span><button data-set="${s.id}">Speel</button></div>`).join('')
+document.querySelectorAll('button[data-set]').forEach((b) => (b.onclick = () => play(b.dataset.set, b)))
+document.getElementById('tempo').oninput = (e) => (document.getElementById('tv').textContent = e.target.value)
+</script>
+</body>
+</html>

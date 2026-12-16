@@ -85,7 +85,6 @@ export class LessonView {
       ${cards.length ? `<div class="newnotes">${cards.join('')}</div>` : '<p class="hint">Geen nieuwe noten in deze les.</p>'}
       <h3>Nieuwe begrippen</h3>
       ${L?.concepts.length ? `<table class="terms">${L.concepts.map((c) => `<tr><td>${c.term}</td><td>${c.explain}</td></tr>`).join('')}</table>` : '<p class="hint">Geen nieuwe begrippen in deze les.</p>'}
-      ${(L?.echo ?? []).map((e, i) => echoCard(e, i, this.deel)).join('')}
       <h3>Stukken in deze les</h3>
       ${pieces.length ? pieces.map((p) => `<div class="task"><div class="t-main"><div class="t-title">${p.title}</div><div class="t-detail">${p.track ? `Track ${p.track} · ` : ''}blz. ${p.page ?? '?'}</div></div><button class="start" data-piece="${p.id}">Oefenen</button></div>`).join('')
         : '<p class="hint">Nog geen stukken van deze les in de app (volgt uit de PDF-scan).</p>'}
@@ -101,7 +100,6 @@ export class LessonView {
     this.el.querySelectorAll<HTMLElement>('[data-midi]').forEach((b) => (b.onclick = () => this.player.preview(Number(b.dataset.midi))))
     this.el.querySelector<HTMLButtonElement>('#lesTaskDone')?.addEventListener('click', () => this.onTaskDone?.())
     this.el.querySelectorAll<HTMLElement>('[data-piece]').forEach((b) => (b.onclick = () => this.onOpenPiece?.(b.dataset.piece!)))
-    bindEcho(this.el, L?.echo ?? [], this.player)
   }
 }
 

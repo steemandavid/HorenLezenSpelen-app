@@ -118,6 +118,7 @@ export class TodayView {
     const les = Number(this.el.querySelector<HTMLSelectElement>('#hwLes')?.value) || nextLes
     const lesOpts = this.lessons.map((l) => `<option value="${l.les}" ${l.les === les ? 'selected' : ''}>Les ${l.les}</option>`).join('')
     const pieces = this.pieces.filter((p) => p.les === les)
+    const echoes = this.lessons.find((l) => l.les === les)?.echo ?? []
     const carry = prev ? this.carryItemsSync(prev) : []
     this.el.innerHTML = `
       <h2>Huiswerk invoeren</h2>
@@ -127,7 +128,8 @@ export class TodayView {
         <label>Les</label><select id="hwLes">${lesOpts}</select>
         <label>Opgegeven stukken</label>
         <div class="pieces">${pieces.length ? pieces.map((p) => `<label><input type="checkbox" value="${p.id}" checked /> ${p.title}${p.track ? ` <span class="hint">(track ${p.track})</span>` : ''}</label>`).join('')
-          : '<span class="hint">Nog geen stukken van deze les in de app. De planner maakt dan enkel een les-introductie.</span>'}</div>
+          : '<span class="hint">Nog geen stukken van deze les in de app. De planner maakt dan enkel een les-introductie.</span>'}
+          ${echoes.map((e) => `<label><input type="checkbox" data-echo="${e.track}" checked /> Echo-oefening <span class="hint">(track ${e.track})</span></label>`).join('')}</div>
         <label>Opmerkingen van de leraar</label><textarea id="hwNote" placeholder="bv. let op legato in maat 7-8; track 95 tegen volgende week op tempo"></textarea>
         <label>Oefentijd per dag (minuten)</label><input type="number" id="hwBudget" min="10" max="60" value="${prev?.budget ?? 18}" />
         ${carry.length ? `<label>Komt terug van vorige week (nog niet gekend)</label><div class="hint">${carry.map((c) => `${c.pieceTitle} (${STATUS_NAMES[c.status]})`).join(' · ')}</div>` : ''}
@@ -139,7 +141,8 @@ export class TodayView {
     this.el.querySelector<HTMLSelectElement>('#hwLes')!.onchange = () => this.renderForm(prev, today, msg)
     this.el.querySelector<HTMLButtonElement>('#hwCancel')?.addEventListener('click', () => { this.showForm = false; this.show() })
     this.el.querySelector<HTMLButtonElement>('#hwGo')!.onclick = async () => {
-      const ids = [...this.el.querySelectorAll<HTMLInputElement>('.pieces input:checked')].map((i) => i.value)
+      const ids = [...this.el.querySelectorAll<HTMLInputElement>('.pieces input:checked:not([data-echo])')].map((i) => i.value)
+      const echoTracks = [...this.el.querySelectorAll<HTMLInputElement>('.pieces input[data-echo]:checked')].map((i) => Number(i.dataset.echo))
       const loaded = await Promise.all(ids.map((id) => this.loadPiece(id)))
       const plan = makePlan({
         lessonDate: this.el.querySelector<HTMLInputElement>('#hwDate')!.value || lessonDate,
@@ -149,6 +152,7 @@ export class TodayView {
         carry: prev ? await this.carryItems(prev) : [],
         budget: Number(this.el.querySelector<HTMLInputElement>('#hwBudget')!.value) || 18,
         pieceStatus: statusOf,
+        echoes: echoTracks,
       })
       if (prev) {
         const hist = store.getJson<WeekPlan[]>(HISTORY, [])
@@ -182,7 +186,8 @@ export class TodayView {
 }
 
 function shortTitle(t: Task): string {
-  const m: Record<string, string> = { intro: 'Les-intro', ritme: 'Ritme', zin: 'Zin', zin2: 'Zin op tempo', ketting: 'Aan elkaar', doorspelen: 'Generale', herhaling: 'Herhaling' }
+  const m: Record<string, string> = { intro: 'Les-intro', ritme: 'Ritme', zin: 'Zin', zin2: 'Zin op tempo', ketting: 'Aan elkaar', doorspelen: 'Generale', herhaling: 'Herhaling', opdracht: 'Opdracht' }
+  if (t.kind === 'echo') return `Echo: track ${t.echoTrack}`
   const piece = t.title.split(':')[0].split(',')[0]
   const ph = /maat [^:]+/.exec(t.title)?.[0] ?? ''
   return t.kind === 'intro' ? m.intro : `${m[t.kind]}: ${piece}${ph ? ` ${ph}` : ''}`

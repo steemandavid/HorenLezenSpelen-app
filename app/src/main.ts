@@ -307,6 +307,15 @@ function showView(v: View) {
 }
 
 async function startTask(task: Task, plan: WeekPlan) {
+  if (task.kind === 'echo') {
+    activeTask = { task, plan }
+    openEcho(`echo-${task.echoTrack}`)
+    $('taskTitle').textContent = task.title
+    $('taskDetail').textContent = task.detail
+    $('taskBar').hidden = false
+    showView('practice')
+    return
+  }
   if (task.kind === 'intro' || !task.pieceId) {
     activeTask = { task, plan }
     lessonView.onTaskDone = () => { lessonView.onTaskDone = null; finishTask(true) }
@@ -334,6 +343,7 @@ async function startTask(task: Task, plan: WeekPlan) {
     if (p) selectPhrase(p)
   }
   if (task.kind === 'doorspelen') opts.loop = false, ($<HTMLInputElement>('loop').checked = false)
+  if (task.kind === 'opdracht' && task.exercise) ex.start(task.exercise)
   $('taskTitle').textContent = task.title
   $('taskDetail').textContent = task.detail
   $('taskBar').hidden = false
@@ -549,7 +559,7 @@ function renderPhrases() {
     }
   })
   $('selHint').textContent =
-    tapStart !== null ? `Begin: ${labels[tapStart]}. Tik nu op de laatste maat.` : 'Eigen zin: tik op de beginmaat en daarna op de eindmaat, in de partituur of in de maatnummering. Een zin herhaalt zonder aftellen.'
+    tapStart !== null ? `Begin: ${labels[tapStart]}. Tik nu op de laatste maat.` : 'Eigen zin: sleep in de partituur van de beginmaat naar de eindmaat, of tik in de maatnummering op de begin- en de eindmaat. Tik op een maat in de partituur om vanaf daar te spelen. Een zin herhaalt zonder aftellen.'
 }
 
 /** Two taps (on a measure in the score or on a box of the strip) define a custom phrase; the first gets a frame. */
@@ -574,12 +584,45 @@ function tapOrderIndex(k: number) {
   selectPhrase(p)
 }
 
-function scoreMeasureTapped(measureIdx: number) {
-  // map a score measure to a playOrder index: the first occurrence at/after the start tap (or the first overall)
-  const from = tapStart ?? 0
-  let k = piece.playOrder.findIndex((mi, i) => i >= from && mi === measureIdx)
-  if (k < 0) k = piece.playOrder.indexOf(measureIdx)
-  if (k >= 0) tapOrderIndex(k)
+/**
+ * A tap on a measure in the score plays from there (wish of David, 2026-12-16): to the end of the chosen
+ * phrase when the measure is in it, otherwise the whole piece is chosen and it plays to the end.
+ * With a repeat in the book, the first time the measure comes (in the phrase) counts.
+ */
+function playFromMeasure(measureIdx: number) {
+  let k = piece.playOrder.findIndex((mi, i) => i >= sel.a && i <= sel.b && mi === measureIdx)
+  if (k < 0) {
+    k = piece.playOrder.indexOf(measureIdx)
+    if (k < 0) return
+    selectWhole()
+    applyFocus(); renderPhrases(); renderStrip(); showProgress()
+  }
+  play(k)
+}
+
+/** playOrder range of a drag over the score, from the measure where it started to the one under the finger. */
+function dragRange(from: number, to: number): [number, number] | null {
+  const a = piece.playOrder.indexOf(from)
+  if (a < 0) return null
+  let b = piece.playOrder.findIndex((mi, i) => i >= a && mi === to)
+  if (b < 0) b = piece.playOrder.indexOf(to)
+  if (b < 0) return null
+  return b < a ? [b, a] : [a, b]
+}
+
+/** Dragging over measures makes a phrase of your own (wish of David, 2026-12-16); while dragging it lights up. */
+function measureDrag(from: number, to: number | null, done: boolean): boolean {
+  if ($<HTMLInputElement>('markMode').checked || editor.on || ex.mode || tapper.on) return false
+  const r = to === null ? null : dragRange(from, to)
+  if (!done) {
+    if (r) { score.setFocus(new Set(piece.playOrder.slice(r[0], r[1] + 1))); score.setTapMeasure(from) }
+    return true
+  }
+  score.setTapMeasure(null)
+  if (!r) { applyFocus(); return true }
+  tapStart = r[0]
+  tapOrderIndex(r[1])
+  return true
 }
 
 // ---------- strip (play order with the measure numbers) ----------
@@ -668,8 +711,8 @@ function setTempo(t: number) {
 }
 
 // ---------- playback ----------
-function play() {
-  player.start(sel.a, sel.b, opts)
+function play(from = sel.a) {
+  player.start(from, sel.b, opts)
   tapper.reset()
   score.beats.setTicks(player.visTicks)
   $('play').classList.add('on')
@@ -802,7 +845,7 @@ function bindControls() {
       render()
       return
     }
-    scoreMeasureTapped(measureIdx)
+    playFromMeasure(measureIdx)
   }
   score.onEditTap = (hit) => editor.tap(hit)
   // klapduet: tapping along (button, anywhere on the score, or Enter) while it plays
@@ -811,7 +854,8 @@ function bindControls() {
   $('score').addEventListener('pointerdown', tap)
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && tapper.on) tap(e) })
   $('soloChip').onclick = () => { ex.stop(true); if (editor.on) editor.stop(); else void editor.start() }
-  score.onMeasureClick = (mi) => { if (!$<HTMLInputElement>('markMode').checked) scoreMeasureTapped(mi) }
+  score.onMeasureClick = (mi) => { if (!$<HTMLInputElement>('markMode').checked) playFromMeasure(mi) }
+  score.onMeasureDrag = measureDrag
   let rt: number | undefined
   window.addEventListener('resize', () => { clearTimeout(rt); rt = window.setTimeout(render, 250) })
   document.addEventListener('keydown', (e) => {

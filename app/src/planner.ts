@@ -8,9 +8,11 @@ import type { Source } from './player'
  *   Sat-Tue  phrases (hardest first), each phrase twice on different days; chain the whole piece on Tuesday
  *   Wed      dress rehearsal: every piece start to finish at tempo, with the book track
  * Daily budget ~15-20 minutes. Pieces of the previous week that are not yet "gekend" are carried over.
+ * The echo exercises of the lesson and the book's exercises with a piece (notennamen, komma's) are
+ * tasks of their own from Saturday on (wish of David, 2026-12-16).
  */
 
-export type TaskKind = 'intro' | 'ritme' | 'zin' | 'zin2' | 'ketting' | 'doorspelen' | 'herhaling'
+export type TaskKind = 'intro' | 'ritme' | 'zin' | 'zin2' | 'ketting' | 'doorspelen' | 'herhaling' | 'echo' | 'opdracht'
 
 export interface Preset {
   rhythm?: boolean
@@ -30,6 +32,8 @@ export interface Task {
   minutes: number
   pieceId?: string
   phraseKey?: string // "a-b" playOrder range, or "all"
+  echoTrack?: number // kind 'echo': the track of the echo exercise (SPEC §4.11)
+  exercise?: 'names' | 'commas' // kind 'opdracht': the exercise the book asks for this piece
   preset: Preset
   done: boolean
   moved?: boolean
@@ -114,6 +118,8 @@ export function makePlan(opts: {
   budget: number
   /** status of a piece (0 nieuw .. 4 gekend) */
   pieceStatus: (pieceId: string) => number
+  /** the echo exercises given as homework (track numbers) */
+  echoes?: number[]
 }): WeekPlan {
   const { lessonDate, les, pieces, note, carry, budget } = opts
   const dates = [1, 2, 3, 4, 5, 6].map((i) => addDays(lessonDate, i)) // Fri..Wed
@@ -160,6 +166,31 @@ export function makePlan(opts: {
         preset: step.preset, done: false,
       },
     })
+  }
+  // the echo exercises and the book's exercises with a piece: early in the week, before the phrases
+  for (const track of opts.echoes ?? []) {
+    sessions.push({
+      minDay: 1,
+      task: {
+        id: tid(), kind: 'echo', echoTrack: track, title: `Echo-oefening (track ${track})`,
+        detail: 'Speel elk stukje na wanneer de trompet op de track zwijgt. Beantwoord daarna de vragen.',
+        minutes: 4, preset: {}, done: false,
+      },
+    })
+  }
+  for (const p of pieces) {
+    for (const e of p.exercises ?? []) {
+      const names = e === 'notennamen'
+      sessions.push({
+        minDay: 1,
+        task: {
+          id: tid(), kind: 'opdracht', pieceId: p.id, phraseKey: 'all', exercise: names ? 'names' : 'commas',
+          title: names ? `${p.title}: notennamen benoemen` : `${p.title}: komma's zetten`,
+          detail: names ? 'Een noot licht op: kies de juiste naam. Tot alles groen is.' : 'Tik waar je ademt, vergelijk daarna met het boek.',
+          minutes: 3, preset: {}, done: false,
+        },
+      })
+    }
   }
   const phraseList: { p: Piece; ph: Phrase; diff: number }[] = []
   for (const p of pieces) {
@@ -260,7 +291,7 @@ export function rebalance(plan: WeekPlan, today: string): boolean {
     ...targets.flatMap((d) => d.tasks.filter((t) => !t.done && t.kind !== 'doorspelen')),
   ]
   for (const d of targets) d.tasks = d.tasks.filter((t) => t.done || t.kind === 'doorspelen')
-  const rank: Record<TaskKind, number> = { intro: 0, ritme: 1, herhaling: 2, zin: 3, ketting: 4, zin2: 5, doorspelen: 6 }
+  const rank: Record<TaskKind, number> = { intro: 0, ritme: 1, herhaling: 2, echo: 2, opdracht: 2, zin: 3, ketting: 4, zin2: 5, doorspelen: 6 }
   pending.sort((a, b) => rank[a.kind] - rank[b.kind])
   const load = (d: DayPlan) => d.tasks.filter((t) => !t.done).reduce((s, t) => s + t.minutes, 0)
   const firstDay = new Map<string, number>()
