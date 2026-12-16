@@ -1,5 +1,14 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-16 (7): echo-oefeningen uitgeschreven in noten
+
+### Wat
+- De echo's van track 86, 89 en 93 zijn uit de opname uitgeschreven (content: `p44-echo-86`, `p46-echo-89`, `p48-echo-93`, `type: echo`, tijdskaarten `sync/086`, `089`, `093`). Elke oproep is 2 maten ("luister"), daarna 2 maten om na te spelen ("jij").
+- Een echo-oefening opent nu zoals een stuk: boek-track met cursor, tempo, Zin, Lagen, Weergave (ook uitgeklapt), Vingers, Opdracht, Metronoom. De vragen (tonen, maatsoort, opmaat) staan boven de partituur; noten, voortekening, maatsoort en tellen zijn verborgen tot "Toon de noten (oplossing)".
+- De echo-stukken staan niet dubbel in de stukkenlijst en niet in de weekplanner of het tabblad Les.
+- Werkwijze van het uitschrijven: oproep min echomaat (zelfde begeleiding) om de trompet over te houden, per achtste de best passende toon uit het kader, tel en begin gefit op de aanzetten, getoetst met `trackcheck.py`. Onzeker: het ritme van de tweede helft van sommige maten in 89 (herhaalde noten) en de si in maat 6 van 93.
+- Tests: nieuw `echoscore.mjs`; `echo.mjs`, `echopick.mjs`, `weekex.mjs` aangepast.
+
 ## 2026-12-16 (6): hele stuk door te slepen, uitgeklapt bij duetten, trompetklank kiezen, echo met bedieningsbalk
 
 ### Wat

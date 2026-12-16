@@ -40,6 +40,11 @@ let pickFilter = -1
 type EchoItem = { id: string; les: number; page: number; track: number; title: string; echo: Echo }
 let echoItems: EchoItem[] = []
 let curEcho: string | null = null
+// an echo written out in notes (type echo in the index): it opens as a piece, with the notes hidden until asked
+let echoPieces: IndexEntry[] = []
+let echoScored = false
+const revealed = new Set<string>()
+const echoAudioMode = () => !!curEcho && !echoScored
 // the track of the echo exercise, played with the controls of the practice screen (play, tempo, repeat)
 const echoAudio = new Audio()
 echoAudio.preload = 'auto'
@@ -84,10 +89,32 @@ function bookOrder(): (IndexEntry | EchoItem)[] {
   return out
 }
 
-/** Show an echo exercise in the practice screen instead of a score. */
-function openEcho(id: string) {
+/** Show an echo exercise: as a piece with hidden notes when it is written out, else only the track. */
+async function openEcho(id: string) {
   const it = echoItems.find((x) => x.id === id)
   if (!it) return
+  const scored = echoPieces.find((p) => p.track === it.track)
+  if (scored) {
+    $<HTMLSelectElement>('piece').value = scored.id
+    await openPiece(scored.id)
+    curEcho = id
+    echoScored = true
+    store.set('hls:last', id)
+    $('pickLes').textContent = `Les ${it.les} · ${it.track}`
+    $('pickTitle').textContent = it.title
+    const pane = $('echoPane')
+    pane.innerHTML = `${echoCard(it.echo, 0, DEEL, false, 'none')}<button id="revealBtn" class="reveal"></button>`
+    bindEcho(pane, [it.echo], player)
+    const show = () => {
+      const on = revealed.has(id)
+      $('score').classList.toggle('hidenotes', !on)
+      $('revealBtn').textContent = on ? 'Verberg de noten' : 'Toon de noten (oplossing)'
+    }
+    $('revealBtn').onclick = () => { if (revealed.has(id)) revealed.delete(id); else revealed.add(id); show() }
+    show()
+    document.body.classList.add('echo-score')
+    return
+  }
   player.stop()
   ex.stop(true)
   closePops()
@@ -96,8 +123,11 @@ function openEcho(id: string) {
   $('pickLes').textContent = `Les ${it.les} · ${it.track}`
   $('pickTitle').textContent = it.title
   const pane = $('echoPane')
-  pane.innerHTML = `<h2>Echo-oefening <span class="hint">les ${it.les} · track ${it.track} · blz. ${it.page}</span></h2>${echoCard(it.echo, 0, DEEL, false, false)}`
+  pane.innerHTML = `<h2>Echo-oefening <span class="hint">les ${it.les} · track ${it.track} · blz. ${it.page}</span></h2>${echoCard(it.echo, 0, DEEL, false, 'bar')}`
   bindEcho(pane, [it.echo], player)
+  echoScored = false
+  document.body.classList.remove('echo-score')
+  $('score').classList.remove('hidenotes')
   echoAudio.pause()
   echoAudio.src = echoTrackUrl(it.echo, DEEL)
   echoAudio.playbackRate = echoTempo
@@ -147,7 +177,7 @@ function bindPicker() {
   }
   const pick = (id: string) => {
     close()
-    if (echoItems.some((x) => x.id === id)) { openEcho(id); showView('practice'); return }
+    if (echoItems.some((x) => x.id === id)) { void openEcho(id).then(() => showView('practice')); return }
     if (allPieces.some((p) => p.id === id)) { $<HTMLSelectElement>('piece').value = id; void openPiece(id).then(() => showView('practice')) }
   }
   $('pickBtn').onclick = () => (list.hidden || !$('qRow').hidden ? open(false) : close())
@@ -347,7 +377,7 @@ function showView(v: View) {
 async function startTask(task: Task, plan: WeekPlan) {
   if (task.kind === 'echo') {
     activeTask = { task, plan }
-    openEcho(`echo-${task.echoTrack}`)
+    await openEcho(`echo-${task.echoTrack}`)
     $('taskTitle').textContent = task.title
     $('taskDetail').textContent = task.detail
     $('taskBar').hidden = false
@@ -420,13 +450,14 @@ async function init() {
   }
   const idx: { pieces: IndexEntry[] } = await fetch(`content/${DEEL}/index.json`).then((r) => r.json())
   const lessen: { lessen: Lesson[] } = await fetch(`content/${DEEL}/lessen.json`).then((r) => r.json()).catch(() => ({ lessen: [] }))
-  allPieces = idx.pieces
+  echoPieces = idx.pieces.filter((p) => p.type === 'echo')
+  allPieces = idx.pieces.filter((p) => p.type !== 'echo')
   lessons = lessen.lessen
   bindPicker()
   lessonView.deel = DEEL
-  lessonView.setData(lessen.lessen, idx.pieces)
+  lessonView.setData(lessen.lessen, allPieces)
   echoItems = lessen.lessen.flatMap((l) => (l.echo ?? []).map((e) => ({ id: `echo-${e.track}`, les: l.les, page: e.page, track: e.track, title: 'Echo-oefening', echo: e })))
-  todayView.setData(lessen.lessen, idx.pieces)
+  todayView.setData(lessen.lessen, allPieces)
   lessonView.onOpenPiece = (id) => { $<HTMLSelectElement>('piece').value = id; void openPiece(id).then(() => showView('practice')) }
   todayView.onStartTask = (t, plan) => void startTask(t, plan)
   todayView.onOpenLesson = (les) => { showView('lesson'); void lessonView.show(les) }
@@ -443,14 +474,17 @@ async function init() {
   selEl.onchange = () => openPiece(selEl.value)
   bindControls()
   await openPiece(selEl.value)
-  if (last && echoItems.some((x) => x.id === last)) openEcho(last)
+  if (last && echoItems.some((x) => x.id === last)) await openEcho(last)
   const v = (new URLSearchParams(location.search).get('view') || localStorage.getItem('hls:view') || 'today') as View
   showView(v)
 }
 
 async function openPiece(id: string) {
   player.stop()
-  if (curEcho) { echoStop(); curEcho = null; setTempo(opts.tempo) }
+  if (curEcho) { echoStop(); curEcho = null; if (!echoScored) setTempo(opts.tempo) }
+  echoScored = false
+  document.body.classList.remove('echo-score')
+  $('score').classList.remove('hidenotes')
   $('view-practice').classList.remove('echo-mode')
   document.body.classList.remove('echo-mode')
   ex.stop(true)
@@ -880,9 +914,9 @@ function bindControls() {
       persistSettings()
       if (player.state.playing) play()
     }
-  $('play').onclick = () => (curEcho ? echoToggle() : player.state.playing ? stop() : play())
-  $('tempoDown').onclick = () => (curEcho ? echoSetTempo(echoTempo - 0.05) : setTempo(opts.tempo - 0.05))
-  $('tempoUp').onclick = () => (curEcho ? echoSetTempo(echoTempo + 0.05) : setTempo(opts.tempo + 0.05))
+  $('play').onclick = () => (echoAudioMode() ? echoToggle() : player.state.playing ? stop() : play())
+  $('tempoDown').onclick = () => (echoAudioMode() ? echoSetTempo(echoTempo - 0.05) : setTempo(opts.tempo - 0.05))
+  $('tempoUp').onclick = () => (echoAudioMode() ? echoSetTempo(echoTempo + 0.05) : setTempo(opts.tempo + 0.05))
   document.querySelectorAll<HTMLButtonElement>('.chip[data-pop]').forEach((c) => (c.onclick = () => showPop(c.dataset.pop!, c)))
   $('statusBtn').onclick = () => showPop('status', $('statusBtn'))
   document.addEventListener('pointerdown', (e) => {

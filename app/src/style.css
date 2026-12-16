@@ -396,3 +396,12 @@ body.echo-mode #controls .src, body.echo-mode #controls label.ic[title="Aftellen
 .it .dot.echo { background: transparent; border: 2px solid #7b8a99; }
 .it.echoit { font-style: italic; }
 body.echo-mode #statusBtn { display: none; }
+/* an echo written out in notes: the questions above the score, the notes hidden until asked */
+body.echo-score #echoPane { order: -1; display: block; padding: 8px 16px 4px; border-bottom: 1px solid #e3e7ec; color: #1d2733; }
+body.echo-score #echoPane .echo.card { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: center; }
+body.echo-score #echoPane .echo.card > p { flex-basis: 100%; margin: 0; }
+body.echo-score #echoPane .reveal { margin: 6px 0 4px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--accent); background: #e7f5ff; color: #1864ab; font-weight: 600; cursor: pointer; }
+body.echo-score #statusBtn { display: none; }
+#score.hidenotes g.note, #score.hidenotes g.rest, #score.hidenotes g.mRest, #score.hidenotes g.beam, #score.hidenotes g.tie, #score.hidenotes g.slur,
+#score.hidenotes g.keySig, #score.hidenotes g.meterSig, #score.hidenotes g.fing, #score.hidenotes g.dots, #score.hidenotes g.artic, #score.hidenotes g.verse,
+#score.hidenotes g.dotlayer, #score.hidenotes g.beatlayer { visibility: hidden; }

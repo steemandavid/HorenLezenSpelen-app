@@ -106,7 +106,7 @@ export class LessonView {
 export const echoTrackUrl = (e: Echo, deel: string) => `audio/${deel}/track${String(e.track).padStart(2, '0')}.mp3`
 
 /** The echo exercise: the track (it leaves room to play each bit back), the tones, the questions. */
-export function echoCard(e: Echo, i: number, deel: string, heading = true, audio = true): string {
+export function echoCard(e: Echo, i: number, deel: string, heading = true, audio: 'player' | 'bar' | 'none' = 'player'): string {
   const tones = e.tones.map((t) => {
     const midi = letterToMidi(t)!
     return `<button class="etone" data-midi="${midi}"><b>${solfege(parseLetter(t))}${parseLetter(t).octave >= 5 ? '′' : ''}</b><small>${fingering(midi)}</small></button>`
@@ -116,8 +116,8 @@ export function echoCard(e: Echo, i: number, deel: string, heading = true, audio
   return `${heading ? `<h3>Echo-oefening <span class="hint">track ${e.track} · blz. ${e.page}</span></h3>` : ''}
     <div class="echo card" data-echo="${i}">
       <p class="hint">Luister naar elk stukje en speel het na wanneer de trompet op de track zwijgt. Daarna: welke maatsoort, en begint het met een opmaat?</p>
-      ${audio ? `<audio controls preload="none" src="${echoTrackUrl(e, deel)}"></audio>`
-        : '<div class="epos"><input type="range" id="echoPos" min="0" max="1000" value="0" aria-label="Plaats in de track" /><span id="echoTime">0:00</span></div>'}
+      ${audio === 'player' ? `<audio controls preload="none" src="${echoTrackUrl(e, deel)}"></audio>`
+        : audio === 'none' ? '' : '<div class="epos"><input type="range" id="echoPos" min="0" max="1000" value="0" aria-label="Plaats in de track" /><span id="echoTime">0:00</span></div>'}
       <div class="etones"><span class="ql">Gebruikte tonen</span>${tones}</div>
       ${q('time', 'Maatsoort', ['3/4', '4/4'])}
       ${q('pickup', 'Opmaat', ['ja', 'nee'])}

@@ -18,7 +18,7 @@ ok(op.length === 1 && op[0].exercise === 'commas' && op[0].pieceId.startsWith('p
 // start the echo task on its day
 await p.goto(URL + `?today=${echo.date}&view=today`); await p.waitForSelector('#view-today .task')
 await p.click(`[data-start="${echo.id}"]`); await p.waitForTimeout(800)
-ok(await p.$eval('#echoPane', (e) => getComputedStyle(e).display !== 'none' && /track 86/.test(e.textContent)) && !(await p.$eval('#taskBar', (e) => e.hidden)), 'Start: echo-oefening met de taakbalk')
+ok(await p.$eval('#echoPane', (e) => getComputedStyle(e).display !== 'none') && /86/.test(await p.textContent('#pickLes')) && !(await p.$eval('#taskBar', (e) => e.hidden)), 'Start: echo-oefening met de taakbalk')
 await p.click('#taskDone'); await p.waitForTimeout(500)
 ok(await p.$eval(`[data-done="${echo.id}"]`, (c) => c.checked), 'Taak klaar: afgevinkt')
 await p.goto(URL + `?today=${op[0].date}&view=today`); await p.waitForSelector('#view-today .task')
