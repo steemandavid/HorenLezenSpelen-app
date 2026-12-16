@@ -99,7 +99,7 @@ Zelf noten schrijven in de solomaten van een stuk (SPEC §4.16). `app/src/solo.t
 
 ## Naamsvermelding
 
-- **Trompet-icoon** (favicon, app-icoon, kopbalk: `app/public/icon-trompet-*.png`, `favicon-trompet-64.png`, en `voorstellen/trompet-a.png`): van [Flaticon](https://www.flaticon.com), gebruikt onder de gratis Flaticon-licentie, die een naamsvermelding vraagt. De vermelding staat hier en in `app/index.html`, niet zichtbaar in de app (keuze van David).
+- **Trompet-icoon** (favicon, app-icoon, kopbalk: `app/public/trompet-v2-*.png` (64, 180, 192, 512; nieuwe naam bij elke wijziging, anders houden Chrome en de service worker het oude icoon), en `voorstellen/trompet-a.png`): van [Flaticon](https://www.flaticon.com), gebruikt onder de gratis Flaticon-licentie, die een naamsvermelding vraagt. De vermelding staat hier en in `app/index.html`, niet zichtbaar in de app (keuze van David).
 - De andere twee icoontjes in `voorstellen/` (`trompet-b.png`, ook van Flaticon, en `trompet-c.png`, in de stijl van Google Noto Emoji, Apache-licentie 2.0) worden enkel op de voorstellenpagina getoond.
 
 ## Het .hls-formaat

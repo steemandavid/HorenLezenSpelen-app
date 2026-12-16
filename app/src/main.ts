@@ -5,7 +5,7 @@ import { ScoreView, type LayerOptions } from './score'
 import { orderLabels } from './timeline'
 import { CountView } from './beats'
 import type { IndexEntry, Phrase, Piece } from './types'
-import { LessonView, type Lesson } from './lesson'
+import { LessonView, bindEcho, echoCard, type Echo, type Lesson } from './lesson'
 import { TodayView, savePlan } from './today'
 import type { Task, WeekPlan } from './planner'
 import * as store from './store'
@@ -36,24 +36,62 @@ const STATUS: [string, string][] = [['Nieuw', 'nog niet begonnen'], ['Ontdekken'
 const statusOf = (id: string) => load(id).status ?? 0
 let pickFilter = -1
 
+// ---------- echo exercises in the piece list (wish of David, 2026-12-16) ----------
+type EchoItem = { id: string; les: number; page: number; track: number; title: string; echo: Echo }
+let echoItems: EchoItem[] = []
+let curEcho: string | null = null
+const isEcho = (x: IndexEntry | EchoItem): x is EchoItem => 'echo' in x
+/**
+ * Pieces and echo exercises in the order of the book: an echo goes before the first piece of its lesson
+ * that comes later in the book (a later page, or the same page with a higher track), else at the end of it.
+ */
+function bookOrder(): (IndexEntry | EchoItem)[] {
+  const out: (IndexEntry | EchoItem)[] = [...allPieces]
+  for (const e of echoItems) {
+    const later = (p: IndexEntry | EchoItem) => p.les > e.les || (p.les === e.les && ((p.page ?? 0) > e.page || ((p.page ?? 0) === e.page && (p.track ?? 0) > e.track)))
+    const i = out.findIndex(later)
+    out.splice(i < 0 ? out.length : i, 0, e)
+  }
+  return out
+}
+
+/** Show an echo exercise in the practice screen instead of a score. */
+function openEcho(id: string) {
+  const it = echoItems.find((x) => x.id === id)
+  if (!it) return
+  player.stop()
+  ex.stop(true)
+  closePops()
+  curEcho = id
+  store.set('hls:last', id)
+  $('pickLes').textContent = `Les ${it.les} · ${it.track}`
+  $('pickTitle').textContent = it.title
+  const pane = $('echoPane')
+  pane.innerHTML = `<h2>Echo-oefening <span class="hint">les ${it.les} · track ${it.track} · blz. ${it.page}</span></h2>${echoCard(it.echo, 0, DEEL, false)}`
+  bindEcho(pane, [it.echo], player)
+  $('view-practice').classList.add('echo-mode')
+  document.body.classList.add('echo-mode')
+}
+
 /** The piece picker: a plain list (no keyboard on a tablet), with a separate search button. */
 function bindPicker() {
   const list = $('pickList'), input = $<HTMLInputElement>('q'), items = $('qResults')
   const close = () => { list.hidden = true; $('pickBtn').setAttribute('aria-expanded', 'false'); input.value = '' }
   const fill = () => {
     const q = input.value.trim()
-    const cur = $<HTMLSelectElement>('piece').value
-    const item = (p: IndexEntry) => {
+    const cur = curEcho ?? $<HTMLSelectElement>('piece').value
+    const item = (p: IndexEntry | EchoItem) => {
+      if (isEcho(p)) return `<button class="it echoit ${p.id === cur ? 'cur' : ''}" role="option" data-id="${p.id}"><i class="dot echo"></i><span class="tr">${p.track}</span>${p.title}<small>blz. ${p.page}</small></button>`
       const st = statusOf(p.id)
       return `<button class="it ${p.id === cur ? 'cur' : ''}" role="option" data-id="${p.id}"><i class="dot s${st}"></i><span class="tr">${p.track ?? ''}</span>${p.title}<small>${STATUS[st][0]}</small></button>`
     }
-    const ok = (p: IndexEntry) => pickFilter < 0 || statusOf(p.id) === pickFilter
+    const ok = (p: IndexEntry | EchoItem) => pickFilter < 0 || (!isEcho(p) && statusOf(p.id) === pickFilter)
     if (q) {
       const r = searchPieces(q).filter(ok)
       items.innerHTML = r.length ? r.map((p) => `${item(p)}`).join('') : '<div class="none">Geen stuk gevonden</div>'
     } else {
       let h = '', les = -1
-      for (const p of allPieces.filter(ok)) {
+      for (const p of bookOrder().filter(ok)) {
         if (p.les !== les) { les = p.les; h += `<div class="grp">Les ${les}</div>` }
         h += item(p)
       }
@@ -73,6 +111,7 @@ function bindPicker() {
   }
   const pick = (id: string) => {
     close()
+    if (echoItems.some((x) => x.id === id)) { openEcho(id); showView('practice'); return }
     if (allPieces.some((p) => p.id === id)) { $<HTMLSelectElement>('piece').value = id; void openPiece(id).then(() => showView('practice')) }
   }
   $('pickBtn').onclick = () => (list.hidden || !$('qRow').hidden ? open(false) : close())
@@ -338,6 +377,7 @@ async function init() {
   bindPicker()
   lessonView.deel = DEEL
   lessonView.setData(lessen.lessen, idx.pieces)
+  echoItems = lessen.lessen.flatMap((l) => (l.echo ?? []).map((e) => ({ id: `echo-${e.track}`, les: l.les, page: e.page, track: e.track, title: 'Echo-oefening', echo: e })))
   todayView.setData(lessen.lessen, idx.pieces)
   lessonView.onOpenPiece = (id) => { $<HTMLSelectElement>('piece').value = id; void openPiece(id).then(() => showView('practice')) }
   todayView.onStartTask = (t, plan) => void startTask(t, plan)
@@ -355,12 +395,16 @@ async function init() {
   selEl.onchange = () => openPiece(selEl.value)
   bindControls()
   await openPiece(selEl.value)
+  if (last && echoItems.some((x) => x.id === last)) openEcho(last)
   const v = (new URLSearchParams(location.search).get('view') || localStorage.getItem('hls:view') || 'today') as View
   showView(v)
 }
 
 async function openPiece(id: string) {
   player.stop()
+  curEcho = null
+  $('view-practice').classList.remove('echo-mode')
+  document.body.classList.remove('echo-mode')
   ex.stop(true)
   store.set('hls:last', id)
   const [p, xml] = await Promise.all([
@@ -771,7 +815,7 @@ function bindControls() {
   let rt: number | undefined
   window.addEventListener('resize', () => { clearTimeout(rt); rt = window.setTimeout(render, 250) })
   document.addEventListener('keydown', (e) => {
-    if (e.code === 'Space' && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLButtonElement && e.target !== $('play'))) { e.preventDefault(); $('play').click() }
+    if (e.code === 'Space' && !curEcho && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLButtonElement && e.target !== $('play'))) { e.preventDefault(); $('play').click() }
   })
 }
 

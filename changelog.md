@@ -1,5 +1,11 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-16 (3): echo in de stukkenlijst, nieuw app-icoon overal
+
+### Wat
+- **Echo-oefeningen in de stukkenlijst** (wens van David): per les in de volgorde van het boek (les 17: Tussen de Wolga en de Lena, Het mannetje met de posthoorn, Echo-oefening, Café Cappuccino). Gekozen toont het oefenscherm de echokaart in plaats van de partituur (track, tonen, vragen); bij herladen blijft ze open. `echoCard`/`bindEcho` zijn nu losse functies in `lesson.ts`, gebruikt door het tabblad Les en `openEcho` in `main.ts`. Test `echopick.mjs`.
+- **App-icoon**: Chrome op de tablet installeerde de app nog met het oude, donkere icoon. Oorzaak: het manifest en de iconen kwamen uit de cache van de service worker (cache first) onder dezelfde bestandsnamen. Nu: nieuwe namen `trompet-v2-64/180/192/512.png`, manifest met `id`, aparte `any`- en `maskable`-iconen en een lichte `background_color` (opstartscherm), en de service worker haalt het manifest altijd eerst van het net. Een al geïnstalleerde app moet je eenmaal verwijderen en opnieuw installeren (Android werkt het icoon van een geïnstalleerde web-app zelf pas na dagen bij).
+
 ## 2026-12-16 (2): duetten nagekeken door David
 
 ### Wat
