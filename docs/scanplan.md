@@ -1,0 +1,62 @@
+# Plan: het boek inscannen en omzetten met zo weinig mogelijk betaalde tokens
+
+Afgesproken met David op 2026-12-16. Doel: alle 3 delen (elk ongeveer 20 lessen) in de app, met de
+kwaliteit van de handmatig nagekeken stukken, en zo veel mogelijk werk lokaal (gratis) op deze
+machine (Ryzen 9 5950X, RTX 3090 24 GB, Ollama).
+
+Het lesmateriaal (scans, omzettingen) blijft enkel in de private repo `content/` (CLAUDE.md, harde regels).
+
+## Scannen (David)
+
+- Multifunctional op het werk: **600 dpi, grijswaarden, TIFF** (PDF als TIFF niet lukt; geen zwart-wit).
+- Boek plat op het glas, rug aangedrukt: een gebogen notenbalk is de grootste foutenbron.
+- Op de fileshare: `/storage/fileshare/trompet-scans/deel1/`, `deel2/`, `deel3/`.
+
+## Werkwijze per bladzijde
+
+| Stap | Wat | Hulpmiddel | Kost |
+|---|---|---|---|
+| 1 | Noten: MusicXML uit de scan | Audiveris 5.11 (`tools/omr.sh`), met Tesseract nld+eng voor de woorden in de partituur | gratis |
+| 2 | MusicXML naar `.hls` | nog te schrijven: `tools/musicxml2hls.py` | gratis |
+| 3 | Tekst en indeling: titel, track, componist, opdracht, soort oefening (duet, echo, klapduet...), tonenkader, lesvakken (nieuwe noten, begrippen) | lokaal beeldmodel via Ollama: `qwen3.8:27b` | gratis |
+| 4 | Automatische controles: maatlengtes, opmaat/slotmaat, volta's en herhalingen, enkel geleerde noten, vergelijking met de cd-track (`tools/trackcheck.py`, aangevuld met basic-pitch in `tools/.venv-scan`) | scripts | gratis |
+| 5 | Controle door Claude: per stuk de scan naast de weergave van de omzetting, enkel de verschillen terug | Claude | betaald |
+| 6 | Nakijken in de app | David | |
+
+**Stap 5, gekozen door David:** eerst **B** (elke bladzijde één keer door Claude) voor de eerste lessen,
+om te meten hoeveel fouten stappen 1 tot 4 laten liggen. Mist de automatische controle bijna niets,
+dan over naar **A** (enkel stukken met een gemarkeerde fout plus een steekproef van 1 op 10).
+Schatting voor 3 delen: B ongeveer 0,4 tot 0,5 miljoen tokens, A ongeveer 0,1 tot 0,2 miljoen.
+
+## Meten: de testset
+
+De 17 nagekeken stukken van les 16 tot 20 (`content/deel1/xml/`) zijn de referentie.
+`tools/omrcompare.py REF.musicxml OMR.mxl [--verbose]` telt per stem hoeveel noten juist zijn
+(toonhoogte en duur), en toont de verschillen per maat. Zodra de scans van les 16 tot 20 er zijn:
+alle 17 stukken door de hele keten en de cijfers per stap in deze tabel.
+
+### Eerste metingen (2026-12-16, op een gsm-foto, niet op een scan)
+
+| Test | Resultaat |
+|---|---|
+| Audiveris, Swingmars (duet, blz. 51), foto rechtop uitgesneden | 75 van de 76 gelezen noten juist (één mol gemist); de laatste 3 maten van de tweede regel niet gevonden (gebogen en in de schaduw op de foto). Titel en componist gelezen. Totaal 82% van de referentie. Ongeveer 10 s. |
+| `qwen3.8:27b`, noten van Swingmars maat 1-4 | ritme 16/16, toonhoogte 11/16 (fouten bij lage noten met hulplijnen): niet geschikt voor de noten zelf |
+| `qwen3.8:27b`, tekst en indeling van blz. 51 | titels, track, componist, opdracht, maatsoort, voortekening, herhalingen, volta's juist; aantal regels fout geteld. 60 s |
+| `qwen3.6:35b-a3b`, idem | iets beter bij het tellen van regels, maar 226 s (past niet helemaal in de 24 GB) en een onvolledig tonenkader |
+
+Besluit voorlopig: **Audiveris voor de noten, `qwen3.8:27b` voor tekst en indeling**. Niets extra te
+downloaden. Ollama laadt het model dat het script vraagt en ontlaadt het na 5 minuten
+(`OLLAMA_KEEP_ALIVE=5m` in `/etc/systemd/system/ollama.service.d/keepalive.conf`, was permanent).
+
+## Geïnstalleerd (2026-12-16)
+
+- Audiveris 5.11.0 (`/opt/audiveris`, .deb van GitHub), Tesseract-taaldata eng en nld (volledige versie,
+  nodig voor Audiveris) in `tools/.tessdata/` (niet in git).
+- basic-pitch 0.4 met ONNX in `tools/.venv-scan/` (niet in git; zonder TensorFlow, `setuptools<81`).
+
+## Volgende stappen
+
+1. Scans van deel 1 (David).
+2. `tools/musicxml2hls.py` schrijven (MusicXML van Audiveris naar `.hls`, ook duetten met `=== stem 2`).
+3. Testset: les 16 tot 20 door de keten, cijfers in de tabel hierboven.
+4. Les 1 tot 15 en de rest van les 18 omzetten, met controle B.

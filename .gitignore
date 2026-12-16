@@ -17,3 +17,5 @@ tracks/
 app/.demo-content/
 app/.demo-public/
 app/dist-demo/
+tools/.venv-scan/
+tools/.tessdata/

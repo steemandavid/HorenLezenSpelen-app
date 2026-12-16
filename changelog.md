@@ -1,5 +1,13 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-16 (4): plan voor het inscannen van het boek, lokale hulpmiddelen
+
+### Wat
+- Plan in `docs/scanplan.md`: scannen (600 dpi grijswaarden TIFF), noten met Audiveris, tekst en indeling met het lokale `qwen3.8:27b`, automatische controles (ook tegen de cd), daarna controle door Claude (eerst elke bladzijde, later gericht) en David.
+- Geïnstalleerd: Audiveris 5.11.0 (`/opt/audiveris`), Tesseract-taaldata in `tools/.tessdata/`, basic-pitch (ONNX) in `tools/.venv-scan/`. Nieuw: `tools/omr.sh` (scan naar MusicXML), `tools/omrcompare.py` (meet een OMR-resultaat tegen een nagekeken stuk).
+- Ollama: modellen blijven niet meer permanent geladen (`OLLAMA_KEEP_ALIVE=5m`, was `-1`), op vraag van David.
+- Eerste meting op een gsm-foto: Audiveris las 75 van 76 noten van Swingmars juist, maar miste 3 maten (gebogen pagina); `qwen3.8:27b` is goed voor tekst en indeling, niet voor de noten zelf (11/16 toonhoogtes).
+
 ## 2026-12-16 (3): echo in de stukkenlijst, nieuw app-icoon overal
 
 ### Wat
