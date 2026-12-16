@@ -9,6 +9,9 @@
 - **Welkomstpagina** (inlogscherm): tekst nu "enkel voor wie het boek aangekocht heeft, met een account", en onderaan dezelfde naamsvermelding en licentie.
 - Test: nieuw `help.mjs` (plaats van de knop op tablet, portret en gsm in alle tabbladen, inhoud, sluiten).
 
+### Beslissing
+- Standaard het eigen inlogscherm tonen in plaats van de browserdialoog is besproken: dat vraagt een eigen formulierlogin met PHP-poortwachter voor alle bestanden (of een open welkomstpagina met de app op een ander adres). David houdt het zoals het is: basic auth, het welkomstscherm enkel na Annuleren.
+
 ## 2026-12-16 (9): blogpost over de app
 
 ### Wat

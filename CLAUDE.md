@@ -5,6 +5,7 @@ Lees eerst `README.md` (structuur, werken, .hls-formaat, deploy) en `SPEC.md` (f
 ## Harde regels
 - **Auteursrecht:** het lesmateriaal (omgezette stukken `.hls`, `lessen.json`, sync, bronfoto's, mp3's) staat ENKEL in de private repo `steemandavid/HorenLezenSpelen-content`, gekloond als `content/` (in `.gitignore`). Zet nooit materiaal uit het boek (noten, teksten uit de lesbalken, foto's, audio) in deze publieke repo, ook niet als voorbeeld in documentatie of tests.
 - **Online versie** https://www.steeman.be/trompet/ staat achter basic auth (accounts david, eline; wachtwoorden in `deploy/accounts.txt`, lokaal, chmod 600, nooit committen of tonen). Nooit de login weghalen of de app publiek maken. Nieuwe accounts enkel voor mensen die het boek hebben. Enige uitzondering: de demo in `/trompet/demo/` (SPEC §4.15, beslissing van David 2026-12-15), met enkel het eigen voorbeeldstuk uit `demo/`; nooit iets uit het boek in de demo zetten (`tools/build_demo.sh` controleert dat).
+- De login blijft de inlogdialoog van de browser (basic auth); het eigen inlogscherm (`deploy/demo-welkom.html`) verschijnt enkel na Annuleren. Een eigen inlogformulier of een open welkomstpagina vóór de login is besproken en afgewezen (beslissing van David, 2026-12-16).
 - `AuthUserFile` moet het echte serverpad zijn: `/var/www/steeman.be/htdocs/trompet/.htpasswd`.
 - De website-deploy (skill deploy-website) sluit `trompet/` en de root-`.htaccess` uit; laat dat zo.
 - FTP-gegevens komen uit `~/.netrc`; nooit tonen.
