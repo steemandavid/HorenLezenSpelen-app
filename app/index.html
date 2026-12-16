@@ -86,6 +86,7 @@
   <div class="pop" id="pop-weerg" hidden>
     <h4>Weergave</h4>
     <label class="opt"><input type="checkbox" id="lNums" /><span class="sw"></span>Maatnummers</label>
+    <label class="opt"><input type="checkbox" id="lFlow" /><span class="sw"></span>Verloop<span class="ex">schema en sprongen</span></label>
     <label class="opt"><input type="checkbox" id="lUnroll" /><span class="sw"></span>Uitgeklapt<span class="ex">herhalingen voluit</span></label>
     <label class="opt"><input type="checkbox" id="lArtic" /><span class="sw"></span>Articulatie<span class="ex">bogen, punten</span></label>
     <label class="opt"><input type="checkbox" id="lDynamiek" /><span class="sw"></span>Dynamiek<span class="ex">p, mf, f</span></label>
@@ -106,6 +107,13 @@
     <label class="opt click-bar"><input type="checkbox" id="barClick" /><span class="sw"></span>Maat<input type="range" id="barVol" min="0" max="1" step="0.05" value="0.7" aria-label="Volume maattik" /></label>
     <label class="opt click-rhythm"><input type="checkbox" id="rhythmClick" /><span class="sw"></span>Ritme<input type="range" id="rhythmVol" min="0" max="1" step="0.05" value="0.6" aria-label="Volume ritmetik" /></label>
     <div class="opt"><span class="sw-space"></span>Klank<input type="range" id="synthVol" min="0" max="1" step="0.05" value="0.8" aria-label="Volume klank" /></div>
+    <h4>Aftellen</h4>
+    <div class="seg" id="countBars" role="radiogroup" aria-label="Hoe lang aftellen">
+      <button data-v="0" title="Zoals in het boek: de aftelling van de opname, of één maat">Zoals het boek</button>
+      <button data-v="1">1 maat</button>
+      <button data-v="2">2 maten</button>
+    </div>
+    <p class="hint">Met de boek-track telt de opname zelf af; voor een zin telt de app 1 of 2 maten van de opname vooraf.</p>
     <h4>Trompetklank</h4>
     <div class="seg voicesel" id="voiceSel" role="radiogroup" aria-label="Trompetklank"></div>
     <p class="hint" id="voiceMsg">A is gegenereerd; B, C en D zijn opnames van een echte trompet (worden geladen als je ze kiest, ongeveer 1 MB).</p>
@@ -156,6 +164,7 @@
       <span class="tapsum"></span>
       <span class="hint">Tik je eigen stem mee: op de knop, ergens op de partituur of met Enter.</span>
     </div>
+    <div id="flow" hidden aria-label="Verloop van het stuk: tik op een blok om daar te beginnen"></div>
     <div class="striprow">
       <span id="count" class="count" hidden></span>
       <div id="strip" aria-label="Speelvolgorde: tik op een begin- en eindmaat voor een eigen zin"></div>

@@ -5,6 +5,7 @@ import { frac, type Piece } from './types'
 import { BeatLayer, type BeatMode, readRests } from './beats'
 
 export interface LayerOptions {
+  flow?: boolean // Verloop (SPEC §4.6): jump badges on the score and the block overview (default on)
   rhythm: boolean // rhythm only: one line, no pitches, counting below
   names: boolean // do-re-mi names below the notes
   fingering: 'off' | 'special' | 'all'
@@ -272,6 +273,7 @@ export class ScoreView {
     this.beats.showNumbers = o.numbers
     this.beats.articulation = o.articulation
     this.beats.dynamics = o.dynamics
+    this.beats.jumps = o.flow !== false
     // first measure with Verovio's own marks still visible, then hide its dynamics (css does the colouring)
     this.el.classList.toggle('dynam', false)
     this.beats.build(this.el.querySelector('svg')!, this.piece, this.rests)

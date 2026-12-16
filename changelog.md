@@ -1,5 +1,13 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-16 (8): verloop van het stuk (pijlen en schema), aftellen 1 of 2 maten
+
+### Wat
+- **Verloop** (SPEC §4.6): boven de maatnummers een blokjesschema van het stuk (Intro, A, A′, B, ... met de maten en hoe je er komt: herhaling, volta, D.C., D.S., Coda); tikken op een blok speelt vanaf daar, het blok dat speelt licht op. Op de partituur genummerde labels waar de speelvolgorde springt ("1 ↩" bij het vertrek, "▸1" waar je verdergaat), in kleur per soort sprong, vrij geplaatst van vingerzettingen, tekens en teksten. Aan/uit met Weergave > Verloop (standaard aan); enkel bij stukken met een herhaling of sprong.
+- **Aftellen instelbaar** (SPEC §4.4): Metronoom > Aftellen: Zoals het boek (standaard), 1 maat, 2 maten. Met de boek-track vanaf het begin blijft het de opname; vóór een zin 1 of 2 maten van de opname.
+- Overlappingstest kijkt nu ook naar de spronglabels (0 overlappingen).
+- Tests: nieuw `flow.mjs`, `countin.mjs`.
+
 ## 2026-12-16 (7): echo-oefeningen uitgeschreven in noten
 
 ### Wat

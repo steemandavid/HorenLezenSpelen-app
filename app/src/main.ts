@@ -5,6 +5,7 @@ import { ScoreView, type LayerOptions } from './score'
 import { orderLabels } from './timeline'
 import { CountView } from './beats'
 import type { IndexEntry, Phrase, Piece } from './types'
+import { flowBlocks, hasFlow } from './flow'
 import { LessonView, bindEcho, echoCard, echoTrackUrl, type Echo, type Lesson } from './lesson'
 import { TodayView, savePlan } from './today'
 import type { Task, WeekPlan } from './planner'
@@ -255,10 +256,10 @@ let sel = { a: 0, b: 0, key: 'all' }
 let tapStart: number | null = null // playOrder index of first tap
 let wakeLock: any = null
 
-const layers: LayerOptions = { rhythm: false, names: false, fingering: 'special', colorSpecial: true, bookLayout: false, zoom: 48, beats: 'beats', numbers: true, articulation: false, dynamics: false, unrolled: false, duetVoice: 1 }
+const layers: LayerOptions = { rhythm: false, names: false, fingering: 'special', colorSpecial: true, bookLayout: false, flow: true, zoom: 48, beats: 'beats', numbers: true, articulation: false, dynamics: false, unrolled: false, duetVoice: 1 }
 const opts: PlayOptions = {
   source: 'track', tempo: 0.7, barClick: false, rhythmClick: false, barVolume: 0.7, rhythmVolume: 0.6,
-  synthVolume: 0.8, countIn: true, loop: true, rhythmOnly: false, partner: true, partnerVolume: 0.7, voice: 'synth',
+  synthVolume: 0.8, countIn: true, countInBars: 0, loop: true, rhythmOnly: false, partner: true, partnerVolume: 0.7, voice: 'synth',
 }
 function loadSettings() {
   const st = store.getJson<{ opts?: Partial<PlayOptions>; layers?: Partial<LayerOptions> }>(settingsKey, {})
@@ -707,8 +708,35 @@ function measureDrag(from: number, to: number | null, done: boolean): boolean {
   return true
 }
 
+// ---------- verloop: the blocks of the piece (SPEC §4.6) ----------
+function renderFlow() {
+  const el = $('flow')
+  if (!piece || layers.flow === false || !hasFlow(piece) || editor.on) { el.hidden = true; el.innerHTML = ''; return }
+  const blocks = flowBlocks(piece)
+  el.hidden = false
+  el.innerHTML = blocks.map((b, i) => {
+    const arrow = i === 0 ? '' : `<span class="fa${b.how ? ' j' : ''}">${b.how ? `${b.how} ` : ''}→</span>`
+    const range = b.from === b.to ? b.from : `${b.from}–${b.to}`
+    const cls = ['fb', b.label === 'Intro' ? 'intro' : '', b.how === 'D.C.' || b.how === 'D.S.' ? 'dcds' : '', b.how === 'Coda' ? 'coda' : '',
+      sel.key !== 'all' && b.b >= sel.a && b.a <= sel.b ? 'insel' : ''].join(' ')
+    return `${arrow}<button class="${cls}" data-a="${b.a}" data-b="${b.b}" title="Speel vanaf maat ${b.from}"><b>${b.label}</b><small>${range}</small></button>`
+  }).join('')
+  el.querySelectorAll<HTMLButtonElement>('button.fb').forEach((btn) => (btn.onclick = () => playFromOrder(Number(btn.dataset.a))))
+  markFlow(player.state.playing ? player.state.k : -1)
+}
+/** The block being played lights up. */
+function markFlow(k: number) {
+  document.querySelectorAll<HTMLElement>('#flow .fb').forEach((b) => b.classList.toggle('cur', k >= Number(b.dataset.a) && k <= Number(b.dataset.b)))
+}
+/** Play from a play-order index: inside the chosen phrase to its end, otherwise the whole piece. */
+function playFromOrder(k: number) {
+  if (k < sel.a || k > sel.b) { selectWhole(); applyFocus(); renderPhrases(); renderStrip(); showProgress() }
+  play(k)
+}
+
 // ---------- strip (play order with the measure numbers) ----------
 function renderStrip() {
+  renderFlow()
   const strip = $('strip')
   if (!piece) return
   strip.innerHTML = piece.playOrder
@@ -815,6 +843,7 @@ player.onState = (s) => {
   $('where').textContent = s.playing ? (s.counting ? 'Aftellen…' : labels[s.k] ?? '') : ''
   // the number of the measure being played lights up above the staff
   score.beats.setCurrentMeasure(s.playing ? piece.playOrder[s.k] : null)
+  markFlow(s.playing ? s.k : -1)
   document.querySelectorAll('#strip .box.cur').forEach((e) => e.classList.remove('cur'))
   if (s.playing) document.querySelector(`#strip .box[data-k="${s.k}"]`)?.classList.add('cur')
   if (!s.playing) { stop(); if (ex.mode) ex.afterRender() }
@@ -844,6 +873,7 @@ function syncControls() {
   $<HTMLInputElement>('srcTrack').disabled = !player.canUseTrack()
   $<HTMLInputElement>('srcTrack').title = player.canUseTrack() ? '' : 'Geen boek-track gekoppeld aan dit stuk'
   syncSource()
+  seg('countBars', String(opts.countInBars ?? 0), (v) => { opts.countInBars = Number(v); persistSettings(); if (player.state.playing) play() })
   seg('lFing', layers.fingering, (v) => { layers.fingering = v as LayerOptions['fingering']; persistSettings(); syncChips(); render() })
   const chk = (id: string, get: () => boolean, set: (v: boolean) => void) => {
     const el = $<HTMLInputElement>(id)
@@ -855,6 +885,7 @@ function syncControls() {
   chk('lNums', () => layers.numbers, (v) => { layers.numbers = v; render() })
   chk('lArtic', () => layers.articulation, (v) => { layers.articulation = v; render() })
   chk('lDynamiek', () => layers.dynamics, (v) => { layers.dynamics = v; render() })
+  chk('lFlow', () => layers.flow !== false, (v) => { layers.flow = v; persistSettings(); renderFlow(); render() })
   chk('lUnroll', () => layers.unrolled, (v) => { layers.unrolled = v; void showSolo(editor.solo) })
   chk('lBeats', () => layers.beats !== 'off', (v) => { layers.beats = v ? (layers.beats === 'off' ? 'beats' : layers.beats) : 'off'; render() })
   chk('lOffbeats', () => layers.beats === 'offbeats', (v) => { layers.beats = v ? 'offbeats' : 'beats'; render() })

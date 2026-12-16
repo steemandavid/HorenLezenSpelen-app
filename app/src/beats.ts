@@ -1,4 +1,5 @@
 import type { Piece, Rest } from './types'
+import { flowJumps } from './flow'
 import { dynLevel } from './music'
 import { frac } from './types'
 
@@ -69,6 +70,8 @@ export class BeatLayer {
   showNumbers = true // layer: measure numbers above the staff
   articulation = false // layer: slurs, staccato dots and lengthening dots in their own colours, rings around the lengthening dots
   dynamics = false // layer: p / mf / f big and in colour, with a band behind the notes
+  jumps = true // layer Verloop: numbered badges where the play order jumps (SPEC §4.6)
+  private jumpsLayer: SVGGElement | null = null
   private piece!: Piece
   private layer: SVGGElement | null = null
   private byMeasure = new Map<number, SVGGElement>()
@@ -98,6 +101,8 @@ export class BeatLayer {
     this.numbersLayer?.remove()
     this.numbersLayer = null
     if (this.showNumbers) this.numbersLayer = this.drawNumbers(svg, measures, piece, ls)
+    this.jumpsLayer?.remove()
+    this.jumpsLayer = this.jumps ? this.drawJumps(svg, measures, piece, ls) : null
     const notesById = new Map(piece.notes.map((n) => [n.id, n]))
     const restPos = new Map(rests.map((r) => [r.id, frac(r.pos)]))
     const geo = new Map<number, Geo>()
@@ -372,6 +377,77 @@ export class BeatLayer {
     ;(measures[0].closest('g.system')?.parentElement ?? svg).appendChild(layer)
     this.applyFocus()
     if (this.curMeasure !== null) this.setCurrentMeasure(this.curMeasure)
+    return layer
+  }
+
+  /**
+   * Verloop (SPEC §4.6): where the play order jumps, a numbered badge at the end of the measure it
+   * leaves ("1 ↩" back, "1 ↪" forward) and the same number at the start of the measure it lands on
+   * ("▸1"). Colours: repeat blue, volta green, D.C./D.S. purple, Coda orange.
+   */
+  private drawJumps(svg: SVGSVGElement, measures: SVGGElement[], piece: Piece, ls: number): SVGGElement | null {
+    const jumps = flowJumps(piece)
+    if (!jumps.length) return null
+    const layer = svgEl<SVGGElement>('g', { class: 'jumplayer' })
+    const byIdx = new Map(measures.map((m) => [Number(m.id.slice(1)), m]))
+    const topOf = (m: SVGGElement) => {
+      const d = m.querySelector('g.staff > path')?.getAttribute('d') ?? ''
+      return Number((/^M\s*[-\d.]+\s+([-\d.]+)/.exec(d)?.[1] ?? NaN))
+    }
+    const seen = new Set<string>()
+    // what is already drawn above the staff: a badge moves up until it is free of all of it (and of the other badges)
+    const taken: { x: number; y: number; w: number; h: number }[] = []
+    svg.querySelectorAll<SVGGraphicsElement>('g.fing, g.dir, g.repeatMark, g.segno, g.coda, g.tempo, g.fermata, g.voltaBracket, g.note, g.mnumlayer rect, g.reh').forEach((e) => {
+      try { const b = e.getBBox(); if (b.width && b.height) taken.push({ x: b.x, y: b.y, w: b.width, h: b.height }) } catch { /* not rendered */ }
+    })
+    const free = (x: number, y: number, w: number, h: number) =>
+      !taken.some((b) => x < b.x + b.w + ls * 0.1 && b.x < x + w + ls * 0.1 && y < b.y + b.h + ls * 0.1 && b.y < y + h + ls * 0.1)
+    const badge = (x: number, top: number, text: string, kind: string, anchor: 'start' | 'end') => {
+      const h = ls * 1.5, w = ls * (0.82 * text.length + 0.7)
+      const x0 = anchor === 'end' ? x - w : x
+      // the nearest free place: a little higher (at most 3 spaces), or along the measure (away from the barline)
+      const base = top - ls * 0.4 - h
+      let best = { x: x0, y: base }, found = false
+      for (let up = 0; up <= 6 && !found; up++) {
+        for (const side of [0, 1, 2, 3, 4, 5, 6]) {
+          const dx = side * ls * 0.8 * (anchor === 'end' ? -1 : 1)
+          if (free(x0 + dx, base - up * ls * 0.5, w, h)) { best = { x: x0 + dx, y: base - up * ls * 0.5 }; found = true; break }
+        }
+      }
+      // nowhere near: above the rest
+      for (let up = 7; !found && up <= 20; up++) if (free(x0, base - up * ls * 0.5, w, h)) { best = { x: x0, y: base - up * ls * 0.5 }; found = true }
+      const y = best.y
+      const xb = best.x
+      taken.push({ x: xb, y, w, h })
+      const g = svgEl<SVGGElement>('g', { class: `jb ${kind}` })
+      g.appendChild(svgEl('rect', { x: xb, y, width: w, height: h, rx: h / 2 }))
+      const t = svgEl<SVGTextElement>('text', { x: xb + w / 2, y: y + h * 0.73, 'font-size': ls * 1.2 })
+      t.textContent = text
+      g.appendChild(t)
+      layer.appendChild(g)
+    }
+    for (const j of jumps) {
+      const key = `${j.fromMeasure}-${j.toMeasure}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      const from = byIdx.get(j.fromMeasure), to = byIdx.get(j.toMeasure)
+      const back = j.toMeasure < j.fromMeasure
+      if (from) {
+        const top = topOf(from)
+        // the right end of the staff lines (the box of the measure also holds texts such as "D.S. al Coda")
+        const d = from.querySelector('g.staff > path')?.getAttribute('d') ?? ''
+        const xs = [...d.matchAll(/[ML]\s*([-\d.]+)/g)].map((x) => Number(x[1]))
+        const right = xs.length ? Math.max(...xs) : from.getBBox().x + from.getBBox().width
+        if (Number.isFinite(top)) badge(right - ls * 0.4, top, `${j.n} ${back ? '↩' : '↪'}`, j.kind, 'end')
+      }
+      if (to) {
+        const top = topOf(to)
+        const pm = piece.measures[j.toMeasure]
+        const numW = this.showNumbers ? ls * (1.0 * (pm.intro ? 1 : pm.number.length) + 0.9) : ls * 0.3
+        if (Number.isFinite(top)) badge(to.getBBox().x + numW, top, `▸${j.n}`, j.kind, 'start')
+      }
+    }
+    ;(measures[0].closest('g.system')?.parentElement ?? svg).appendChild(layer)
     return layer
   }
 

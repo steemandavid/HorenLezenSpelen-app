@@ -17,7 +17,7 @@ for (const cfg of configs) {
     await p.evaluate((id) => { const s = document.querySelector('#piece'); s.value = id; s.dispatchEvent(new Event('change')) }, id)
     await p.waitForTimeout(700)
     const r = await p.evaluate(() => {
-      const sel = 'g.mn, g.dir, g.tempo, g.dynam, text.dyntext, g.fing, g.breath, g.segno, g.coda, g.repeatMark, g.fermata, g.voltaBracket text, g.verse, g.reh, g.mNum'
+      const sel = 'g.mn, g.dir, g.tempo, g.dynam, text.dyntext, g.fing, g.breath, g.segno, g.coda, g.repeatMark, g.fermata, g.voltaBracket text, g.verse, g.reh, g.mNum, g.jb'
       const els = [...document.querySelectorAll('#score ' + sel)].filter((e) => getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[display="none"]'))
       const bx = (e) => {
         const r = e.getBoundingClientRect()

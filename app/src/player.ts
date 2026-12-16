@@ -15,6 +15,11 @@ export interface PlayOptions {
   rhythmVolume: number
   synthVolume: number
   countIn: boolean
+  /**
+   * Length of the count-in (SPEC §4.4): 0 = as in the book (the count-in of the recording, or one bar),
+   * 1 or 2 = that many bars. From the start with the book track it is always the count-in of the recording.
+   */
+  countInBars?: number
   loop: boolean
   rhythmOnly: boolean // synth plays every note on one pitch
   /** duet: the other voice sounds (klapduet: as claps) */
@@ -192,11 +197,14 @@ export class Player {
       const cur = this.audio.currentTime
       if (cur < this.trackTimeOf(this.a)) {
         if (this.a > 0) {
-          // the measure before the slice is the count-in
-          const mi = this.piece.playOrder[this.a - 1]
-          const len = frac(this.piece.measures[mi].length)
-          const ts = this.trackTimeOf(this.a - 1), te = this.trackTimeOf(this.a)
-          return { q: -len + Math.max(0, (cur - ts) / (te - ts)) * len, counting: true }
+          // the measures before the slice are the count-in
+          let q = 0
+          for (let k = this.a - 1; k >= this.leadK(); k--) {
+            const len = frac(this.piece.measures[this.piece.playOrder[k]].length)
+            const ts = this.trackTimeOf(k), te = this.trackTimeOf(k + 1)
+            q -= len
+            if (cur >= ts || k === this.leadK()) return { q: q + Math.max(0, Math.min(1, (cur - ts) / (te - ts))) * len, counting: true }
+          }
         }
         const tm = this.piece.audio!.timemap!
         return { q: ((cur - tm.countIn.start) / tm.beatPeriod - tm.countIn.beats) * u, counting: true }
@@ -221,19 +229,23 @@ export class Player {
     for (const r of this.tl.rhythmTicks) v.push({ kind: 'rhythm', t: r.t, accent: false, m: -1, j: 0, id: r.id })
     const u = this.tl.measures[0].beatUnit
     if (!this.o.countIn) return v.sort((x, y) => x.t - y.t)
-    if (this.a > 0) {
-      // one real measure of the track before the slice, lit on the score
-      const mi = order[this.a - 1]
-      const m = P.measures[mi]
-      const len = frac(m.length)
-      const beats = m.beatsActual
-      const off = m.pickup ? m.beats - beats : 0
-      for (let j = 0; j < beats; j++) v.push({ kind: 'bar', t: -len + (j * len) / beats, accent: j + off === 0, m: mi, j: j + off })
+    if (this.a > 0 && (track || (this.o.countInBars || 0) <= 1)) {
+      // the real measure(s) before the slice, lit on the score
+      let t0 = 0
+      for (let k = this.a - 1; k >= this.leadK(); k--) {
+        const mi = order[k]
+        const m = P.measures[mi]
+        const len = frac(m.length)
+        t0 -= len
+        const beats = m.beatsActual
+        const off = m.pickup ? m.beats - beats : 0
+        for (let j = 0; j < beats; j++) v.push({ kind: 'bar', t: t0 + (j * len) / beats, accent: j + off === 0, m: mi, j: j + off })
+      }
       return v.sort((x, y) => x.t - y.t)
     }
     // from the first measure: the count-in of the book, counted in bars ("1 2 3 4 | 1 2"), shown in the header
-    const n = this.bookCountIn()
-    const beats = P.measures[order[0]].beats
+    const n = this.bookCountIn(track)
+    const beats = P.measures[order[this.a]].beats
     for (let i = 0; i < n; i++) {
       v.push({ kind: 'bar', t: -(n - i) * u, accent: i % beats === 0, m: -1, j: i, label: String((i % beats) + 1), countIndex: i, beatUnit: u })
     }
@@ -245,10 +257,14 @@ export class Player {
    * count-in of the recording (e.g. Carmen: "half half kwart kwart" = 6 beats before the pickup si, sib);
    * without one full bar, plus the beats a pickup measure lacks.
    */
-  private bookCountIn(): number {
+  private bookCountIn(track = false): number {
     const tm = this.piece.audio?.timemap
     const f = this.tl.measures[0]
-    return this.a === 0 && tm ? tm.countIn.beats : f.beats + f.offsetBeats
+    const bars = this.o.countInBars || 0
+    if (this.a === 0 && tm && (track || !bars)) return tm.countIn.beats
+    if (!bars) return f.beats + f.offsetBeats
+    // whole bars, plus the beats a pickup lacks (as the book counts: "1 2 3 4 | 1 2" before a pickup on 3)
+    return bars * (f.beats + f.offsetBeats) + f.offsetBeats
   }
 
   /** Play one written note (lesson screen, fingering chart). */
@@ -405,6 +421,11 @@ export class Player {
   }
 
   // ---------------- track mode ----------------
+  /** First play-order index of the lead-in before a phrase: one bar (as in the book) or the chosen number. */
+  private leadK(): number {
+    return Math.max(0, this.a - Math.max(1, this.o.countInBars || 1))
+  }
+
   private trackTimeOf(k: number): number {
     const tm = this.piece.audio!.timemap!
     return k < tm.starts.length ? tm.starts[k] : tm.end
@@ -414,7 +435,7 @@ export class Player {
     const tm = this.piece.audio!.timemap!
     // lead-in: the count-in of the recording ("Tel: 1 2 3", as in the book) before the first measure,
     // or one measure of the track before a phrase
-    const lead = this.o.countIn ? (this.a > 0 ? this.trackTimeOf(this.a - 1) : tm.countIn.start) : this.trackTimeOf(this.a)
+    const lead = this.o.countIn ? (this.a > 0 ? this.trackTimeOf(this.leadK()) : tm.countIn.start) : this.trackTimeOf(this.a)
     this.trackLoopStart = Math.max(0, lead - 0.05)
     this.trackLoopEnd = this.trackTimeOf(this.b + 1)
     this.audio.playbackRate = Math.max(0.5, this.o.tempo)
@@ -457,7 +478,9 @@ export class Player {
     if (this.o.barClick) {
       // bar ticks over lead-in measure too
       const tm = this.piece.audio!.timemap!
-      const ks = [this.a - 1, ...this.tl.measures.map((m) => m.k)].filter((k) => k >= 0)
+      const lead: number[] = []
+      if (this.o.countIn) for (let k = this.leadK(); k < this.a; k++) lead.push(k)
+      const ks = [...lead, ...this.tl.measures.map((m) => m.k)].filter((k) => k >= 0)
       for (const k of ks) {
         const m = this.piece.measures[this.piece.playOrder[k]]
         const ts = this.trackTimeOf(k), te = this.trackTimeOf(k + 1)
