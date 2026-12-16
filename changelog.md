@@ -1,5 +1,16 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-16 (14): controle van de publieke repo op auteursrecht en gevoelige gegevens
+
+### Wat
+- Volledige geschiedenis (alle commits) en de huidige bestanden nagekeken:
+  - geen bestanden uit het boek: nooit een `.hls`, mp3, foto, scan, lesgegevens of tijdskaart uit `content/` gecommit; enkel het eigen demostuk;
+  - geen tekst uit het boek: de zinnen uit de lesgegevens komen nergens voor; het voorbeeld in de README is verzonnen; de voorstellenpagina gebruikt een verzonnen melodie;
+  - geen wachtwoorden: de wachtwoorden van de accounts en van de FTP komen in geen enkele commit voor; geen sleutels of tokens;
+  - de klanken in `app/public/klank/` zijn vrij te gebruiken (midi-js-soundfonts, CC BY / CC BY-SA 3.0, met naamsvermelding);
+  - geen releases, wiki, issues of GitHub Pages; `.htpasswd` en `data/` op de server geven 403.
+- Opgeruimd in de huidige documentatie: de namen van de andere gebruikers (accountnamen) en de verwijzingen naar een lokaal bestand met wachtwoorden. Nieuwe harde regel **Privacy** in CLAUDE.md. In de oudere commits staan die namen nog (enkel voornamen, geen wachtwoorden).
+
 ## 2026-12-16 (13): klank in tab Les, lesdatum van de weekplanner, kader bij slepen, aftellen vóór maat 1
 
 ### Wat
@@ -15,11 +26,11 @@
 - Alle tests slagen.
 - README bijgewerkt (aftellen `leadIn`, klank bij een getikte noot, test `weekdate.mjs`).
 
-## 2026-12-16 (12): aftellen ook bij een zin; accounts marte en santiago; status "Verfijnen"
+## 2026-12-16 (12): aftellen ook bij een zin; twee nieuwe accounts; status "Verfijnen"
 
 ### Wat
 - **Aftellen bij een zin** (vraag van David: bij een gekozen zin begon het spelen meteen, zonder tijd om van de play-knop naar de trompet te gaan): het aftellen gaat bij een eigen zin niet meer vanzelf uit; het volgt de instelling (Aftellen aan/uit, lengte bij Metronoom: zoals het boek, 1 of 2 maten). De zin telt enkel vóór de eerste keer af, de herhalingen volgen meteen (de wens van 2026-12-15). Het hele stuk telt zoals voorheen elke keer af. `player.ts`: `counts()` en `pass`, `trackLead()`; `main.ts`: één aftelinstelling voor zin en hele stuk.
-- **Accounts marte en santiago** geactiveerd (in `deploy/accounts.txt` en `deploy/.htpasswd`, beide lokaal; wachtwoorden ook in `transfer.txt` op de fileshare). Hun oefengegevens komen vanzelf in een eigen map in `trompet/data/`.
+- **Twee nieuwe accounts** geactiveerd voor leerlingen met het boek (in `deploy/accounts.txt` en `deploy/.htpasswd`, beide lokaal). Hun oefengegevens komen vanzelf in een eigen map in `trompet/data/`.
 - **Status "Bijna klaar" heet nu "Verfijnen"** (vraag van David), in de app, de helptekst en de SPEC.
 - Tests: `countin.mjs` uitgebreid (zin telt af, herhaling niet, met en zonder boek-track); `beats.mjs`, `source.mjs`, `solo.mjs` en `carry.mjs` aangepast aan het nieuwe gedrag. Alle tests slagen.
 
@@ -390,7 +401,7 @@ Opmerkingen van David na de tweede kijk op de tablet: vingerzetting afzetten, en
 Typecheck OK; `beats.mjs`, `week.mjs`, `phone.mjs` en `offline.mjs` slagen; `npm run build` OK. Getest in headless Chromium, niet op de tablet.
 
 ### Resultaat live
-Op verzoek van David gecommit en gedeployd (`tools/deploy.sh --no-audio`, mp3's ongewijzigd). Gecontroleerd op https://www.steeman.be/trompet/: zonder login en met fout wachtwoord 401, david en eline 200, geen paginefouten, laag Tellen aan, aftellen "Tel – – 3 4" met de noten van de opmaat op tel 3 en 4. Niet gepusht naar GitHub (niet gevraagd).
+Op verzoek van David gecommit en gedeployd (`tools/deploy.sh --no-audio`, mp3's ongewijzigd). Gecontroleerd op https://www.steeman.be/trompet/: zonder login en met fout wachtwoord 401, met de accounts 200, geen paginefouten, laag Tellen aan, aftellen "Tel – – 3 4" met de noten van de opmaat op tel 3 en 4. Niet gepusht naar GitHub (niet gevraagd).
 
 ### Notes / follow-ups
 - Interpretatie om te bevestigen door David: bij "kwartrust kwartrust tik tik" vallen de tikken 3 en 4 samen met de opmaatnoten; de opmaat komt dus niet ná de telmaat.
@@ -398,7 +409,7 @@ Op verzoek van David gecommit en gedeployd (`tools/deploy.sh --no-audio`, mp3's 
 ## 2026-12-13: Spec, prototype les 19, online achter login, weekplanner, lesintro, offline, git
 
 ### Doel
-Oefen-webapp voor trompet bij *Horen, lezen & spelen, Complete uitgave trompet* (De Haske), voor David en zijn lerares, op Pixel 6, Pixel 7 Pro en Galaxy-tablet (liggend). Instructies stonden onderaan `/storage/fileshare/transfer.txt`.
+Oefen-webapp voor trompet bij *Horen, lezen & spelen, Complete uitgave trompet* (De Haske), voor David en zijn lerares, op Pixel 6, Pixel 7 Pro en Galaxy-tablet (liggend).
 
 ### Wat
 
@@ -413,7 +424,7 @@ Opmerkingen van David na de tweede kijk op de tablet: vingerzetting afzetten, en
    - Tab **Vandaag**: `planner.ts` + `today.ts`: huiswerkformulier, plan vrijdag tot woensdag, taak starten met preset (zin, lagen, tempo, bron), afvinken, gemiste dagen inhalen binnen budget (tweede zinsbeurten vallen eerst weg), rood/oranje overdragen.
    - Tab **Les**: `lesson.ts`: nieuwe noten (Verovio-snippet, naam, vingerzetting, ▶), begrippen, woordenlijst, vingerzettingsoverzicht. Data: `content/deel1/lessen.json` (les 17 tot 20).
    - **PWA/offline:** `public/sw.js` (netwerk-eerst voor html/content, cache-eerst voor assets, mp3 met Range-ondersteuning uit cache), manifest (met `crossorigin="use-credentials"` wegens basic auth), iconen, knop "Offline beschikbaar maken".
-5. **Online:** https://www.steeman.be/trompet/ via `tools/deploy.sh` (FTP met `~/.netrc`), basic auth (`deploy/htaccess`, accounts david en eline; wachtwoorden in `deploy/accounts.txt`, lokaal). Skill `deploy-website` aangepast om `trompet/` en de root-`.htaccess` uit te sluiten.
+5. **Online:** https://www.steeman.be/trompet/ via `tools/deploy.sh` (FTP met `~/.netrc`), basic auth (`deploy/htaccess`, accounts per persoon; wachtwoorden in `deploy/accounts.txt`, lokaal). Skill `deploy-website` aangepast om `trompet/` en de root-`.htaccess` uit te sluiten.
 6. **Git:** twee repos.
 
 ### Resultaat / kernfeiten
@@ -427,12 +438,11 @@ Opmerkingen van David na de tweede kijk op de tablet: vingerzetting afzetten, en
 | Tests | `app/.tests/{week,phone,offline,online}.mjs` (Playwright) |
 | Overdracht naar volgend model | `CLAUDE.md` |
 
-Geverifieerd: typecheck OK; weeksimulatie (gemiste weekend-dagen: ma 18 min, di 17 min, 9 herhalingen geschrapt); offline herladen en boek-track afspelen werkt lokaal en live; login 401 zonder/met fout wachtwoord, 200 voor david en eline.
+Geverifieerd: typecheck OK; weeksimulatie (gemiste weekend-dagen: ma 18 min, di 17 min, 9 herhalingen geschrapt); offline herladen en boek-track afspelen werkt lokaal en live; login 401 zonder/met fout wachtwoord, 200 met de accounts.
 
 ### Notes / follow-ups
 - Weekplan, voortgang en eigen zinnen staan in `localStorage` per toestel; synchronisatie is V2.
 - De foto's staan ook nog in de lokale map `foto's boek/` (genegeerd door git); een kopie zit in de private repo onder `bron/fotos/`.
 - Wacht op de PDF-scan van deel 1: dan Audiveris testen en heel deel 1 omzetten.
 - Open vraag: kloppen Carmen en Taiga noot voor noot met het boek?
-- `transfer.txt` op de fileshare bevat onverwante wachtwoorden in platte tekst; David is aangeraden ze te verwijderen.
 - Backlog: zichtbare metronoomtikken op de notenbalk (SPEC §4.4), V2-functies, betere trompetklank.

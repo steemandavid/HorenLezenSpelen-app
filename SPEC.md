@@ -218,7 +218,7 @@ Niet gesynchroniseerd: het gekozen tabblad (per toestel), de toestel-id en de sy
 **Werking**
 - **Offline-first:** alles blijft lokaal werken (`localStorage`); elke wijziging krijgt een tijdstempel. Bij verbinding stuurt het toestel zijn wijzigingen en haalt het die van de andere toestellen op.
 - **Wanneer:** bij het starten van de app (kort wachten, dan verder zonder), 2 seconden na een wijziging, bij terugkeren naar de app, elke minuut zolang de app open is, en bij het wegzetten van de app.
-- **Server:** `sync.php` op de eigen hosting (PHP 8.4, getest 2026-12-15: mag schrijven, ziet de login), achter dezelfde login. Eén bestand per account in `trompet/data/` (niet via het web leesbaar), met een dagelijkse reservekopie (14 dagen). Eline heeft haar eigen gegevens.
+- **Server:** `sync.php` op de eigen hosting (PHP 8.4, getest 2026-12-15: mag schrijven, ziet de login), achter dezelfde login. Eén bestand per account in `trompet/data/` (niet via het web leesbaar), met een dagelijkse reservekopie (14 dagen). Elke gebruiker heeft zijn eigen gegevens.
 - **Bestaande gegevens:** bij de eerste start van de nieuwe versie verhuist elk toestel zijn eigen tellingen naar zijn eigen statistiekensleutel; bij de eerste sync worden de gegevens per stuk samengevoegd in plaats van overschreven.
 - Wijzigingen van een ander toestel verschijnen meteen (niet tijdens het afspelen: dan na stop). Het stuk wisselt niet vanzelf; bij het starten opent de app wel het laatst geopende stuk, ook als dat op een ander toestel was.
 - Tijdstempels komen van de klok van elk toestel (die staan normaal automatisch juist).
@@ -271,7 +271,7 @@ Wie de app voor het eerst opent, moet inloggen. Zonder account kan je dus niet t
 - **Notatie:** **Verovio** (gekozen in fase 0). Het zet MusicXML om naar SVG en behoudt de noot-id's, zodat noten afzonderlijk in te kleuren zijn. De lagen worden gemaakt door de MusicXML te bewerken vóór het tekenen: vingerzetting als *fingering*, notennamen en telling als *lyric*, en voor de ritmelaag een notenbalk van 1 lijn met slagwerksleutel.
 - **Audio:** Web Audio API voor de gegenereerde trompetklank (sample-based) en voor sample-nauwkeurige metronomen. Tracks vertraagd met behoud van toonhoogte (time-stretching).
 - **Herhalingen en sprongen:** de speelvolgorde wordt één keer berekend in de contentpipeline (Python) en meegeleverd in de JSON. De app gebruikt die lijst voor de cursor, de zinnen, de speelvolgorde-balk en de audiotijdskaart.
-- **Hosting:** https://www.steeman.be/trompet/ op de LWS-hosting (Apache, FTP-deploy), afgeschermd met persoonlijke logins (basic auth; nu: david, eline/lerares, marte, santiago (sinds 2026-12-16)). Eventuele andere leerlingen met een eigen boek krijgen een eigen account.
+- **Hosting:** https://www.steeman.be/trompet/ op de LWS-hosting (Apache, FTP-deploy), afgeschermd met persoonlijke logins (basic auth; David, zijn lerares en enkele andere leerlingen met het boek). Eventuele andere leerlingen met een eigen boek krijgen een eigen account.
 - **Sync (V2):** `sync.php` op de bestaande LWS-hosting, achter dezelfde login, met de gegevens in een bestand per account (beslissing 2026-12-13, gebouwd 2026-12-15, §4.13).
 - **Contentpipeline:** scripts in de repo (PDF naar afbeeldingen, Audiveris, validatie van MusicXML, generator voor de tijdskaarten), met de resultaten als versiebeheerde contentbestanden.
 
