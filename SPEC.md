@@ -73,6 +73,10 @@ Prioriteit: **V1** = eerste bruikbare versie, **V2** = tweede fase, **Later** = 
 - Filter op oefentype.
 - Per les: overzicht van de stukken in boekvolgorde, met voortgangskleur.
 - Snel naar het stuk van vandaag via het weekplan (§4.9).
+- **Drie delen in de app (besproken met David, 2026-12-16):** het gecombineerde boek (deel 1, 2 en 3) wordt ingescand. Lessen, bladzijden en tracks (de cd's) **nummeren per deel opnieuw** vanaf 1.
+  - **Stukkenlijst: voorlopig niets veranderen.** Beslissing van David: eerst proberen met het nieuwe materiaal in de bestaande lijst (gegroepeerd per les, opent op het huidige stuk, statusfilter, zoeken). Pas als die onhandig blijkt, aanpassen.
+  - **Voorstel, klaar als het nodig is** (niet gebouwd), alles binnen dezelfde lijst, geen aparte keuzelijst: (1) bovenaan "Huiswerk deze week" met de stukken uit de weekplanner; (2) een rij *Deel 1 / Deel 2 / Deel 3*, standaard het deel van het huidige stuk; (3) een rij lesnummers om naar een les te springen; (4) enkel de les van het huidige stuk opengeklapt, de andere als kop met het aantal stukken en hoeveel er gekend zijn; (5) zoeken en statusfilter over alle delen, met "D2 · les 14" bij elk resultaat.
+  - **Wel nodig vóór het eerste stuk van deel 2 in de app** (los van de lijst), omdat de nummers per deel opnieuw beginnen: het deel moet mee in de id van een stuk (nu `095-melodie-van-de-taiga`, dan bv. `d2-095-...`), want de id is ook de sleutel van de opgeslagen gegevens (`hls:<id>`: status, zinnen, statistiek, gesynchroniseerd) en van de taken in de weekplanner. Bestaande stukken van deel 1 behouden hun id (of krijgen een omzetting van de gegevens). Verder: de app laadt nu één deel (`DEEL` in `main.ts`), `lessen.json` en de weekplanner kennen enkel een lesnummer (moet deel + les worden), en de lijst, het zoeken en de tab Les tonen het deel waar dat nodig is.
 
 ### 4.2 Partituurweergave (V1)
 - Weergave van het stuk als notenschrift, geoptimaliseerd voor tablet in liggende stand (grote noten, schermvullend, scherm blijft aan). Op de telefoon ook bruikbaar.

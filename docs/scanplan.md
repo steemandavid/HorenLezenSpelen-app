@@ -54,6 +54,13 @@ downloaden. Ollama laadt het model dat het script vraagt en ontlaadt het na 5 mi
   nodig voor Audiveris) in `tools/.tessdata/` (niet in git).
 - basic-pitch 0.4 met ONNX in `tools/.venv-scan/` (niet in git; zonder TensorFlow, `setuptools<81`).
 
+## Drie delen in de app (2026-12-16)
+
+Lessen, bladzijden en tracks nummeren per deel opnieuw. Vóór het eerste stuk van deel 2 in de app komt het
+deel mee in de id van een stuk (anders botst bv. track 95 van deel 1 met track 95 van deel 2, ook in de
+opgeslagen gegevens en de weekplanner). De stukkenlijst blijft voorlopig zoals ze is; pas aanpassen als ze
+met het nieuwe materiaal onhandig blijkt (voorstel en details in SPEC §4.1).
+
 ## Volgende stappen
 
 1. Scans van deel 1 (David).

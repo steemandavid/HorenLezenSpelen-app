@@ -1,5 +1,12 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-16 (15): plan voor drie delen in de stukkenlijst (enkel documentatie)
+
+### Wat
+- David scant het gecombineerde boek (deel 1, 2 en 3) in; lessen, bladzijden en tracks nummeren per deel opnieuw.
+- **Beslissing:** de stukkenlijst blijft voorlopig zoals ze is; eerst proberen met het nieuwe materiaal, pas aanpassen als ze onhandig blijkt. Het voorstel (huiswerk bovenaan, rij met de delen, rij met lesnummers, enkel de huidige les open, zoeken over alle delen) staat in SPEC §4.1.
+- Vastgelegd wat wel nodig is vóór het eerste stuk van deel 2: het deel in de id van een stuk (ook sleutel van de opgeslagen gegevens en de weekplanner), meer dan één deel laden, deel + les in de lesgegevens en de planner. In SPEC §4.1, `docs/scanplan.md` en CLAUDE.md.
+
 ## 2026-12-16 (14): controle van de publieke repo op auteursrecht en gevoelige gegevens
 
 ### Wat
