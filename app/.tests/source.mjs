@@ -57,15 +57,16 @@ const framed = await page.evaluate(() => document.querySelectorAll('#score rect.
 await page.click('#strip .box[data-k="7"]')
 const chip = await page.textContent('#phraseList .pchip.on')
 check(framed === 1 && chip.includes('maat 5'), `tik op de balk: eigen zin (${chip.trim()}) met kader rond de beginmaat`)
-// count-in: off for an own phrase, back to the last manual setting for the whole piece
-await page.$eval('#countIn', (e) => e.checked || e.click())  // manual: on (but we are in a phrase now)
+// count-in: an own phrase follows the setting (wish of David, 2026-12-16), and so does the whole piece
+await page.$eval('#countIn', (e) => e.checked || e.click())
+check(await page.isChecked('#countIn'), 'eigen zin: aftellen aan zoals ingesteld')
 await page.click('.chip[data-pop="zin"]'); await page.click('#phraseList .pchip[data-key="all"]')
-check(await page.isChecked('#countIn'), 'hele stuk: aftellen terug aan (laatste manuele instelling)')
-await page.$eval('#countIn', (e) => e.checked && e.click())  // manual: off for the whole piece
+check(await page.isChecked('#countIn'), 'hele stuk: aftellen blijft aan')
+await page.$eval('#countIn', (e) => e.checked && e.click())  // off
 await page.click('#strip .box[data-k="5"]'); await page.click('#strip .box[data-k="7"]')
-check(!(await page.isChecked('#countIn')), 'eigen zin: aftellen uit')
+check(!(await page.isChecked('#countIn')), 'eigen zin: aftellen blijft uit, zoals ingesteld')
 await page.click('.chip[data-pop="zin"]'); await page.click('#phraseList .pchip[data-key="all"]')
-check(!(await page.isChecked('#countIn')), 'hele stuk: aftellen blijft uit, zoals manueel gezet')
+check(!(await page.isChecked('#countIn')), 'hele stuk: aftellen blijft uit')
 await page.$eval('#countIn', (e) => e.checked || e.click())
 await page.click('.chip[data-pop="zin"]') // close
 

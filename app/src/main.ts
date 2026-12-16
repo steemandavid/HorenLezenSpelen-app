@@ -34,7 +34,7 @@ function searchPieces(q: string): IndexEntry[] {
     .slice(0, 8)
 }
 
-const STATUS: [string, string][] = [['Nieuw', 'nog niet begonnen'], ['Ontdekken', 'ritme verkennen'], ['Aanleren', 'traag, 65 tot 85%'], ['Bijna klaar', 'op vol tempo'], ['Gekend', 'zit erin']]
+const STATUS: [string, string][] = [['Nieuw', 'nog niet begonnen'], ['Ontdekken', 'ritme verkennen'], ['Aanleren', 'traag, 65 tot 85%'], ['Verfijnen', 'op vol tempo'], ['Gekend', 'zit erin']]
 const statusOf = (id: string) => load(id).status ?? 0
 let pickFilter = -1
 
@@ -271,10 +271,14 @@ loadSettings()
 // the recordings of the chosen trumpet sound: loaded at the first touch (an audio context needs a gesture)
 document.addEventListener('pointerdown', () => void player.loadVoice(opts.voice), { once: true, capture: true })
 const persistSettings = () => store.set(settingsKey, { opts: { ...opts, countIn: countInManual }, layers })
-/** The count-in as David last set it by hand; a phrase repeats without counting in (wish of David, 2026-12-15). */
+/**
+ * The count-in as David last set it by hand. It holds for a phrase too (wish of David, 2026-12-16: time to get
+ * from the play button to the trumpet); the player counts a phrase in before its first pass only, the repeats
+ * follow without a count-in (wish of 2026-12-15).
+ */
 let countInManual = opts.countIn
-function setCountInFor(whole: boolean) {
-  opts.countIn = whole ? countInManual : false
+function setCountInFor(_whole: boolean) {
+  opts.countIn = countInManual
   $<HTMLInputElement>('countIn').checked = opts.countIn
 }
 
@@ -633,7 +637,7 @@ function renderPhrases() {
     }
   })
   $('selHint').textContent =
-    tapStart !== null ? `Begin: ${labels[tapStart]}. Tik nu op de laatste maat.` : 'Eigen zin: sleep in de partituur van de beginmaat naar de eindmaat, of tik in de maatnummering op de begin- en de eindmaat. Tik op een maat in de partituur om vanaf daar te spelen. Een zin herhaalt zonder aftellen.'
+    tapStart !== null ? `Begin: ${labels[tapStart]}. Tik nu op de laatste maat.` : 'Eigen zin: sleep in de partituur van de beginmaat naar de eindmaat, of tik in de maatnummering op de begin- en de eindmaat. Tik op een maat in de partituur om vanaf daar te spelen. Een zin telt eerst af (zoals ingesteld) en herhaalt daarna zonder aftellen.'
 }
 
 /** Two taps (on a measure in the score or on a box of the strip) define a custom phrase; the first gets a frame. */
@@ -857,6 +861,7 @@ player.onClock = (q) => {
 }
 player.onLoop = () => {
   tapper.reset()
+  score.beats.setTicks(player.visTicks) // the repeat of a phrase has no count-in
   store.updateMyStats(piece.id, (s) => { s.count++; s.plays.push({ t: opts.tempo, r: opts.rhythmOnly, at: Date.now() }) })
   if (openPop === 'status') renderStatusPop()
 }
@@ -892,7 +897,7 @@ function syncControls() {
   chk('lOffbeats', () => layers.beats === 'offbeats', (v) => { layers.beats = v ? 'offbeats' : 'beats'; render() })
   chk('barClick', () => opts.barClick, (v) => player.update({ barClick: (opts.barClick = v) }))
   chk('rhythmClick', () => opts.rhythmClick, (v) => { player.update({ rhythmClick: (opts.rhythmClick = v) }); render() })
-  chk('countIn', () => opts.countIn, (v) => { opts.countIn = v; if (sel.key === 'all') countInManual = v })
+  chk('countIn', () => opts.countIn, (v) => { opts.countIn = countInManual = v })
   chk('loop', () => opts.loop, (v) => { player.update({ loop: (opts.loop = v) }); echoAudio.loop = v })
   const rng = (id: string, get: () => number, set: (v: number) => void) => {
     const el = $<HTMLInputElement>(id)

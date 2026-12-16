@@ -76,6 +76,8 @@ export class Player {
   private partnerNotes: Timeline['notes'] = []
   // track mode
   private trackLoopStart = 0
+  /** repeats so far: a phrase counts in before its first pass only (the whole piece counts in every time) */
+  private pass = 0
   private trackLoopEnd = 0
   private scheduled = new Set<string>()
   private master: GainNode | null = null
@@ -167,6 +169,7 @@ export class Player {
     this.stop()
     const ctx = this.ensureCtx()
     this.a = a; this.b = b; this.o = { ...o }
+    this.pass = 0
     this.tl = buildTimeline(this.piece, a, b)
     this.partnerNotes = this.piece.partner?.length
       ? buildTimeline({ ...this.piece, notes: this.piece.partner, rests: [] }, a, b).notes : []
@@ -218,6 +221,15 @@ export class Player {
     }
   }
 
+  /**
+   * Whether this pass counts in: always for the whole piece, for a phrase only the first time (wish of David,
+   * 2026-12-16: time to get from the play button to the trumpet; the repeats follow without a count-in).
+   */
+  private counts(): boolean {
+    if (!this.o.countIn) return false
+    return this.pass === 0 || (this.a === 0 && this.b >= this.piece.playOrder.length - 1)
+  }
+
   /** Quarter position in the slice on the visual clock (negative = count-in); null when nothing moves. */
   private clock(): { q: number | null; counting: boolean } {
     if (!this.tl || !this.state.playing) return { q: null, counting: false }
@@ -226,6 +238,11 @@ export class Player {
       if (this.audio.paused) return { q: null, counting: false }
       // what is heard now: through the context, the track lags its own position by the output latency
       const cur = this.trackNow() - (this.trackGain ? this.outLag() * this.audio.playbackRate : 0)
+      if (cur < this.trackTimeOf(this.a) && !this.counts()) {
+        // a repeat without count-in starts a hair before the phrase: not a count-in
+        const s0 = this.tl.measures[0], ts = this.trackTimeOf(s0.k), te = this.trackTimeOf(s0.k + 1)
+        return { q: ((cur - ts) / (te - ts)) * s0.len, counting: false }
+      }
       if (cur < this.trackTimeOf(this.a)) {
         if (this.a > 0) {
           // the measures before the slice are the count-in
@@ -247,7 +264,7 @@ export class Player {
     }
     // what is audible now lags the context clock by the output latency
     const q = (this.ctx!.currentTime - this.outLag() - this.t0) / this.spq
-    return { q, counting: q < 0 }
+    return { q, counting: q < 0 && this.counts() } // the gap before a repeat is no count-in
   }
 
   /** Metronome ticks of the slice in slice quarters: the timeline ticks plus the count-in. */
@@ -258,7 +275,7 @@ export class Player {
     for (const b of this.tl.barTicks) v.push({ kind: 'bar', t: b.t, accent: b.accent, m: order[b.k!], j: b.j! })
     for (const r of this.tl.rhythmTicks) v.push({ kind: 'rhythm', t: r.t, accent: false, m: -1, j: 0, id: r.id })
     const u = this.tl.measures[0].beatUnit
-    if (!this.o.countIn) return v.sort((x, y) => x.t - y.t)
+    if (!this.counts()) return v.sort((x, y) => x.t - y.t)
     if (this.a > 0 && (track || (this.o.countInBars || 0) <= 1)) {
       // the real measure(s) before the slice, lit on the score
       let t0 = 0
@@ -317,7 +334,7 @@ export class Player {
     const f = this.tl.measures[0]
     const beatSec = this.spq * f.beatUnit
     this.t0 = at
-    if (this.o.countIn) {
+    if (this.counts()) {
       // a click on every beat of the count-in, even with the bar click off (it is the count-in)
       const n = this.bookCountIn()
       const beats = this.piece.measures[this.piece.playOrder[this.a]].beats
@@ -361,6 +378,8 @@ export class Player {
     const endT = this.t0 + tl.total * this.spq
     if (this.ctx.currentTime >= endT) {
       if (this.o.loop) {
+        this.pass++
+        this.visTicks = this.buildVisTicks(false)
         this.onLoop?.()
         this.startSynth(endT + 0.02)
       } else this.stop()
@@ -465,8 +484,7 @@ export class Player {
     const tm = this.piece.audio!.timemap!
     // lead-in: the count-in of the recording ("Tel: 1 2 3", as in the book) before the first measure,
     // or one measure of the track before a phrase
-    const lead = this.o.countIn ? (this.a > 0 ? this.trackTimeOf(this.leadK()) : tm.countIn.start) : this.trackTimeOf(this.a)
-    this.trackLoopStart = Math.max(0, lead - 0.05)
+    this.trackLoopStart = this.trackLead()
     this.trackLoopEnd = this.trackTimeOf(this.b + 1)
     this.audio.playbackRate = Math.max(0.5, this.o.tempo)
     // with the generated trumpet on top, the track (accompaniment and its own trumpet) steps back a little
@@ -476,6 +494,13 @@ export class Player {
     this.anchor = null
     this.scheduled.clear()
     void this.audio.play()
+  }
+
+  /** Where the track starts this pass: the count-in of the recording, the bar(s) before a phrase, or the phrase itself. */
+  private trackLead(): number {
+    const tm = this.piece.audio!.timemap!
+    const lead = this.counts() ? (this.a > 0 ? this.trackTimeOf(this.leadK()) : tm.countIn.start) : this.trackTimeOf(this.a)
+    return Math.max(0, lead - 0.05)
   }
 
   /** Track time (s) of a quarter position inside slice measure span. */
@@ -493,6 +518,9 @@ export class Player {
     let cur = this.audio.paused ? this.audio.currentTime : this.trackNow()
     if (cur >= this.trackLoopEnd - 0.01 || this.audio.ended) {
       if (this.o.loop) {
+        this.pass++
+        this.trackLoopStart = this.trackLead()
+        this.visTicks = this.buildVisTicks(true)
         this.onLoop?.()
         this.audio.currentTime = cur = this.trackLoopStart
         this.anchor = null
@@ -512,7 +540,7 @@ export class Player {
       // bar ticks over lead-in measure too
       const tm = this.piece.audio!.timemap!
       const lead: number[] = []
-      if (this.o.countIn) for (let k = this.leadK(); k < this.a; k++) lead.push(k)
+      if (this.counts()) for (let k = this.leadK(); k < this.a; k++) lead.push(k)
       const ks = [...lead, ...this.tl.measures.map((m) => m.k)].filter((k) => k >= 0)
       for (const k of ks) {
         const m = this.piece.measures[this.piece.playOrder[k]]
@@ -524,7 +552,7 @@ export class Player {
     }
     // the count-in of the recording is audible on its own: our bar click only joins in when the bar click is on
     // (always adding it made the count-in sound double)
-    if (this.a === 0 && this.o.countIn && this.o.barClick) {
+    if (this.a === 0 && this.counts() && this.o.barClick) {
       const tm = this.piece.audio!.timemap!
       for (let j = 0; j < tm.countIn.beats; j++) {
         sched(`c${j}`, tm.countIn.start + j * tm.beatPeriod, 'bar', j % this.piece.measures[0].beats === 0)

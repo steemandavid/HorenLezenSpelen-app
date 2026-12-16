@@ -147,7 +147,7 @@ De vingerzetting is zelf een laag met drie standen in de rij Lagen: **Vingers: u
 - De app **stelt zinnen voor** op basis van komma's (ademhaling), herhalingstekens en volta's, met standaard 2 tot 4 maten.
 - De gebruiker kan zinnen **aanpassen, splitsen, samenvoegen en een naam geven**.
 - Een zin oefenen: in een lus, met alle lagen, metronomen en de tempotrainer.
-- **Gebouwd (2026-12-15, keuze van David):** in het oefenscherm staan enkel "Hele stuk" en de eigen zinnen (slepen over de maten, of twee tikken in de maatnummering); de voorgestelde zinnen zijn er niet meer zichtbaar (de weekplanner gebruikt ze nog). Een eigen zin herhaalt **zonder aftellen**: het aftellen gaat vanzelf uit bij een eigen zin en springt bij "Hele stuk" terug naar de laatste manuele instelling. De tempotrainer (Gelukt/Nog niet) is weg: David zet het tempo zelf.
+- **Gebouwd (2026-12-15, keuze van David):** in het oefenscherm staan enkel "Hele stuk" en de eigen zinnen (slepen over de maten, of twee tikken in de maatnummering); de voorgestelde zinnen zijn er niet meer zichtbaar (de weekplanner gebruikt ze nog). Een eigen zin herhaalt **zonder aftellen**. **Gewijzigd 2026-12-16 (David: geen tijd om van de play-knop naar de trompet te gaan):** het aftellen volgt ook bij een eigen zin de instelling (Aftellen aan/uit, lengte bij Metronoom); de zin telt af vóór de eerste keer, de herhalingen volgen zonder aftellen. Het hele stuk telt elke keer af. De tempotrainer (Gelukt/Nog niet) is weg: David zet het tempo zelf.
 - **Ketenen:** zin 1, dan zin 1+2, dan zin 1+2+3 … (stukken aan elkaar rijgen).
 
 ### 4.8 Tempotrainer (V1)
@@ -191,7 +191,7 @@ De vingerzetting is zelf een laag met drie standen in de rij Lagen: **Vingers: u
 
 ### 4.12 Voortgang (V1)
 - Per stuk en per zin: **rood / oranje / groen** (zelfbeoordeling na het oefenen), hoogst gehaalde tempo, aantal oefenbeurten, laatste oefendatum.
-- **Gewijzigd (2026-12-15, keuze van David):** rood/oranje/groen vervangen door een **status per stuk**, zelf te zetten: nieuw, ontdekken (vooral ritme), aanleren (traag, 65 tot 85%), bijna klaar (vol tempo), gekend. De app stelt na drie oefenbeurten een volgende status voor; David bevestigt met één tik. De stukkenlijst toont de status en filtert erop. **Weekplanner (2026-12-15):** de stukken van vorige week die nog niet gekend zijn, komen terug met een taak die bij hun status past: nieuw of ontdekken = het ritme, aanleren = traag (75%), bijna klaar = op vol tempo. Een stuk dat ook deze week huiswerk is, krijgt geen aparte herhaling. Stukken die verder staan (bijna klaar, gekend) krijgen hun zinnen later in de week.
+- **Gewijzigd (2026-12-15, keuze van David):** rood/oranje/groen vervangen door een **status per stuk**, zelf te zetten: nieuw, ontdekken (vooral ritme), aanleren (traag, 65 tot 85%), verfijnen (vol tempo; heette eerst "bijna klaar", hernoemd 2026-12-16), gekend. De app stelt na drie oefenbeurten een volgende status voor; David bevestigt met één tik. De stukkenlijst toont de status en filtert erop. **Weekplanner (2026-12-15):** de stukken van vorige week die nog niet gekend zijn, komen terug met een taak die bij hun status past: nieuw of ontdekken = het ritme, aanleren = traag (75%), verfijnen = op vol tempo. Een stuk dat ook deze week huiswerk is, krijgt geen aparte herhaling. Stukken die verder staan (verfijnen, gekend) krijgen hun zinnen later in de week.
 - Een overzicht per les met de kleuren van alle stukken.
 - Een eenvoudige oefenkalender (welke dagen geoefend, hoeveel minuten).
 
@@ -270,7 +270,7 @@ Wie de app voor het eerst opent, moet inloggen. Zonder account kan je dus niet t
 - **Notatie:** **Verovio** (gekozen in fase 0). Het zet MusicXML om naar SVG en behoudt de noot-id's, zodat noten afzonderlijk in te kleuren zijn. De lagen worden gemaakt door de MusicXML te bewerken vóór het tekenen: vingerzetting als *fingering*, notennamen en telling als *lyric*, en voor de ritmelaag een notenbalk van 1 lijn met slagwerksleutel.
 - **Audio:** Web Audio API voor de gegenereerde trompetklank (sample-based) en voor sample-nauwkeurige metronomen. Tracks vertraagd met behoud van toonhoogte (time-stretching).
 - **Herhalingen en sprongen:** de speelvolgorde wordt één keer berekend in de contentpipeline (Python) en meegeleverd in de JSON. De app gebruikt die lijst voor de cursor, de zinnen, de speelvolgorde-balk en de audiotijdskaart.
-- **Hosting:** https://www.steeman.be/trompet/ op de LWS-hosting (Apache, FTP-deploy), afgeschermd met persoonlijke logins (basic auth; nu: david, eline/lerares). Eventuele andere leerlingen met een eigen boek krijgen een eigen account.
+- **Hosting:** https://www.steeman.be/trompet/ op de LWS-hosting (Apache, FTP-deploy), afgeschermd met persoonlijke logins (basic auth; nu: david, eline/lerares, marte, santiago (sinds 2026-12-16)). Eventuele andere leerlingen met een eigen boek krijgen een eigen account.
 - **Sync (V2):** `sync.php` op de bestaande LWS-hosting, achter dezelfde login, met de gegevens in een bestand per account (beslissing 2026-12-13, gebouwd 2026-12-15, §4.13).
 - **Contentpipeline:** scripts in de repo (PDF naar afbeeldingen, Audiveris, validatie van MusicXML, generator voor de tijdskaarten), met de resultaten als versiebeheerde contentbestanden.
 

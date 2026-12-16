@@ -106,8 +106,7 @@ const boxK = (n, from = 0) => page.evaluate(([n, from]) => [...document.querySel
 const k5 = await boxK(5); await page.click(`#strip .box[data-k="${k5}"]`)
 await page.click(`#strip .box[data-k="${await boxK(8, Number(k5))}"]`)
 await page.waitForTimeout(200)
-check(!(await page.isChecked('#countIn')), 'eigen zin: aftellen gaat vanzelf uit')
-await page.$eval('#countIn', (e) => e.checked || e.click()) // by hand back on, to test the count-in of a phrase
+check(await page.isChecked('#countIn'), 'eigen zin: aftellen blijft aan (zoals ingesteld)')
 const dimmed = await page.evaluate(() => document.querySelectorAll('#score g.beatlayer .bt.dim').length)
 check(dimmed > 0, `zin gekozen: tellen buiten de zin gedimd (${dimmed} tellen)`)
 await page.click('#play')

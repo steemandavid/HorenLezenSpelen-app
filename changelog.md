@@ -1,5 +1,13 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-16 (12): aftellen ook bij een zin; accounts marte en santiago; status "Verfijnen"
+
+### Wat
+- **Aftellen bij een zin** (vraag van David: bij een gekozen zin begon het spelen meteen, zonder tijd om van de play-knop naar de trompet te gaan): het aftellen gaat bij een eigen zin niet meer vanzelf uit; het volgt de instelling (Aftellen aan/uit, lengte bij Metronoom: zoals het boek, 1 of 2 maten). De zin telt enkel vóór de eerste keer af, de herhalingen volgen meteen (de wens van 2026-12-15). Het hele stuk telt zoals voorheen elke keer af. `player.ts`: `counts()` en `pass`, `trackLead()`; `main.ts`: één aftelinstelling voor zin en hele stuk.
+- **Accounts marte en santiago** geactiveerd (in `deploy/accounts.txt` en `deploy/.htpasswd`, beide lokaal; wachtwoorden ook in `transfer.txt` op de fileshare). Hun oefengegevens komen vanzelf in een eigen map in `trompet/data/`.
+- **Status "Bijna klaar" heet nu "Verfijnen"** (vraag van David), in de app, de helptekst en de SPEC.
+- Tests: `countin.mjs` uitgebreid (zin telt af, herhaling niet, met en zonder boek-track); `beats.mjs`, `source.mjs`, `solo.mjs` en `carry.mjs` aangepast aan het nieuwe gedrag. Alle tests slagen.
+
 ## 2026-12-16 (11): boek-track, trompet en metronoom strakker samen (aanleiding: track 98)
 
 ### Wat

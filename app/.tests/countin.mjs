@@ -54,5 +54,20 @@ await bars(1)
 await page.click('#play'); const ph1 = await sample(5000); await page.click('#play')
 const lead1 = new Set(ph1.filter((s) => s.where === 'Aftellen…').flatMap((s) => s.lit))
 ok(lead1.size === 1 && lead1.has(want[1]), `1 maat: enkel de maat ervoor (${[...lead1].join(',')})`)
+// a phrase counts in first (time to get to the trumpet, wish of David 2026-12-16), the repeats do not
+await bars(0)
+for (const src of ['synth', 'track']) {
+  await setSource(src)
+  const k2 = await boxK(2); await page.click(`#strip .box[data-k="${k2}"]`); await page.click(`#strip .box[data-k="${await boxK(3, Number(k2))}"]`)
+  await page.waitForTimeout(200)
+  ok(await page.isChecked('#countIn'), `${src}: zin gekozen, aftellen blijft aan`)
+  await page.click('#play'); const seq = await sample(src === 'track' ? 16000 : 14000); await page.click('#play')
+  const runs = [] // the labels shown, in order, without repeats in a row
+  for (const s of seq) if (s.where && runs[runs.length - 1] !== s.where) runs.push(s.where)
+  const first = runs.find((r) => r !== 'Aftellen…')
+  ok(runs[0] === 'Aftellen…', `${src}: de zin begint met aftellen (${runs.join(' > ')})`)
+  ok(runs.filter((r) => r === first).length >= 2, `${src}: de zin herhaalt (${runs.join(' > ')})`)
+  ok(runs.filter((r) => r === 'Aftellen…').length === 1, `${src}: de herhaling telt niet opnieuw af`)
+}
 ok(!errs.length, errs.join('; ') || 'geen paginafouten')
 await br.close(); process.exit(fails ? 1 : 0)

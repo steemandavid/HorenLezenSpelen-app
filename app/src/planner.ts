@@ -57,7 +57,7 @@ export interface WeekPlan {
 }
 
 /** Where David stands with a piece (set by hand in the practice screen, SPEC §4.12). */
-export const STATUS_NAMES = ['Nieuw', 'Ontdekken', 'Aanleren', 'Bijna klaar', 'Gekend']
+export const STATUS_NAMES = ['Nieuw', 'Ontdekken', 'Aanleren', 'Verfijnen', 'Gekend']
 export const KNOWN = 4
 /** A piece of the previous week that is not yet known: it comes back, with a task that fits its status. */
 export interface CarryItem { pieceId: string; pieceTitle: string; status: number; piece: Piece }

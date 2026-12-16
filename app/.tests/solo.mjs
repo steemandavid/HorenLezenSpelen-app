@@ -98,7 +98,8 @@ ok(await p.$eval('#soloBar', (e) => e.hidden) && !(await p.$$('#score rect.fillr
 const k9 = await p.$eval('#strip .box[title^="Maat 9"]', (e) => e.dataset.k)
 await p.click(`#strip .box[data-k="${k9}"]`); await p.click(`#strip .box[data-k="${Number(k9) + 1}"]`)
 await p.$eval('#srcSynth', (e) => e.checked || e.click()); await p.$eval('#srcTrack', (e) => e.checked && e.click())
-await p.click('#play'); await p.waitForTimeout(2500)
+await p.click('#play') // a phrase counts in first (2026-12-16): wait for the first note
+await p.waitForSelector('#score g.note.current', { timeout: 10000 }).catch(() => {}); await p.waitForTimeout(500)
 const cur = await p.$eval('#score g.note.current', (e) => e.id).catch(() => '')
 ok(cur.startsWith('s9n') || cur.startsWith('s10n'), `afspelen: de cursor loopt over de solo (${cur})`)
 await p.click('#play')

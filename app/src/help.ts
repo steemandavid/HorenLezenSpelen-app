@@ -37,7 +37,7 @@ const SECTIONS: Section[] = [
 <dt>Afspelen ${ico.play}</dt><dd>De grote knop start en stopt. De cursor en de tellen lopen mee over de partituur.</dd>
 <dt>Boek-track en Trompet</dt><dd><b>Boek-track</b> speelt de opname uit het boek (begeleiding en trompet). <b>Trompet</b> speelt de melodie met de klank van de app. Zet ze aan of uit, apart of samen; met beide uit hoor je enkel de metronoom.</dd>
 <dt>Tempo − en +</dt><dd>Trager of sneller, in stappen van 5 %. De opname blijft op dezelfde toonhoogte.</dd>
-<dt>Aftellen (drie bolletjes)</dt><dd>Vooraf aftellen, zoals in het boek. Hoe lang, stel je in bij Metronoom.</dd>
+<dt>Aftellen (drie bolletjes)</dt><dd>Vooraf aftellen, zoals in het boek, ook vóór een zin (een zin telt enkel de eerste keer af, de herhalingen volgen meteen). Hoe lang, stel je in bij Metronoom.</dd>
 <dt>Herhalen (twee pijlen)</dt><dd>De zin of het stuk blijft opnieuw spelen.</dd>
 </dl>`,
   },
@@ -67,7 +67,7 @@ const SECTIONS: Section[] = [
   {
     id: 'status', title: 'Status en oefentijd',
     body: `<p>De knop met het bolletje rechts van het vergrootglas toont waar je staat met een stuk. Tik erop om de status te veranderen:</p>
-<p class="hstat"><span><i class="dot s0"></i>Nieuw</span> <span><i class="dot s1"></i>Ontdekken</span> <span><i class="dot s2"></i>Aanleren</span> <span><i class="dot s3"></i>Bijna klaar</span> <span><i class="dot s4"></i>Gekend</span></p>
+<p class="hstat"><span><i class="dot s0"></i>Nieuw</span> <span><i class="dot s1"></i>Ontdekken</span> <span><i class="dot s2"></i>Aanleren</span> <span><i class="dot s3"></i>Verfijnen</span> <span><i class="dot s4"></i>Gekend</span></p>
 <p>In hetzelfde venster zie je hoe lang en hoe vaak je het stuk al geoefend hebt. De oefentijd stopt vanzelf na 5 minuten niets doen of als het scherm uitgaat. De weekplanner houdt rekening met de status.</p>`,
   },
   {
