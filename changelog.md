@@ -13,6 +13,7 @@
 - **Slepen over maten:** het blauwe gestippelde kader rond de eerste maat tijdens het slepen was een overblijfsel van de manier met twee tikken; het is weg bij slepen (bij twee tikken in de maatnummering blijft het, tot de tweede tik).
 - **Aftellen vóór een zin vlak na de opmaat** (maat 1 en 2, Aftellen 2 maten): met de boek-track nam de speler enkel de maten vóór de zin als aftellen, hier alleen de opmaat van twee achtsten. Nu vult het aftellen van de opname aan tot de gekozen lengte (`leadIn` in `player.ts`), met de tellen in de kop. Zonder track telde de app al volle maten. Test in `countin.mjs`.
 - Alle tests slagen.
+- README bijgewerkt (aftellen `leadIn`, klank bij een getikte noot, test `weekdate.mjs`).
 
 ## 2026-12-16 (12): aftellen ook bij een zin; accounts marte en santiago; status "Verfijnen"
 
