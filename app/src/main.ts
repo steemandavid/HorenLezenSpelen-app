@@ -1,4 +1,5 @@
 import { DEMO } from './demo' // first: in the demo, storage is kept apart from the real app
+import { openHelp } from './help'
 import './style.css'
 import { Player, VOICES, VOICE_RANGE, voiceUrl, type PlayOptions, type Voice } from './player'
 import { ScoreView, type LayerOptions } from './score'
@@ -946,6 +947,7 @@ function bindControls() {
       if (player.state.playing) play()
     }
   $('play').onclick = () => (echoAudioMode() ? echoToggle() : player.state.playing ? stop() : play())
+  $('helpBtn').onclick = () => openHelp(DEMO)
   $('tempoDown').onclick = () => (echoAudioMode() ? echoSetTempo(echoTempo - 0.05) : setTempo(opts.tempo - 0.05))
   $('tempoUp').onclick = () => (echoAudioMode() ? echoSetTempo(echoTempo + 0.05) : setTempo(opts.tempo + 0.05))
   document.querySelectorAll<HTMLButtonElement>('.chip[data-pop]').forEach((c) => (c.onclick = () => showPop(c.dataset.pop!, c)))

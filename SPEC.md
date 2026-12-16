@@ -241,6 +241,9 @@ Vraag van David (2026-12-15), uitgewerkt met hem. In *Power Zone* (les 20, track
 - **Bewaren:** één solo per stuk (geen versies), gesynchroniseerd tussen de toestellen (sleutel `hls:solo:<stuk>`, de nieuwste wint).
 - Niet gevraagd: meerdere versies van een solo, inspelen met de microfoon.
 
+### 4.17 Help, naamsvermelding en licentie (gebouwd 2026-12-16)
+Een Help-knop helemaal rechtsboven opent een venster met gestructureerde uitleg over de werking en de functies van de app (tabbladen, weekplanner, oefenen, zinnen en verloop, groepjes, status en oefentijd, les en echo, solo/duet/opdrachten, offline en sync), en onderaan de naamsvermelding (David Steeman, met Claude (Opus 5.5) en Qwen3.8) en de licentie (code MIT; het lesmateriaal uit het boek niet, enkel voor wie het boek aangekocht heeft). Naamsvermelding en licentie staan ook onderaan de welkomstpagina (inlogscherm).
+
 ### 4.15 Demo-modus (gebouwd 2026-12-15)
 Vraag van David (2026-12-14); beslissing van David (2026-12-15): **een zelf gegenereerd voorbeeldstuk**, niets uit het boek (§9 vraag 6).
 

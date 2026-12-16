@@ -108,6 +108,12 @@ Zelf noten schrijven in de solomaten van een stuk (SPEC §4.16). `app/src/solo.t
 - **Overlappingen:** `ScoreView.untangle` (score.ts) schuift na het tekenen maatnummers boven vingerzettingen, komma's en voltahaken, en teksten (Fine, D.S., Coda, solo, opschriften) boven elkaar; steekt iets boven de partituur uit, dan krijgt die bovenaan ruimte. Eindtekens (Fine, D.S./D.C., naar Coda) staan met een `<offset>` tegen de maatstreep (hls2musicxml.py). Test `overlap.mjs` (alle stukken; `APP_URL=` voor de demo, `OVERLAP_ALL=1` voor twee laaginstellingen).
 - **Demo** (SPEC §4.15): `demo/src/*.hls` en `demo/lessen.json` (eigen voorbeeldstuk, publiek), `tools/build_demo.sh` bouwt `app/dist-demo` (`VITE_DEMO=1`, eigen publieke map `app/.demo-public`, controle dat er niets uit het boek in zit), `app/src/demo.ts` scheidt de opslag. `tools/deploy.sh` zet hem in `/trompet/demo/` met `deploy/demo-htaccess`; `deploy/demo-welkom.html` is de 401-pagina. Lokaal: `tools/build_demo.sh` en dan `cd app && VITE_DEMO=1 npx vite preview --port 4174`, test `demo.mjs`.
 
+## Help, naamsvermelding en licentie (2026-12-16)
+
+- **Help-knop** rechtsboven in de kopbalk (op een gsm absoluut rechtsboven gezet, de kopbalk krijgt rechts ruimte): opent `app/src/help.ts`, een `<dialog>` met een inhoudsopgave en secties over alle schermen en functies, en onderaan "Over deze app" met naamsvermelding (David Steeman, met Claude (Opus 5.5) en Qwen3.8), licentie en de gebruikte onderdelen. Werkt de app iets anders, pas dan ook de helptekst aan. Test `help.mjs`.
+- **Licentie:** de code valt onder MIT (`LICENSE`); het lesmateriaal uit het boek en de onderdelen van derden (Verovio LGPL-3.0, klanken CC BY / CC BY-SA 3.0, Flaticon-icoon) vallen daar niet onder.
+- De welkomstpagina (`deploy/demo-welkom.html`, ook de 401-pagina bij Annuleren) heeft dezelfde naamsvermelding en licentie onderaan.
+
 ## Naamsvermelding
 
 - **Trompet-icoon** (favicon, app-icoon, kopbalk: `app/public/trompet-v2-*.png` (64, 180, 192, 512; nieuwe naam bij elke wijziging, anders houden Chrome en de service worker het oude icoon), en `voorstellen/trompet-a.png`): van [Flaticon](https://www.flaticon.com), gebruikt onder de gratis Flaticon-licentie, die een naamsvermelding vraagt. De vermelding staat hier en in `app/index.html`, niet zichtbaar in de app (keuze van David).

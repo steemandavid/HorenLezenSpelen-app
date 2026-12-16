@@ -1,5 +1,14 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-16 (10): Help-knop, naamsvermelding en licentie
+
+### Wat
+- **Help-knop** helemaal rechtsboven (ook op de gsm, ook in de demo): een venster met een inhoudsopgave en uitleg over de tabbladen, de weekplanner, oefenen (afspelen, boek-track, tempo, aftellen, herhalen), zinnen en verloop, de groepjes (Lagen, Weergave, Vingers, Solo, Duet, Opdracht, Metronoom), status en oefentijd, les en echo, solo/duetten/opdrachten, offline en sync. Sluiten met ✕, Escape of naast het venster tikken. In de demo staat bovenaan een korte uitleg over de demo.
+- **Over deze app** onderaan het helpvenster: gemaakt door David Steeman, met Claude (Opus 5.5, Anthropic) en Qwen3.8; licentie; gebruikte onderdelen (Verovio, midi-js-soundfonts) met hun licentie; link naar de broncode.
+- **Licentie:** nieuw `LICENSE` (MIT voor de code). Uitdrukkelijk niet gedekt: het lesmateriaal uit het boek (De Haske) en de onderdelen van derden.
+- **Welkomstpagina** (inlogscherm): tekst nu "enkel voor wie het boek aangekocht heeft, met een account", en onderaan dezelfde naamsvermelding en licentie.
+- Test: nieuw `help.mjs` (plaats van de knop op tablet, portret en gsm in alle tabbladen, inhoud, sluiten).
+
 ## 2026-12-16 (9): blogpost over de app
 
 ### Wat
