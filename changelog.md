@@ -1,5 +1,13 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-16 (6): hele stuk door te slepen, uitgeklapt bij duetten, trompetklank kiezen, echo met bedieningsbalk
+
+### Wat
+- **Slepen over het hele stuk** kiest "Hele stuk" (ook bij een stuk dat met D.C. al Fine eindigt: slepen over alle maten). Test in `taps.mjs`.
+- **Uitgeklapt werkt bij duetten**: `unroll.ts` schrijft beide partijen en de noten van de andere stem uit; de cursor volgt ook stem 2. Test `unrollduet.mjs`.
+- **Trompetklank kiezen** (groepje Metronoom): A gegenereerd (standaard), B FluidR3, C Musyng Kite, D FatBoy. Een set wordt pas geladen als je ze kiest (31 opnames, ongeveer 0,9 MB; met Offline beschikbaar maken ook offline); de keuze wordt gesynchroniseerd; de andere stem van een duet blijft gegenereerd. De demo heeft de opnames ook. Test `voice.mjs`.
+- **Echo-oefening met de bedieningsbalk** van het oefenscherm: afspelen/stoppen, trager en sneller (50 tot 120 %, zelfde toonhoogte), herhalen, en een schuifbalk om in de track te springen. De groepjes (Zin, Lagen, ...) zijn er niet: er is geen partituur.
+
 ## 2026-12-16 (5): tikken en slepen, echo en opdrachten in de weekplanner, klankvoorbeeld
 
 ### Wat

@@ -57,6 +57,15 @@ for (const touch of [false, true]) {
   await p.waitForTimeout(900)
   ok(await p.$eval('#zinLabel', (e) => e.textContent) === 'Zin' && await p.evaluate(() => document.querySelector('#score g.mnumlayer g.mn.cur')?.dataset.m) === '2', `tik buiten de zin: hele stuk vanaf daar ${tag}`)
   await p.click('#play')
+  // a drag over the whole piece: "Hele stuk"
+  const first = await center(piece.playOrder[0]), last = await center(piece.playOrder[piece.playOrder.length - 1])
+  await p.mouse.move(first.x, first.y); await p.mouse.down()
+  for (let i = 1; i <= 20; i++) await p.mouse.move(first.x + ((last.x - first.x) * i) / 20, first.y + ((last.y - first.y) * i) / 20)
+  await p.mouse.up(); await p.waitForTimeout(500)
+  ok(await p.$eval('#zinLabel', (e) => e.textContent) === 'Zin' && await p.$$eval('#score g.measure.dim', (m) => m.length) === 0, `slepen over het hele stuk: Hele stuk ${tag}`)
+  await p.click('.chip[data-pop="zin"]'); await p.waitForTimeout(200)
+  ok(await p.$eval('#phraseList .pchip.on', (b) => b.dataset.key) === 'all', `bij Zin is Hele stuk aangeduid ${tag}`)
+  await p.keyboard.press('Escape')
   await ctx.close()
 }
 console.log(logs.join('\n') || 'geen paginafouten'); await b.close()

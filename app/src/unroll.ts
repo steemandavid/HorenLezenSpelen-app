@@ -6,7 +6,8 @@
  *
  * The unrolled piece has one measure per entry of the play order, in that order, so a playOrder
  * index k stays the same: phrases, the time map of the track, statistics and the week plan all
- * keep working. Notes get the id `<id>u<k>`.
+ * keep working. Notes get the id `<id>u<k>`. A duet (two parts) is unrolled part by part, the
+ * notes of the other voice (`partner`) too; the small texts stand above the top voice only.
  */
 import type { Measure, Note, Piece } from './types'
 import { jumpTaken } from './timeline'
@@ -33,8 +34,31 @@ export function passLabel(piece: Piece, k: number): string {
 
 export function unroll(piece: Piece, xml: string): { piece: Piece; xml: string } {
   const doc = new DOMParser().parseFromString(xml, 'application/xml')
-  const part = doc.querySelector('part')
-  if (!part) return { piece, xml }
+  const parts = [...doc.querySelectorAll('part')]
+  if (!parts.length) return { piece, xml }
+  const ser = new XMLSerializer()
+  parts.forEach((part, pi) => unrollPart(doc, part, piece, pi === 0))
+  const measures: Measure[] = piece.playOrder.map((mi, k) => ({
+    ...piece.measures[mi],
+    idx: k,
+    repeatStart: false, repeatEnd: false, segno: false, toCoda: false, coda: false, fine: false, jump: null,
+    dynamics: [...piece.measures[mi].dynamics],
+  }))
+  const spread = (list: Note[]) => {
+    const out: Note[] = []
+    piece.playOrder.forEach((mi, k) => {
+      for (const x of list) if (x.measure === mi) out.push({ ...x, id: `${x.id}u${k}`, measure: k })
+    })
+    return out
+  }
+  return {
+    piece: { ...piece, measures, notes: spread(piece.notes), partner: piece.partner?.length ? spread(piece.partner) : piece.partner, rests: undefined, playOrder: piece.playOrder.map((_, k) => k) },
+    xml: ser.serializeToString(doc),
+  }
+}
+
+/** One part written out in playing order; `labels`: the small texts of passLabel above it. */
+function unrollPart(doc: XMLDocument, part: Element, piece: Piece, labels: boolean) {
   const src = [...part.querySelectorAll(':scope > measure')]
   src.forEach((m) => m.remove())
   const current = new Map<string, string>() // attributes in effect: element name -> its xml
@@ -68,7 +92,7 @@ export function unroll(piece: Piece, xml: string): { piece: Piece; xml: string }
       if (!a.children.length) a.remove()
     })
     m.querySelectorAll('note[id]').forEach((e) => e.setAttribute('id', `${e.getAttribute('id')}u${k}`))
-    const label = passLabel(piece, k)
+    const label = labels ? passLabel(piece, k) : ''
     if (label) {
       const d = doc.createElement('direction')
       d.setAttribute('placement', 'above')
@@ -84,18 +108,4 @@ export function unroll(piece: Piece, xml: string): { piece: Piece; xml: string }
     }
     part.appendChild(m)
   })
-  const measures: Measure[] = piece.playOrder.map((mi, k) => ({
-    ...piece.measures[mi],
-    idx: k,
-    repeatStart: false, repeatEnd: false, segno: false, toCoda: false, coda: false, fine: false, jump: null,
-    dynamics: [...piece.measures[mi].dynamics],
-  }))
-  const notes: Note[] = []
-  piece.playOrder.forEach((mi, k) => {
-    for (const x of piece.notes) if (x.measure === mi) notes.push({ ...x, id: `${x.id}u${k}`, measure: k })
-  })
-  return {
-    piece: { ...piece, measures, notes, rests: undefined, playOrder: piece.playOrder.map((_, k) => k) },
-    xml: ser.serializeToString(doc),
-  }
 }

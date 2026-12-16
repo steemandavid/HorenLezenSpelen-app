@@ -1,11 +1,11 @@
 import { DEMO } from './demo' // first: in the demo, storage is kept apart from the real app
 import './style.css'
-import { Player, type PlayOptions } from './player'
+import { Player, VOICES, VOICE_RANGE, voiceUrl, type PlayOptions, type Voice } from './player'
 import { ScoreView, type LayerOptions } from './score'
 import { orderLabels } from './timeline'
 import { CountView } from './beats'
 import type { IndexEntry, Phrase, Piece } from './types'
-import { LessonView, bindEcho, echoCard, type Echo, type Lesson } from './lesson'
+import { LessonView, bindEcho, echoCard, echoTrackUrl, type Echo, type Lesson } from './lesson'
 import { TodayView, savePlan } from './today'
 import type { Task, WeekPlan } from './planner'
 import * as store from './store'
@@ -40,6 +40,35 @@ let pickFilter = -1
 type EchoItem = { id: string; les: number; page: number; track: number; title: string; echo: Echo }
 let echoItems: EchoItem[] = []
 let curEcho: string | null = null
+// the track of the echo exercise, played with the controls of the practice screen (play, tempo, repeat)
+const echoAudio = new Audio()
+echoAudio.preload = 'auto'
+;(echoAudio as any).preservesPitch = true
+let echoTempo = 1
+const fmtTime = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+function echoShowTempo() {
+  $('tempoVal').innerHTML = `<b>${Math.round(echoTempo * 100)}%</b><small>van de track</small>`
+}
+function echoSetTempo(t: number) {
+  echoTempo = Math.round(Math.min(1.2, Math.max(0.5, t)) * 100) / 100
+  echoAudio.playbackRate = echoTempo
+  echoShowTempo()
+}
+function echoToggle() {
+  if (echoAudio.paused) void echoAudio.play()
+  else echoAudio.pause()
+}
+function echoStop() {
+  echoAudio.pause()
+}
+echoAudio.onplay = () => { $('play').classList.add('on'); $('play').setAttribute('aria-label', 'Stoppen') }
+echoAudio.onpause = echoAudio.onended = () => { $('play').classList.remove('on'); $('play').setAttribute('aria-label', 'Afspelen') }
+echoAudio.ontimeupdate = () => {
+  const pos = document.getElementById('echoPos') as HTMLInputElement | null
+  if (!pos || !echoAudio.duration) return
+  if (document.activeElement !== pos) pos.value = String(Math.round((1000 * echoAudio.currentTime) / echoAudio.duration))
+  $('echoTime').textContent = `${fmtTime(echoAudio.currentTime)} / ${fmtTime(echoAudio.duration)}`
+}
 const isEcho = (x: IndexEntry | EchoItem): x is EchoItem => 'echo' in x
 /**
  * Pieces and echo exercises in the order of the book: an echo goes before the first piece of its lesson
@@ -67,8 +96,15 @@ function openEcho(id: string) {
   $('pickLes').textContent = `Les ${it.les} · ${it.track}`
   $('pickTitle').textContent = it.title
   const pane = $('echoPane')
-  pane.innerHTML = `<h2>Echo-oefening <span class="hint">les ${it.les} · track ${it.track} · blz. ${it.page}</span></h2>${echoCard(it.echo, 0, DEEL, false)}`
+  pane.innerHTML = `<h2>Echo-oefening <span class="hint">les ${it.les} · track ${it.track} · blz. ${it.page}</span></h2>${echoCard(it.echo, 0, DEEL, false, false)}`
   bindEcho(pane, [it.echo], player)
+  echoAudio.pause()
+  echoAudio.src = echoTrackUrl(it.echo, DEEL)
+  echoAudio.playbackRate = echoTempo
+  echoAudio.loop = opts.loop
+  echoShowTempo()
+  const pos = $<HTMLInputElement>('echoPos')
+  pos.oninput = () => { if (echoAudio.duration) echoAudio.currentTime = (Number(pos.value) / 1000) * echoAudio.duration }
   $('view-practice').classList.add('echo-mode')
   document.body.classList.add('echo-mode')
 }
@@ -192,7 +228,7 @@ let wakeLock: any = null
 const layers: LayerOptions = { rhythm: false, names: false, fingering: 'special', colorSpecial: true, bookLayout: false, zoom: 48, beats: 'beats', numbers: true, articulation: false, dynamics: false, unrolled: false, duetVoice: 1 }
 const opts: PlayOptions = {
   source: 'track', tempo: 0.7, barClick: false, rhythmClick: false, barVolume: 0.7, rhythmVolume: 0.6,
-  synthVolume: 0.8, countIn: true, loop: true, rhythmOnly: false, partner: true, partnerVolume: 0.7,
+  synthVolume: 0.8, countIn: true, loop: true, rhythmOnly: false, partner: true, partnerVolume: 0.7, voice: 'synth',
 }
 function loadSettings() {
   const st = store.getJson<{ opts?: Partial<PlayOptions>; layers?: Partial<LayerOptions> }>(settingsKey, {})
@@ -200,6 +236,8 @@ function loadSettings() {
   Object.assign(layers, st.layers || {})
 }
 loadSettings()
+// the recordings of the chosen trumpet sound: loaded at the first touch (an audio context needs a gesture)
+document.addEventListener('pointerdown', () => void player.loadVoice(opts.voice), { once: true, capture: true })
 const persistSettings = () => store.set(settingsKey, { opts: { ...opts, countIn: countInManual }, layers })
 /** The count-in as David last set it by hand; a phrase repeats without counting in (wish of David, 2026-12-15). */
 let countInManual = opts.countIn
@@ -232,7 +270,7 @@ async function buildShown(solo: Solo) {
   // a duet: the cursor follows the voice David plays (the staves stay put), the app plays the other one
   if (ap.piece.partner?.length && layers.duetVoice === 2) ap = { ...ap, piece: playVoice2(ap.piece) }
   labels = orderLabels(ap.piece)
-  const un = layers.unrolled && !editor.on && !ex.mode && !ap.piece.partner?.length ? unroll(ap.piece, ap.xml) : ap
+  const un = layers.unrolled && !editor.on && !ex.mode ? unroll(ap.piece, ap.xml) : ap
   piece = un.piece
   await score.load(piece, un.xml)
   player.setPiece(piece)
@@ -294,7 +332,7 @@ function renderExPop() {
 // ---------- views ----------
 type View = 'today' | 'practice' | 'lesson'
 function showView(v: View) {
-  if (v !== 'practice') { stop(); if (editor.on) editor.stop(); ex.stop(true) }
+  if (v !== 'practice') { stop(); echoStop(); if (editor.on) editor.stop(); ex.stop(true) }
   document.querySelectorAll('.view').forEach((e) => e.classList.toggle('on', e.id === `view-${v}`))
   document.querySelectorAll<HTMLButtonElement>('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.view === v))
   document.body.classList.toggle('in-practice', v === 'practice')
@@ -412,7 +450,7 @@ async function init() {
 
 async function openPiece(id: string) {
   player.stop()
-  curEcho = null
+  if (curEcho) { echoStop(); curEcho = null; setTempo(opts.tempo) }
   $('view-practice').classList.remove('echo-mode')
   document.body.classList.remove('echo-mode')
   ex.stop(true)
@@ -620,6 +658,16 @@ function measureDrag(from: number, to: number | null, done: boolean): boolean {
   }
   score.setTapMeasure(null)
   if (!r) { applyFocus(); return true }
+  // over the whole piece: "Hele stuk" (only intro measures before it, and up to the last measure played,
+  // or over every measure of the book, e.g. to the last measure of a piece that ends with D.C. al Fine)
+  const before = piece.playOrder.slice(0, r[0]).every((mi) => piece.measures[mi].intro)
+  const covered = new Set(piece.playOrder.slice(r[0], r[1] + 1))
+  if (before && (r[1] === piece.playOrder.length - 1 || piece.measures.every((m, mi) => m.intro || covered.has(mi)))) {
+    tapStart = null
+    selectWhole()
+    afterSelect()
+    return true
+  }
   tapStart = r[0]
   tapOrderIndex(r[1])
   return true
@@ -712,6 +760,7 @@ function setTempo(t: number) {
 
 // ---------- playback ----------
 function play(from = sel.a) {
+  void player.loadVoice(opts.voice) // the chosen recordings (also chosen on another device); already there = nothing
   player.start(from, sel.b, opts)
   tapper.reset()
   score.beats.setTicks(player.visTicks)
@@ -778,7 +827,7 @@ function syncControls() {
   chk('barClick', () => opts.barClick, (v) => player.update({ barClick: (opts.barClick = v) }))
   chk('rhythmClick', () => opts.rhythmClick, (v) => { player.update({ rhythmClick: (opts.rhythmClick = v) }); render() })
   chk('countIn', () => opts.countIn, (v) => { opts.countIn = v; if (sel.key === 'all') countInManual = v })
-  chk('loop', () => opts.loop, (v) => player.update({ loop: (opts.loop = v) }))
+  chk('loop', () => opts.loop, (v) => { player.update({ loop: (opts.loop = v) }); echoAudio.loop = v })
   const rng = (id: string, get: () => number, set: (v: number) => void) => {
     const el = $<HTMLInputElement>(id)
     el.value = String(get())
@@ -787,6 +836,15 @@ function syncControls() {
   rng('barVol', () => opts.barVolume, (v) => player.update({ barVolume: (opts.barVolume = v) }))
   rng('rhythmVol', () => opts.rhythmVolume, (v) => player.update({ rhythmVolume: (opts.rhythmVolume = v) }))
   rng('synthVol', () => opts.synthVolume, (v) => player.update({ synthVolume: (opts.synthVolume = v) }))
+  $('voiceSel').innerHTML = VOICES.map((v) => `<button data-v="${v.id}" role="radio">${v.label}</button>`).join('')
+  seg('voiceSel', opts.voice ?? 'synth', (v) => {
+    opts.voice = v as Voice
+    player.update({ voice: opts.voice })
+    persistSettings()
+    if (v === 'synth') { player.preview(72); return }
+    $('voiceMsg').textContent = 'Klank laden…'
+    void player.loadVoice(opts.voice).then(() => { $('voiceMsg').textContent = 'Klaar. Zo klinkt de trompet nu.'; player.preview(72) })
+  })
   $<HTMLInputElement>('markMode').onchange = syncChips
   // duet / klapduet
   const duet = !!basePiece?.partner?.length
@@ -822,9 +880,9 @@ function bindControls() {
       persistSettings()
       if (player.state.playing) play()
     }
-  $('play').onclick = () => (player.state.playing ? stop() : play())
-  $('tempoDown').onclick = () => setTempo(opts.tempo - 0.05)
-  $('tempoUp').onclick = () => setTempo(opts.tempo + 0.05)
+  $('play').onclick = () => (curEcho ? echoToggle() : player.state.playing ? stop() : play())
+  $('tempoDown').onclick = () => (curEcho ? echoSetTempo(echoTempo - 0.05) : setTempo(opts.tempo - 0.05))
+  $('tempoUp').onclick = () => (curEcho ? echoSetTempo(echoTempo + 0.05) : setTempo(opts.tempo + 0.05))
   document.querySelectorAll<HTMLButtonElement>('.chip[data-pop]').forEach((c) => (c.onclick = () => showPop(c.dataset.pop!, c)))
   $('statusBtn').onclick = () => showPop('status', $('statusBtn'))
   document.addEventListener('pointerdown', (e) => {
@@ -859,7 +917,7 @@ function bindControls() {
   let rt: number | undefined
   window.addEventListener('resize', () => { clearTimeout(rt); rt = window.setTimeout(render, 250) })
   document.addEventListener('keydown', (e) => {
-    if (e.code === 'Space' && !curEcho && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLButtonElement && e.target !== $('play'))) { e.preventDefault(); $('play').click() }
+    if (e.code === 'Space' && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLButtonElement && e.target !== $('play'))) { e.preventDefault(); $('play').click() }
   })
 }
 
@@ -878,6 +936,7 @@ async function makeOffline(pieces: IndexEntry[], msg: HTMLElement) {
   await (navigator.storage as any)?.persist?.()
   const urls = [`content/${DEEL}/index.json`, `content/${DEEL}/lessen.json`, './']
   for (const l of lessons) for (const e of l.echo ?? []) urls.push(`audio/${DEEL}/track${String(e.track).padStart(2, '0')}.mp3`)
+  if (opts.voice && opts.voice !== 'synth') for (let m = VOICE_RANGE[0]; m <= VOICE_RANGE[1]; m++) urls.push(voiceUrl(opts.voice, m))
   for (const p of pieces) {
     urls.push(`content/${DEEL}/${p.id}.json`, `content/${DEEL}/${p.id}.musicxml`)
     const full = await fetchPiece(p.id)

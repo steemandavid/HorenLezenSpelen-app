@@ -113,6 +113,10 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .seg { display: inline-flex; border: 1px solid var(--d-line); border-radius: 10px; overflow: hidden; }
 .seg button { border: 0; background: transparent; color: var(--d-ink); padding: 0 16px; min-height: 42px; font-weight: 600; }
 .seg button + button { border-left: 1px solid var(--d-line); }
+.seg.voicesel { display: grid; grid-template-columns: 1fr 1fr; }
+.seg.voicesel button { padding: 0 10px; }
+.seg.voicesel button:nth-child(3) { border-left: 0; }
+.seg.voicesel button:nth-child(n+3) { border-top: 1px solid var(--d-line); }
 .seg button.on { background: var(--d-ink); color: #12161c; }
 #phraseList { display: flex; flex-wrap: wrap; gap: 6px; }
 .pchip { border: 1px solid var(--d-line); background: transparent; color: var(--d-ink); border-radius: 999px; padding: 6px 14px; min-height: 40px; font-weight: 600; }
@@ -381,7 +385,12 @@ body.exercising .striprow { display: none; }
 
 /* an echo exercise chosen in the piece list: shown in the practice screen instead of the score */
 #echoPane { display: none; }
-#view-practice.echo-mode > :not(.paper):not(#taskBar), #view-practice.echo-mode .paper > :not(#echoPane) { display: none; }
+#view-practice.echo-mode > :not(.paper):not(#taskBar):not(#controls), #view-practice.echo-mode .paper > :not(#echoPane) { display: none; }
+/* the echo exercise has no score: only play, tempo and repeat of the track */
+body.echo-mode #controls .src, body.echo-mode #controls label.ic[title="Aftellen"], body.echo-mode #controls .groups { display: none; }
+#echoPane .epos { display: flex; align-items: center; gap: 12px; max-width: 620px; }
+#echoPane .epos input { flex: 1; }
+#echoPane .epos span { font-variant-numeric: tabular-nums; color: #556; min-width: 90px; }
 #view-practice.echo-mode #echoPane { display: block; flex: 1; min-height: 0; overflow: auto; background: #fff; color: #1d2733; padding: 14px 18px 40px; }
 #echoPane h2 { margin: 4px 0 12px; font-size: 1.25rem; }
 .it .dot.echo { background: transparent; border: 2px solid #7b8a99; }

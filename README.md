@@ -91,6 +91,9 @@ Groepje **Opdracht** in het oefenscherm (SPEC §4.11). `app/src/exercises.ts` be
 
 - **Partituur:** tikken op een maat speelt af vanaf daar (`playFromMeasure` in `main.ts`), slepen over maten maakt een eigen zin (`ScoreView.onMeasureDrag`, `measureDrag`). De tik wordt bij het loslaten afgehandeld, de klik die erop volgt genegeerd. Test `app/.tests/taps.mjs` (muis en aanraakscherm).
 - **Echo-oefeningen** staan in de stukkenlijst (`openEcho`), niet meer in het tabblad Les. De weekplanner maakt taken `echo` en `opdracht` (`planner.ts`, huiswerkformulier in `today.ts`). Test `app/.tests/weekex.mjs`.
+- **Trompetklank kiezen** (groepje Metronoom): `opts.voice` (`synth` of een set), `Player.loadVoice` laadt de 31 opnames van een set pas als ze gekozen wordt (ook bij Offline beschikbaar maken), `playSample` speelt een noot (lange noten herhalen het stabiele middenstuk). Test `app/.tests/voice.mjs`.
+- **Echo-oefening in het oefenscherm:** eigen `Audio` (`echoAudio` in `main.ts`) met de knoppen afspelen, tempo en herhalen van de bedieningsbalk; de groepjes zijn verborgen.
+- **Uitgeklapt bij duetten:** `unroll.ts` schrijft elke partij uit en ook `partner`. Test `app/.tests/unrollduet.mjs`.
 - **Klankvoorbeeld:** `app/public/voorstellen/klank.html` met opnames in `app/public/klank/<set>/<midi>.mp3` (klinkende toonhoogte, midi 52 tot 82; uit midi-js-soundfonts, CC BY 3.0 / CC BY-SA 3.0, naamsvermelding in de pagina).
 
 ## Solo-editor (2026-12-15)

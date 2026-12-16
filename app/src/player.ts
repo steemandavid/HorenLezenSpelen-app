@@ -20,7 +20,20 @@ export interface PlayOptions {
   /** duet: the other voice sounds (klapduet: as claps) */
   partner?: boolean
   partnerVolume?: number
+  /** the trumpet sound: generated, or one of the sets of recordings in public/klank/ (choice of David, 2026-12-16) */
+  voice?: Voice
 }
+
+export type Voice = 'synth' | 'FluidR3_GM' | 'MusyngKite' | 'FatBoy'
+export const VOICES: { id: Voice; label: string }[] = [
+  { id: 'synth', label: 'A · gegenereerd' }, { id: 'FluidR3_GM', label: 'B · FluidR3' },
+  { id: 'MusyngKite', label: 'C · Musyng Kite' }, { id: 'FatBoy', label: 'D · FatBoy' },
+]
+/** sounding pitches of the recordings (written F#3..C6 on a Bb trumpet) */
+export const VOICE_RANGE = [52, 82]
+/** each set as loud as the generated sound (measured mean level of the recordings) */
+const VOICE_GAIN: Record<string, number> = { FluidR3_GM: 0.6 / 0.026, MusyngKite: 0.6 / 0.016, FatBoy: 0.6 / 0.012 }
+export const voiceUrl = (set: Voice, midi: number) => `klank/${set}/${midi}.mp3`
 
 export interface PlayState {
   playing: boolean
@@ -61,6 +74,8 @@ export class Player {
   private trackLoopEnd = 0
   private scheduled = new Set<string>()
   private master: GainNode | null = null
+  /** decoded recordings per set and sounding pitch */
+  private samples = new Map<string, AudioBuffer | Promise<AudioBuffer | null> | null>()
   state: PlayState = { playing: false, k: 0, noteId: null, counting: false }
   onState: ((s: PlayState) => void) | null = null
   onLoop: (() => void) | null = null
@@ -71,6 +86,25 @@ export class Player {
   constructor() {
     this.audio.preload = 'auto'
     ;(this.audio as any).preservesPitch = true
+  }
+
+  /**
+   * Load the recordings of a set (in the background; until a note is there, the generated sound plays it).
+   * Resolves when all are there.
+   */
+  async loadVoice(set: Voice | undefined): Promise<void> {
+    if (!set || set === 'synth') return
+    const ctx = this.ensureCtx()
+    const jobs: Promise<unknown>[] = []
+    for (let m = VOICE_RANGE[0]; m <= VOICE_RANGE[1]; m++) {
+      const k = `${set}/${m}`
+      if (this.samples.has(k)) { const v = this.samples.get(k); if (v instanceof Promise) jobs.push(v); continue }
+      const p = fetch(voiceUrl(set, m)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
+        .then((b) => ctx.decodeAudioData(b)).then((buf) => (this.samples.set(k, buf), buf)).catch(() => (this.samples.set(k, null), null))
+      this.samples.set(k, p)
+      jobs.push(p)
+    }
+    await Promise.all(jobs)
   }
 
   private ensureCtx() {
@@ -298,6 +332,10 @@ export class Player {
     // the dynamics layer: p sounds clearly softer than f (about half)
     const peak = 0.07 + 0.4 * n.level * (n.accent ? 1.25 : 1)
     const vol = peak * volume * (partner ? 0.8 : 1)
+    // a recording of a real trumpet (the other voice of a duet stays generated, so the voices differ)
+    const set = this.o.voice
+    const buf = set && set !== 'synth' && !partner && !(this.o.rhythmOnly) ? this.samples.get(`${set}/${midi}`) : null
+    if (buf instanceof AudioBuffer) return this.playSample(at, buf, len, vol * VOICE_GAIN[set!], !n.attack)
     // brass-like: saw + square through a filter whose cutoff rises with the attack;
     // the other voice of a duet is rounder (triangle), so the two voices are easy to tell apart
     const o1 = ctx.createOscillator(); o1.type = partner ? 'triangle' : 'sawtooth'; o1.frequency.value = f
@@ -315,6 +353,23 @@ export class Player {
     env.gain.linearRampToValueAtTime(0.0001, at + len + 0.03)
     o1.connect(filt); o2.connect(g2).connect(filt); filt.connect(env).connect(this.master!)
     o1.start(at); o2.start(at); o1.stop(at + len + 0.05); o2.stop(at + len + 0.05)
+  }
+
+  /**
+   * One note from a recording: the attack of the recording (a slurred note without a new attack starts a bit
+   * into it, softly), cut to length; a note longer than the recording holds its steady middle part (loop).
+   */
+  private playSample(at: number, buf: AudioBuffer, len: number, vol: number, slurIn: boolean) {
+    const ctx = this.ctx!
+    const src = ctx.createBufferSource(); src.buffer = buf
+    if (len > buf.duration - 0.25) { src.loop = true; src.loopStart = 0.8; src.loopEnd = Math.max(1, buf.duration - 0.4) }
+    const env = ctx.createGain()
+    env.gain.setValueAtTime(slurIn ? 0.0001 : vol, at)
+    if (slurIn) env.gain.linearRampToValueAtTime(vol, at + 0.03)
+    env.gain.setValueAtTime(vol, at + Math.max(0.03, len - 0.04))
+    env.gain.linearRampToValueAtTime(0.0001, at + len + 0.04)
+    src.connect(env).connect(this.master!)
+    src.start(at, slurIn ? 0.04 : 0); src.stop(at + len + 0.06)
   }
 
   /** A hand clap (klapduet): a short burst of filtered noise. */
