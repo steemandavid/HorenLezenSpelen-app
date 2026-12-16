@@ -79,6 +79,13 @@ export class Player {
   private trackLoopEnd = 0
   private scheduled = new Set<string>()
   private master: GainNode | null = null
+  // the book track also goes through the AudioContext: then it leaves the device along the same path (and with the
+  // same delay) as the clicks and the generated trumpet; through the <audio> element alone, a tablet or a Bluetooth
+  // speaker can add a delay of its own to the track only
+  private trackGain: GainNode | null = null
+  // smoothed track clock: audio.currentTime is coarse and jittery (tens of ms); clicks, trumpet and cursor follow a
+  // steady line through the context clock that slowly follows currentTime (and jumps on a seek or a stall)
+  private anchor: { ctx: number; track: number; rate: number } | null = null
   /** decoded recordings per set and sounding pitch */
   private samples = new Map<string, AudioBuffer | Promise<AudioBuffer | null> | null>()
   state: PlayState = { playing: false, k: 0, noteId: null, counting: false }
@@ -118,6 +125,12 @@ export class Player {
       this.master = this.ctx.createGain()
       this.master.gain.value = 0.9
       this.master.connect(this.ctx.destination)
+      try {
+        const src = this.ctx.createMediaElementSource(this.audio)
+        this.trackGain = this.ctx.createGain()
+        src.connect(this.trackGain)
+        this.trackGain.connect(this.ctx.destination)
+      } catch { this.trackGain = null }
     }
     if (this.ctx.state === 'suspended') this.ctx.resume()
     return this.ctx
@@ -172,7 +185,23 @@ export class Player {
   update(o: Partial<PlayOptions>) {
     if (!this.o) return
     Object.assign(this.o, o)
-    if (o.tempo !== undefined && this.wants().track) this.audio.playbackRate = Math.max(0.5, this.o.tempo)
+    if (o.tempo !== undefined && this.wants().track) { this.audio.playbackRate = Math.max(0.5, this.o.tempo); this.anchor = null }
+  }
+
+  /** Track position (s) on the smoothed track clock. */
+  private trackNow(): number {
+    const a = this.audio, meas = a.currentTime, rate = a.playbackRate, now = this.ctx!.currentTime
+    const an = this.anchor
+    if (!an || a.paused || an.rate !== rate) { this.anchor = { ctx: now, track: meas, rate }; return meas }
+    const err = meas - (an.track + (now - an.ctx) * rate)
+    if (Math.abs(err) > 0.12) { this.anchor = { ctx: now, track: meas, rate }; return meas }
+    an.track += err * 0.05
+    return an.track + (now - an.ctx) * rate
+  }
+
+  /** How far the sound that is heard now lags behind the context clock (s). */
+  private outLag(): number {
+    return this.ctx ? this.ctx.outputLatency || this.ctx.baseLatency || 0 : 0
   }
 
   stop() {
@@ -181,6 +210,7 @@ export class Player {
     if (this.raf) cancelAnimationFrame(this.raf)
     this.timer = this.raf = null
     this.audio.pause()
+    this.anchor = null
     this.scheduled.clear()
     if (this.state.playing) {
       this.state = { playing: false, k: this.state.k, noteId: null, counting: false }
@@ -194,7 +224,8 @@ export class Player {
     const u = this.tl.measures[0].beatUnit
     if (this.wants().track) {
       if (this.audio.paused) return { q: null, counting: false }
-      const cur = this.audio.currentTime
+      // what is heard now: through the context, the track lags its own position by the output latency
+      const cur = this.trackNow() - (this.trackGain ? this.outLag() * this.audio.playbackRate : 0)
       if (cur < this.trackTimeOf(this.a)) {
         if (this.a > 0) {
           // the measures before the slice are the count-in
@@ -215,8 +246,7 @@ export class Player {
       return { q: s.t + Math.min(1, (cur - ts) / (te - ts)) * s.len, counting: false }
     }
     // what is audible now lags the context clock by the output latency
-    const lag = this.ctx!.outputLatency || this.ctx!.baseLatency || 0
-    const q = (this.ctx!.currentTime - lag - this.t0) / this.spq
+    const q = (this.ctx!.currentTime - this.outLag() - this.t0) / this.spq
     return { q, counting: q < 0 }
   }
 
@@ -440,8 +470,10 @@ export class Player {
     this.trackLoopEnd = this.trackTimeOf(this.b + 1)
     this.audio.playbackRate = Math.max(0.5, this.o.tempo)
     // with the generated trumpet on top, the track (accompaniment and its own trumpet) steps back a little
-    this.audio.volume = Math.min(1, this.o.synthVolume * (this.wants().synth ? 0.7 : 1))
+    const vol = Math.min(1, this.o.synthVolume * (this.wants().synth ? 0.7 : 1))
+    if (this.trackGain) { this.trackGain.gain.value = vol; this.audio.volume = 1 } else this.audio.volume = vol
     this.audio.currentTime = this.trackLoopStart
+    this.anchor = null
     this.scheduled.clear()
     void this.audio.play()
   }
@@ -458,11 +490,12 @@ export class Player {
 
   private tickTrack() {
     const ctx = this.ctx!
-    const cur = this.audio.currentTime
+    let cur = this.audio.paused ? this.audio.currentTime : this.trackNow()
     if (cur >= this.trackLoopEnd - 0.01 || this.audio.ended) {
       if (this.o.loop) {
         this.onLoop?.()
-        this.audio.currentTime = this.trackLoopStart
+        this.audio.currentTime = cur = this.trackLoopStart
+        this.anchor = null
         this.scheduled.clear()
         if (this.audio.paused) void this.audio.play()
       } else { this.stop(); return }

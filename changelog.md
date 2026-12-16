@@ -1,5 +1,15 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-16 (11): boek-track, trompet en metronoom strakker samen (aanleiding: track 98)
+
+### Wat
+- **Onderzocht (track 98, La Danza In-Con-Tra):** de tijdskaart klopt met de opname (de opmaat van de trompet op 4,615 en 4,934 s, de begeleiding op tel 1 en 3, hoge Db5 op de verwachte plaatsen; hooguit 20 ms verschil). In een headless browser klinken track, trompet en maattik samen binnen ongeveer 20 tot 30 ms, op 100 % en op 70 %. Aan de gegevens van het stuk is dus niets veranderd.
+- **Oorzaken in de speler, verholpen** (`player.ts`):
+  - De boek-track ging via het `<audio>`-element rechtstreeks naar de luidspreker, de klikken en de gegenereerde trompet via de AudioContext. Op een tablet of met een Bluetooth-luidspreker hebben die twee wegen elk hun eigen vertraging, zodat de track achterop kan lopen. De track gaat nu ook door de AudioContext (`createMediaElementSource`, volume via een GainNode): één weg, één vertraging. De cursor houdt daar rekening mee (outputLatency).
+  - `audio.currentTime` is grof en springerig (tot tientallen ms). Klikken, trompet en cursor volgen nu een gladde trackklok (`trackNow`): een rechte lijn op de klok van de AudioContext die currentTime langzaam volgt, en meteen bijspringt bij een sprong (lus, zoeken, haperen) of een tempowijziging.
+- Een stuk als track 98 (korte staccato-achtsten, begeleiding op de tussentellen) laat elk verschil het best horen; de verbetering geldt voor alle tracks.
+- Tests: alle bestaande tests slagen.
+
 ## 2026-12-16 (10): Help-knop, naamsvermelding en licentie
 
 ### Wat
