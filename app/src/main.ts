@@ -285,6 +285,7 @@ function setCountInFor(_whole: boolean) {
 const score = new ScoreView($('score'))
 const countView = new CountView($('count'))
 const player = new Player()
+player.voiceOf = () => opts.voice // a tapped note (tab Les, vingerzettingen) sounds in the chosen trumpet sound
 const pieceCache = new Map<string, Piece>()
 const fetchPiece = async (id: string): Promise<Piece> => {
   if (!pieceCache.has(id)) pieceCache.set(id, await fetch(`content/${DEEL}/${id}.json`).then((r) => r.json()))
@@ -693,7 +694,7 @@ function measureDrag(from: number, to: number | null, done: boolean): boolean {
   if ($<HTMLInputElement>('markMode').checked || editor.on || ex.mode || tapper.on) return false
   const r = to === null ? null : dragRange(from, to)
   if (!done) {
-    if (r) { score.setFocus(new Set(piece.playOrder.slice(r[0], r[1] + 1))); score.setTapMeasure(from) }
+    if (r) score.setFocus(new Set(piece.playOrder.slice(r[0], r[1] + 1))) // the grey of the other measures is enough: no frame (that is for two taps)
     return true
   }
   score.setTapMeasure(null)

@@ -24,7 +24,7 @@ const SECTIONS: Section[] = [
   {
     id: 'vandaag', title: 'Vandaag: de weekplanner',
     body: `<ol>
-<li>Na de les tik je op <b>Huiswerk invoeren</b>: de datum van de les, de opgegeven stukken, de opmerkingen van de leraar en hoeveel minuten je per dag wil oefenen.</li>
+<li>Na de les tik je op <b>Huiswerk invoeren</b>: de datum van de les die je <b>net gehad</b> hebt (niet die van de volgende les; de week begint de dag erna en loopt tot de dag vóór de volgende les), de opgegeven stukken, de opmerkingen van de leraar en hoeveel minuten je per dag wil oefenen.</li>
 <li>Met <b>Week plannen</b> verdeelt de app het werk over de dagen tot de volgende les: eerst de les-intro en het ritme, dan zin per zin, dan de zinnen op tempo, dan alles aan elkaar, en op het einde een generale repetitie.</li>
 <li>Elke taak heeft een knop <b>Start</b>: die opent het juiste stuk met de juiste zin, lagen en tempo. Ben je klaar, tik dan op <b>✓ Taak klaar</b> (of <b>← Vandaag</b> om terug te gaan).</li>
 </ol>

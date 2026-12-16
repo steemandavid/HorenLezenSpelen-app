@@ -1,6 +1,6 @@
 import type { Lesson } from './lesson'
 import {
-  addDays, dayName, iso, lastThursday, makePlan, parseIso, rebalance,
+  addDays, dayName, iso, lastThursday, lastWeekday, makePlan, moveLesson, parseIso, rebalance,
   KNOWN, STATUS_NAMES, type CarryItem, type DayPlan, type Task, type WeekPlan,
 } from './planner'
 import type { IndexEntry, Piece } from './types'
@@ -21,6 +21,7 @@ export function todayIso(): string {
 /** Status of a piece (0 nieuw .. 4 gekend), set in the practice screen. */
 const statusOf = (pieceId: string) => store.getJson<{ status?: number }>(`hls:${pieceId}`, {}).status ?? 0
 
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const fmtDate = (s: string) => {
   const d = parseIso(s)
   return `${dayName(s)} ${d.getDate()}/${d.getMonth() + 1}`
@@ -54,7 +55,9 @@ export class TodayView {
 
   // ---------- plan ----------
   private renderPlan(plan: WeekPlan, today: string) {
-    const isThursday = parseIso(today).getDay() === 4
+    // the lesson day (no playing): the weekday of the lesson entered (usually Thursday)
+    const isLessonDay = parseIso(today).getDay() === parseIso(plan.lessonDate).getDay()
+    const lessonDay = cap(dayName(plan.lessonDate))
     const dayToShow = this.selectedDay ?? (plan.days.find((d) => d.date === today)?.date ?? (today < plan.days[0].date ? plan.days[0].date : null))
     const day = plan.days.find((d) => d.date === dayToShow) ?? null
     const kindLabel: Record<DayPlan['kind'], string> = {
@@ -67,10 +70,20 @@ export class TodayView {
     let html = `<h2>Les ${plan.les} <span class="hint">· les op ${fmtDate(plan.lessonDate)} · ±${plan.budget} min per dag</span></h2>`
     if (plan.skipped) html += `<div class="card hint">Door gemiste dagen ${plan.skipped === 1 ? 'is 1 herhaling' : `zijn ${plan.skipped} herhalingen`} van zinnen geschrapt om binnen ±${plan.budget} min per dag te blijven.</div>`
     if (plan.note) html += `<div class="card note-box"><b>Huiswerk / opmerkingen leraar:</b>\n${escapeHtml(plan.note)}</div>`
-    if (isThursday && today === plan.lessonDate) {
-      html += `<div class="card rest-day">Donderdag: les. <b>Vandaag niet spelen</b> (lippen sparen). Na de les: voer het nieuwe huiswerk in.</div>`
-    } else if (isThursday) {
-      html += `<div class="card rest-day">Donderdag: les vandaag, <b>niet spelen</b>. Na de les: voer het huiswerk in.
+    if (plan.lessonDate > today) {
+      // the date of the next lesson was entered instead of the one just had: the week has not started yet
+      const guess = lastWeekday(today, parseIso(plan.lessonDate).getDay())
+      html += `<div class="card warn-box">Deze week begint pas op <b>${fmtDate(plan.days[0].date)}</b>, want als lesdatum staat
+        <b>${fmtDate(plan.lessonDate)}</b> ingevuld, en die les moet nog komen. Vul de datum in van de les die je <b>net gehad</b> hebt:
+        de week begint de dag erna en loopt tot de dag vóór de volgende les.
+        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <label>Les was op <input type="date" id="fixDate" value="${guess}" max="${today}" /></label>
+          <button class="primary" id="fixGo">Week verplaatsen</button></div></div>`
+    }
+    if (isLessonDay && today === plan.lessonDate) {
+      html += `<div class="card rest-day">${lessonDay}: les. <b>Vandaag niet spelen</b> (lippen sparen). Na de les: voer het nieuwe huiswerk in.</div>`
+    } else if (isLessonDay && today > plan.lessonDate) {
+      html += `<div class="card rest-day">${lessonDay}: les vandaag, <b>niet spelen</b>. Na de les: voer het huiswerk in.
         <div style="margin-top:8px"><button class="primary" id="newWeek">Huiswerk van vandaag invoeren</button></div></div>`
     }
     if (day) {
@@ -104,6 +117,15 @@ export class TodayView {
     }))
     this.el.querySelectorAll<HTMLButtonElement>('[data-start]').forEach((b) => (b.onclick = () => this.onStartTask?.(find(b.dataset.start!), plan)))
     this.el.querySelectorAll<HTMLElement>('[data-day]').forEach((d) => (d.onclick = () => { this.selectedDay = d.dataset.day!; this.show() }))
+    this.el.querySelector<HTMLButtonElement>('#fixGo')?.addEventListener('click', () => {
+      const d = this.el.querySelector<HTMLInputElement>('#fixDate')!.value
+      if (!d || d > today) return
+      moveLesson(plan, d)
+      plan.startedOn = today
+      savePlan(plan)
+      this.selectedDay = null
+      this.show()
+    })
     const nw = () => { this.showForm = true; this.show() }
     this.el.querySelector<HTMLButtonElement>('#newWeek')?.addEventListener('click', nw)
     this.el.querySelector<HTMLButtonElement>('#newWeek2')!.onclick = nw
@@ -113,7 +135,8 @@ export class TodayView {
 
   // ---------- homework form ----------
   private renderForm(prev: WeekPlan | null, today: string, msg = '') {
-    const lessonDate = lastThursday(today)
+    // the lesson just had: the most recent day with the weekday of the last lesson (Thursday at first)
+    const lessonDate = prev ? lastWeekday(today, parseIso(prev.lessonDate).getDay()) : lastThursday(today)
     const nextLes = prev ? Math.min(prev.les + 1, Math.max(...this.lessons.map((l) => l.les))) : Math.max(...this.pieces.map((p) => p.les))
     const les = Number(this.el.querySelector<HTMLSelectElement>('#hwLes')?.value) || nextLes
     const lesOpts = this.lessons.map((l) => `<option value="${l.les}" ${l.les === les ? 'selected' : ''}>Les ${l.les}</option>`).join('')
@@ -124,7 +147,8 @@ export class TodayView {
       <h2>Huiswerk invoeren</h2>
       ${msg ? `<p>${msg}</p>` : ''}
       <form class="hw card" onsubmit="return false">
-        <label>Datum van de les (donderdag)</label><input type="date" id="hwDate" value="${lessonDate}" />
+        <label>Datum van de les die je net gehad hebt</label><input type="date" id="hwDate" value="${lessonDate}" max="${today}" />
+        <div class="hint">De week begint de dag na de les en loopt tot de dag vóór de volgende les.</div>
         <label>Les</label><select id="hwLes">${lesOpts}</select>
         <label>Opgegeven stukken</label>
         <div class="pieces">${pieces.length ? pieces.map((p) => `<label><input type="checkbox" value="${p.id}" checked /> ${p.title}${p.track ? ` <span class="hint">(track ${p.track})</span>` : ''}</label>`).join('')
@@ -134,18 +158,23 @@ export class TodayView {
         <label>Oefentijd per dag (minuten)</label><input type="number" id="hwBudget" min="10" max="60" value="${prev?.budget ?? 18}" />
         ${carry.length ? `<label>Komt terug van vorige week (nog niet gekend)</label><div class="hint">${carry.map((c) => `${c.pieceTitle} (${STATUS_NAMES[c.status]})`).join(' · ')}</div>` : ''}
         <div style="margin-top:14px;display:flex;gap:8px">
-          <button class="primary" id="hwGo">Week plannen</button>
+          <button class="primary" id="hwGo">Week plannen</button> <span class="err" id="hwErr" role="alert"></span>
           ${prev ? '<button class="secondary" id="hwCancel">Annuleren</button>' : ''}
         </div>
       </form>`
     this.el.querySelector<HTMLSelectElement>('#hwLes')!.onchange = () => this.renderForm(prev, today, msg)
     this.el.querySelector<HTMLButtonElement>('#hwCancel')?.addEventListener('click', () => { this.showForm = false; this.show() })
     this.el.querySelector<HTMLButtonElement>('#hwGo')!.onclick = async () => {
+      const date = this.el.querySelector<HTMLInputElement>('#hwDate')!.value || lessonDate
+      if (date > today) {
+        this.el.querySelector('#hwErr')!.textContent = 'Die datum ligt nog in de toekomst. Vul de datum in van de les die je net gehad hebt (niet die van de volgende les).'
+        return
+      }
       const ids = [...this.el.querySelectorAll<HTMLInputElement>('.pieces input:checked:not([data-echo])')].map((i) => i.value)
       const echoTracks = [...this.el.querySelectorAll<HTMLInputElement>('.pieces input[data-echo]:checked')].map((i) => Number(i.dataset.echo))
       const loaded = await Promise.all(ids.map((id) => this.loadPiece(id)))
       const plan = makePlan({
-        lessonDate: this.el.querySelector<HTMLInputElement>('#hwDate')!.value || lessonDate,
+        lessonDate: date,
         les: Number(this.el.querySelector<HTMLSelectElement>('#hwLes')!.value),
         pieces: loaded,
         note: this.el.querySelector<HTMLTextAreaElement>('#hwNote')!.value.trim(),
@@ -154,6 +183,7 @@ export class TodayView {
         pieceStatus: statusOf,
         echoes: echoTracks,
       })
+      plan.startedOn = today
       if (prev) {
         const hist = store.getJson<WeekPlan[]>(HISTORY, [])
         hist.push(prev)

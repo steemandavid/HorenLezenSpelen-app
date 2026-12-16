@@ -54,6 +54,8 @@ export interface WeekPlan {
   budget: number
   days: DayPlan[]
   skipped?: number // second phrase sessions dropped because days were missed
+  /** the day the plan was entered (or moved): days before it were not missed, they were not planned yet */
+  startedOn?: string
 }
 
 /** Where David stands with a piece (set by hand in the practice screen, SPEC §4.12). */
@@ -70,11 +72,22 @@ export const addDays = (s: string, n: number): string => { const d = parseIso(s)
 const DAY_NAMES = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag']
 export const dayName = (s: string): string => DAY_NAMES[parseIso(s).getDay()]
 
-/** Most recent Thursday on or before the given date. */
-export function lastThursday(today: string): string {
+/** Most recent date with the given weekday (0 = Sunday) on or before the given date. */
+export function lastWeekday(today: string, weekday: number): string {
   const d = parseIso(today)
-  while (d.getDay() !== 4) d.setDate(d.getDate() - 1)
+  while (d.getDay() !== weekday) d.setDate(d.getDate() - 1)
   return iso(d)
+}
+/** Most recent Thursday on or before the given date. */
+export const lastThursday = (today: string): string => lastWeekday(today, 4)
+
+/**
+ * Move a week plan to another lesson date (the date was entered wrong, e.g. the next lesson instead of the one
+ * just had): the days follow, the tasks (and what is done) stay.
+ */
+export function moveLesson(plan: WeekPlan, lessonDate: string) {
+  plan.lessonDate = lessonDate
+  plan.days.forEach((d, i) => (d.date = addDays(lessonDate, i + 1)))
 }
 
 // ---------- estimates ----------
@@ -278,7 +291,7 @@ export function makePlan(opts: {
  * Wednesday stays the dress rehearsal (unless it is the only day left).
  */
 export function rebalance(plan: WeekPlan, today: string): boolean {
-  const past = plan.days.filter((d) => d.date < today)
+  const past = plan.days.filter((d) => d.date < today && d.date >= (plan.startedOn ?? ''))
   const missed = past.flatMap((d) => d.tasks.filter((t) => !t.done && t.kind !== 'doorspelen'))
   if (!missed.length) return false
   const future = plan.days.filter((d) => d.date >= today)

@@ -1,5 +1,19 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-16 (13): klank in tab Les, lesdatum van de weekplanner, kader bij slepen, aftellen vóór maat 1
+
+### Wat
+- **Tab Les, vingerzettingen (en de tonen bij een echo):** een getikte noot klonk altijd met de gegenereerde klank zolang er nog niets afgespeeld was (de speler kende de gekozen klank pas bij het afspelen). Nu vraagt de speler de gekozen Trompetklank op (`player.voiceOf`) en laadt hij de opnames eerst als ze er nog niet zijn. Test in `voice.mjs`.
+- **Weekplanner, lesdatum:** de week (Vandaag, De week) begon op vrijdag 18/12 omdat als lesdatum donderdag 17/12 (de volgende les) stond. De planner verwacht de datum van de les die je net gehad hebt. Nu:
+  - het formulier zegt dat ("Datum van de les die je net gehad hebt", de week begint de dag erna) en weigert een datum in de toekomst;
+  - een bestaand plan met een lesdatum in de toekomst toont een waarschuwing met **Week verplaatsen** (datum kiezen; de taken blijven, `moveLesson`);
+  - de lesdag hoeft geen donderdag te zijn: de weekdag van de ingevulde les telt, en het volgende formulier stelt die weekdag voor;
+  - dagen vóór het invoeren of verplaatsen tellen niet als gemist (`startedOn`); vroeger kwamen al hun taken op vandaag terecht.
+  - Nieuwe test `weekdate.mjs`.
+- **Slepen over maten:** het blauwe gestippelde kader rond de eerste maat tijdens het slepen was een overblijfsel van de manier met twee tikken; het is weg bij slepen (bij twee tikken in de maatnummering blijft het, tot de tweede tik).
+- **Aftellen vóór een zin vlak na de opmaat** (maat 1 en 2, Aftellen 2 maten): met de boek-track nam de speler enkel de maten vóór de zin als aftellen, hier alleen de opmaat van twee achtsten. Nu vult het aftellen van de opname aan tot de gekozen lengte (`leadIn` in `player.ts`), met de tellen in de kop. Zonder track telde de app al volle maten. Test in `countin.mjs`.
+- Alle tests slagen.
+
 ## 2026-12-16 (12): aftellen ook bij een zin; accounts marte en santiago; status "Verfijnen"
 
 ### Wat

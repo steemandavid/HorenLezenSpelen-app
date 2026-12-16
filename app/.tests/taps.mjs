@@ -35,6 +35,7 @@ for (const touch of [false, true]) {
   } else {
     await p.mouse.move(a.x, a.y); await p.mouse.down()
     for (let i = 1; i <= 12; i++) await p.mouse.move(a.x + ((z.x - a.x) * i) / 12, a.y + ((z.y - a.y) * i) / 12)
+    ok(await p.evaluate(() => document.querySelectorAll('#score rect.taprect').length) === 0, `tijdens het slepen geen kader rond de eerste maat ${tag}`)
     await p.mouse.up()
   }
   await p.waitForTimeout(600)

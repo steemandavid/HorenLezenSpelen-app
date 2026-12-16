@@ -69,5 +69,23 @@ for (const src of ['synth', 'track']) {
   ok(runs.filter((r) => r === first).length >= 2, `${src}: de zin herhaalt (${runs.join(' > ')})`)
   ok(runs.filter((r) => r === 'Aftellen…').length === 1, `${src}: de herhaling telt niet opnieuw af`)
 }
+// a phrase from measure 1, right after the pickup: 2 bars of count-in all the same (from the recording's count-in)
+{
+  const tm = (await page.evaluate(() => fetch('content/deel1/094-melodie-van-carmen.json').then((r) => r.json()))).audio.timemap
+  await bars(2)
+  for (const src of ['track', 'synth']) {
+    await setSource(src)
+    const k1 = await boxK(1); await page.click(`#strip .box[data-k="${k1}"]`); await page.click(`#strip .box[data-k="${await boxK(2, Number(k1))}"]`)
+    await page.waitForTimeout(200)
+    await page.click('#play')
+    const t0 = Date.now(); let tFirst = null, maxCount = 0
+    while (Date.now() - t0 < 9000) { const st = await state(); maxCount = Math.max(maxCount, st.count ?? 0); if (st.where && st.where !== 'Aftellen…') { tFirst = Date.now() - t0; break } }
+    await page.click('#play')
+    const want = 8 * tm.beatPeriod * 1000
+    ok(tFirst !== null && tFirst > want * 0.85, `${src}: zin vanaf maat 1 met 2 maten aftellen: ${tFirst} ms tot maat 1 (2 maten = ${Math.round(want)} ms)`)
+    ok(maxCount >= 6, `${src}: de kop telt mee (${maxCount} tellen)`)
+  }
+  await bars(0)
+}
 ok(!errs.length, errs.join('; ') || 'geen paginafouten')
 await br.close(); process.exit(fails ? 1 : 0)

@@ -56,6 +56,12 @@ const TICK_MS = 25
  *  - a bar metronome (beats, accent on 1) and a rhythm metronome (every note onset),
  *    on clearly different pitches.
  */
+/** Beats in the first measure of the play order (a pickup has fewer than a full bar). */
+function leadBeatsOf0(P: Piece): number {
+  const m = P.measures[P.playOrder[0]]
+  return Math.round(frac(m.length) / (4 / m.beatType))
+}
+
 export class Player {
   ctx: AudioContext | null = null
   private audio = new Audio()
@@ -251,8 +257,11 @@ export class Player {
             const len = frac(this.piece.measures[this.piece.playOrder[k]].length)
             const ts = this.trackTimeOf(k), te = this.trackTimeOf(k + 1)
             q -= len
-            if (cur >= ts || k === this.leadK()) return { q: q + Math.max(0, Math.min(1, (cur - ts) / (te - ts))) * len, counting: true }
+            if (cur >= ts || (k === this.leadK() && !this.leadIn().extra)) return { q: q + Math.max(0, Math.min(1, (cur - ts) / (te - ts))) * len, counting: true }
           }
+          // before measure 0: the count-in of the recording
+          const tm0 = this.piece.audio!.timemap!
+          return { q: q + ((cur - this.trackTimeOf(0)) / tm0.beatPeriod) * u, counting: true }
         }
         const tm = this.piece.audio!.timemap!
         return { q: ((cur - tm.countIn.start) / tm.beatPeriod - tm.countIn.beats) * u, counting: true }
@@ -276,8 +285,10 @@ export class Player {
     for (const r of this.tl.rhythmTicks) v.push({ kind: 'rhythm', t: r.t, accent: false, m: -1, j: 0, id: r.id })
     const u = this.tl.measures[0].beatUnit
     if (!this.counts()) return v.sort((x, y) => x.t - y.t)
-    if (this.a > 0 && (track || (this.o.countInBars || 0) <= 1)) {
-      // the real measure(s) before the slice, lit on the score
+    const lead = this.a > 0 ? this.leadIn() : null
+    const leadBeats = lead ? order.slice(lead.k0, this.a).reduce((s, mi) => s + frac(P.measures[mi].length) / u, 0) : 0
+    if (lead && (track || (!lead.extra && Math.abs(leadBeats - this.bookCountIn()) < 1e-6))) {
+      // the real measure(s) before the slice, lit on the score (with the track: plus the count-in of the recording)
       let t0 = 0
       for (let k = this.a - 1; k >= this.leadK(); k--) {
         const mi = order[k]
@@ -287,6 +298,12 @@ export class Player {
         const beats = m.beatsActual
         const off = m.pickup ? m.beats - beats : 0
         for (let j = 0; j < beats; j++) v.push({ kind: 'bar', t: t0 + (j * len) / beats, accent: j + off === 0, m: mi, j: j + off })
+      }
+      const n = lead.extra, bb = P.measures[order[0]].beats
+      for (let i = 0; i < n; i++) {
+        // counted in bars back from measure 0 (a pickup counts as the end of a bar)
+        const fromEnd = n - i, j = (((bb - leadBeatsOf0(P) - fromEnd) % bb) + bb) % bb
+        v.push({ kind: 'bar', t: t0 - fromEnd * u, accent: j === 0, m: -1, j: i, label: String(j + 1), countIndex: i, beatUnit: u })
       }
       return v.sort((x, y) => x.t - y.t)
     }
@@ -314,11 +331,20 @@ export class Player {
     return bars * (f.beats + f.offsetBeats) + f.offsetBeats
   }
 
-  /** Play one written note (lesson screen, fingering chart). */
+  /** The trumpet sound chosen under Metronoom (set by the app; also before anything has been played). */
+  voiceOf: () => Voice | undefined = () => 'synth'
+
+  /** Play one written note (lesson screen, fingering chart) in the chosen trumpet sound. */
   preview(writtenMidi: number, seconds = 1.2) {
     const ctx = this.ensureCtx()
+    const set = this.voiceOf() ?? 'synth'
+    if (set !== 'synth') {
+      // the recording of this note not there yet: load the set first (a failed load falls back to the generated sound)
+      const v = this.samples.get(`${set}/${sounding(writtenMidi)}`)
+      if (v === undefined || v instanceof Promise) { void this.loadVoice(set).then(() => this.preview(writtenMidi, seconds)); return }
+    }
     const keep = this.o
-    this.o = { ...(this.o ?? {}), synthVolume: 0.9, rhythmOnly: false } as PlayOptions
+    this.o = { ...(this.o ?? {}), synthVolume: 0.9, rhythmOnly: false, voice: set } as PlayOptions
     const spq = this.spq
     this.spq = seconds
     this.playNote(ctx.currentTime + 0.05, {
@@ -470,10 +496,23 @@ export class Player {
   }
 
   // ---------------- track mode ----------------
-  /** First play-order index of the lead-in before a phrase: one bar (as in the book) or the chosen number. */
-  private leadK(): number {
-    return Math.max(0, this.a - Math.max(1, this.o.countInBars || 1))
+  /**
+   * The lead-in before a phrase: one bar (as in the book) or the chosen number of bars, counted in beats of the
+   * phrase's first measure. It takes the measures before the phrase (k0 = the first one); when those are too short
+   * (a phrase from measure 1 after a pickup of two eighths), the rest comes from the count-in of the recording
+   * (`extra` beats before measure 0).
+   */
+  private leadIn(): { k0: number; extra: number } {
+    const P = this.piece, order = P.playOrder
+    const first = P.measures[order[this.a]]
+    const need = Math.max(1, this.o.countInBars || 1) * first.beats
+    let got = 0, k = this.a
+    while (k > 0 && got < need - 1e-6) { k--; const m = P.measures[order[k]]; got += frac(m.length) / (4 / m.beatType) }
+    const tm = P.audio?.timemap
+    const extra = got < need - 1e-6 && tm ? Math.min(tm.countIn.beats, Math.round(need - got)) : 0
+    return { k0: k, extra }
   }
+  private leadK(): number { return this.leadIn().k0 }
 
   private trackTimeOf(k: number): number {
     const tm = this.piece.audio!.timemap!
@@ -499,7 +538,14 @@ export class Player {
   /** Where the track starts this pass: the count-in of the recording, the bar(s) before a phrase, or the phrase itself. */
   private trackLead(): number {
     const tm = this.piece.audio!.timemap!
-    const lead = this.counts() ? (this.a > 0 ? this.trackTimeOf(this.leadK()) : tm.countIn.start) : this.trackTimeOf(this.a)
+    let lead = this.trackTimeOf(this.a)
+    if (this.counts()) {
+      if (this.a === 0) lead = tm.countIn.start
+      else {
+        const { k0, extra } = this.leadIn()
+        lead = extra ? Math.max(tm.countIn.start, this.trackTimeOf(0) - extra * tm.beatPeriod) : this.trackTimeOf(k0)
+      }
+    }
     return Math.max(0, lead - 0.05)
   }
 
@@ -542,6 +588,9 @@ export class Player {
       const lead: number[] = []
       if (this.counts()) for (let k = this.leadK(); k < this.a; k++) lead.push(k)
       const ks = [...lead, ...this.tl.measures.map((m) => m.k)].filter((k) => k >= 0)
+      // before a phrase near the start: the beats of the recording's count-in too
+      const extra = this.a > 0 && this.counts() ? this.leadIn().extra : 0
+      for (let j = 1; j <= extra; j++) sched(`x${j}`, this.trackTimeOf(0) - j * tm.beatPeriod, 'bar', false)
       for (const k of ks) {
         const m = this.piece.measures[this.piece.playOrder[k]]
         const ts = this.trackTimeOf(k), te = this.trackTimeOf(k + 1)
