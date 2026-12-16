@@ -1,5 +1,15 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-16 (9): blogpost over de app
+
+### Wat
+- Blogpost "A Practice App for Trumpet Lessons" (EN + NL) staat live op https://www.steeman.be/posts/a-practice-app-for-trumpet-lessons/ (repo `website-steeman.be`, media in `static/images/trompet-oefenapp/`). De post linkt naar de demo en naar deze repo.
+- Schermafdrukken en drie filmpjes komen uit de live demo; één filmpje van 13 s toont 4 maten van een stuk uit het boek met de boek-track (kort citaat, met toestemming van David).
+- Filmpjes met geluid: een Playwright-script (lokaal, niet gecommit: het verwijst naar een stuk uit het boek) stuurt alle Web Audio ook naar een MediaRecorder en logt wanneer de boek-track start; ffmpeg legt het geluid (en het mp3-stuk) onder het beeld, gelijkgezet op het eerste frame met de rode afspeelknop.
+
+### Opgemerkt, nog te doen
+- Op een gsm (412 px breed) lopen de labels "Opdracht" en "Metronoom" in de groepjesbalk in elkaar.
+
 ## 2026-12-16 (8): verloop van het stuk (pijlen en schema), aftellen 1 of 2 maten
 
 ### Wat
