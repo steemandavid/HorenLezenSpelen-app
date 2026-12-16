@@ -15,7 +15,7 @@ import { applySolo, learnedTones, type Solo } from './solo'
 import { SoloEditor } from './soloedit'
 import { unroll } from './unroll'
 import { ExerciseView } from './exerciseview'
-import { Tapper, swapVoices } from './duet'
+import { Tapper, playVoice2 } from './duet'
 
 const DEEL = DEMO ? 'demo' : 'deel1'
 let allPieces: IndexEntry[] = []
@@ -190,8 +190,8 @@ const soloKey = (id: string) => `hls:solo:${id}`
  */
 async function buildShown(solo: Solo) {
   let ap = applySolo(basePiece, baseXml, solo)
-  // a duet: the voice David plays on top, the other one is played by the app
-  if (ap.piece.partner?.length && layers.duetVoice === 2) ap = swapVoices(ap.piece, ap.xml)
+  // a duet: the cursor follows the voice David plays (the staves stay put), the app plays the other one
+  if (ap.piece.partner?.length && layers.duetVoice === 2) ap = { ...ap, piece: playVoice2(ap.piece) }
   labels = orderLabels(ap.piece)
   const un = layers.unrolled && !editor.on && !ex.mode && !ap.piece.partner?.length ? unroll(ap.piece, ap.xml) : ap
   piece = un.piece

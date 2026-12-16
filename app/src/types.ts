@@ -80,6 +80,7 @@ export interface Piece {
   tones?: string[] // the book's box "you can use these tones" (solo), written pitches like "Eb4"
   exercises?: string[] // what the book asks (SPEC §4.11): 'notennamen', 'kommas'
   partner?: Note[] | null // the other voice of a duet or klapduet (same measures; ids `v2n..`)
+  voicePart?: number // a duet: the part (0 = top staff) of `notes`, the voice David plays
   measures: Measure[]
   notes: Note[]
   rests?: Rest[] // filled in by the app from the MusicXML (score.ts)

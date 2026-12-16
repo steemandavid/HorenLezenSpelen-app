@@ -1,5 +1,12 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-16 (2): duetten nagekeken door David
+
+### Wat
+- **Stemkeuze bij een duet**: de notenbalken wisselen niet meer van plaats (stem 1 blijft boven, zoals in het boek). Kies je stem 2, dan springen de cursor, tellen, notennamen en vingerzettingen naar de onderste balk en speelt de app stem 1 (`playVoice2` in `duet.ts`; `readRests` leest de rusten van jouw stem, `Piece.voicePart`).
+- **Minimumgrootte van de partituur**: de zoom zakt nooit meer onder de normale grootte (48, op een smal scherm 36). Swingmars werd op een gsm (412 px breed) verkleind tot 5,4 px lijnafstand, nu 6,5 px en de partituur scrolt mee. Ook andere lange stukken scrollen nu op kleine schermen in plaats van te krimpen.
+- Tests: `duet.mjs` aangepast (balken blijven staan, rusten van stem 2 onderaan, cursor in de onderste balk); alle andere tests groen, 0 overlappingen.
+
 ## 2026-12-16: duetten en klapduetten
 
 ### Wat

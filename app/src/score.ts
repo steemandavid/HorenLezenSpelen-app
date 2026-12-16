@@ -15,7 +15,7 @@ export interface LayerOptions {
   articulation: boolean // slurs and dots in their own colours
   dynamics: boolean // p / mf / f big and in colour, band behind the notes
   unrolled: boolean // repeats and jumps written out in playing order (unroll.ts; main.ts builds the piece)
-  duetVoice?: 1 | 2 // a duet: the voice David plays (main.ts puts it on top)
+  duetVoice?: 1 | 2 // a duet: the voice David plays (the cursor follows it; the staves stay as in the book)
   zoom: number // 30..70
 }
 
@@ -153,7 +153,9 @@ export class ScoreView {
     const height = this.el.clientHeight - 10
     const narrow = width < 700
     const base = narrow ? Math.round(o.zoom * 0.75) : o.zoom
-    const max = narrow ? 58 : 78, min = narrow ? 30 : 36
+    // never smaller than the normal size (wish of David, 2026-12-16: a long duet became unreadable);
+    // a piece that does not fit at that size scrolls along
+    const max = narrow ? 58 : 78, min = base
     const h = (x: string) => Number(/height="([\d.]+)px"/.exec(x)?.[1] ?? 0)
     // The zoom is chosen once per piece and screen size, with every layer that takes room switched on:
     // switching a layer on or off then never changes the zoom, so the staff does not jump.

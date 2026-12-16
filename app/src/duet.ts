@@ -1,5 +1,5 @@
 /**
- * Duets and klapduets (SPEC §4.11): the voice David plays comes on top (stem 1 or 2), the app plays
+ * Duets and klapduets (SPEC §4.11): David chooses the voice he plays (stem 1 or 2; the staves stay as in the book), the app plays
  * the other one; with a klapduet he can tap his rhythm on the screen and sees per note
  * "te vroeg / op tijd / te laat".
  */
@@ -7,18 +7,14 @@ import type { Note, Piece } from './types'
 import type { Player } from './player'
 import type { ScoreView } from './score'
 
-/** The piece with the two voices exchanged: voice 2 on top, voice 1 as the partner. */
-export function swapVoices(piece: Piece, xml: string): { piece: Piece; xml: string } {
-  if (!piece.partner?.length) return { piece, xml }
-  const doc = new DOMParser().parseFromString(xml, 'application/xml')
-  const parts = [...doc.querySelectorAll('score-partwise > part')]
-  const sps = [...doc.querySelectorAll('part-list > score-part')]
-  if (parts.length < 2 || sps.length < 2) return { piece, xml }
-  parts[0].parentNode!.insertBefore(parts[1], parts[0])
-  sps[0].parentNode!.insertBefore(sps[1], sps[0])
+/**
+ * The piece with David playing voice 2: the staves keep their place (voice 1 on top, as in the book),
+ * the notes change roles, so the cursor, beats and layers follow the lower staff and the app plays voice 1.
+ */
+export function playVoice2(piece: Piece): Piece {
+  if (!piece.partner?.length) return piece
   // the structure (repeats, jumps) of voice 1 stays; the notes change places
-  const p: Piece = { ...piece, notes: piece.partner as Note[], partner: piece.notes }
-  return { piece: p, xml: new XMLSerializer().serializeToString(doc) }
+  return { ...piece, notes: piece.partner as Note[], partner: piece.notes, voicePart: 1 }
 }
 
 export type TapResult = 'ok' | 'early' | 'late'

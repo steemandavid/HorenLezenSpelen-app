@@ -548,8 +548,12 @@ export function readRests(doc: XMLDocument, piece: Piece): Rest[] {
   const notesById = new Map(piece.notes.map((n) => [n.id, n]))
   let divisions = 1
   let mi = -1
-  // the first voice only (a duet has a second part: its rests get no id)
-  doc.querySelector('part')?.querySelectorAll(':scope > measure').forEach((m) => {
+  // the voice David plays only (a duet has a second part: the rests of the other voice get no id);
+  // the measures get their id in the first part (the SVG measure gets it too, so the layer can find
+  // it back; multi-rests keep the first one)
+  const parts = [...doc.querySelectorAll('part')]
+  parts[0]?.querySelectorAll(':scope > measure').forEach((m, i) => m.setAttribute('id', `m${i}`))
+  ;(parts[piece.voicePart ?? 0] ?? parts[0])?.querySelectorAll(':scope > measure').forEach((m) => {
     mi++
     const d = m.querySelector('attributes > divisions')
     if (d) divisions = Number(d.textContent) || 1
@@ -567,8 +571,6 @@ export function readRests(doc: XMLDocument, piece: Piece): Rest[] {
         cursor = known ? Math.round((frac(known.pos) + frac(known.dur)) * divisions) : cursor + units
       }
     })
-    // the SVG measure gets this id too, so the layer can find it back (multi-rests keep the first one)
-    m.setAttribute('id', `m${mi}`)
   })
   return out
 }

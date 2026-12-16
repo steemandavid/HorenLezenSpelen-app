@@ -66,7 +66,7 @@ Gekozen door David uit 10 voorstellen (`/trompet/voorstellen/`, voorstel 11): vo
 
 - **Kopbalk:** icoon, tabs Vandaag/Oefenen/Les (één segmentknop), stukkenlijst (een knop, geen tekstveld: op de tablet gaat er geen toetsenbord open; met filter op status), vergrootglas voor zoeken, status van het stuk.
 - **Bedieningsrij:** grote play, Boek-track en Trompet, tempo, Aftellen en Herhalen als iconen; rechts de groepjes Zin, Lagen, Weergave, Vingers (met Noten markeren) en Metronoom. Die openen als zwevend paneel, zodat de partituur niet verschuift; een blauwe stip toont dat er in een groepje iets aan staat.
-- **Partituur als wit blad**, met bovenaan de maatnummering en ervoor het aftellen. De zoom wordt per stuk en schermgrootte zo gekozen dat het hele stuk op het scherm past, met alle lagen aan (dan verspringt de notenbalk niet bij het aan- of uitzetten van een laag). Past het niet, dan scrolt de partituur **voorspellend** mee: de volgende notenbalk staat altijd al in beeld (`ScoreView.followSystem`).
+- **Partituur als wit blad**, met bovenaan de maatnummering en ervoor het aftellen. De zoom wordt per stuk en schermgrootte zo gekozen dat het hele stuk op het scherm past, met alle lagen aan, maar nooit kleiner dan de normale grootte (zoom 48, smal scherm 36; wens van David 2026-12-16) (dan verspringt de notenbalk niet bij het aan- of uitzetten van een laag). Past het niet, dan scrolt de partituur **voorspellend** mee: de volgende notenbalk staat altijd al in beeld (`ScoreView.followSystem`).
 - Tests: `scroll.mjs` (voorspellend scrollen op een telefoonscherm), `source.mjs` (stukkenlijst, zoeken, status, aftellen bij zinnen).
 
 ## Sync tussen toestellen en oefentijd (2026-12-15)

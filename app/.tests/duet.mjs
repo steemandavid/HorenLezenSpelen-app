@@ -19,12 +19,14 @@ ok(staves.every((n) => n === 2), `twee notenbalken per maat (${staves.join(',')}
 const first = await p.$$eval('#score g.measure#m0 g.staff', (s) => s.map((x) => [...x.querySelectorAll('g.note')].map((n) => n.id).join(' ')))
 ok(/^n1\b/.test(first[0]) && /^v2n1\b/.test(first[1]), `stem 1 boven, stem 2 onder: ${first.join(' | ')}`)
 await p.screenshot({ path: V + `duet-${ID.slice(0, 3)}.png` })
-// voice 2 on top
+// voice 2: the staves stay as in the book
 await p.click('#duetChip'); await p.click('#duetVoice button[data-v="2"]'); await p.waitForTimeout(900)
 const sw = await p.$$eval('#score g.measure#m0 g.staff', (s) => s.map((x) => x.querySelector('g.note')?.id))
-ok(sw[0] === 'v2n1' && sw[1] === 'n1', `stem 2 bovenaan (${sw.join(',')})`)
+ok(sw[0] === 'n1' && sw[1] === 'v2n1', `stem 2 gekozen: de notenbalken blijven staan (${sw.join(',')})`)
+const ry = await p.$$eval('#score g.measure', (ms) => ms.map((m) => [...m.querySelectorAll('g.rest[id^="r"]')].map((r) => r.closest('g.staff') === m.querySelectorAll(':scope > g.staff')[1])).flat())
+ok(ry.every(Boolean), `de rusten van jouw stem liggen in de onderste balk (${ry.length})`)
 await p.keyboard.press('Escape')
-// play: the cursor follows the voice on top
+// play: the cursor follows your voice, in the lower staff
 await p.$eval('#countIn', (e) => e.checked && e.click())
 await p.click('#play'); await p.waitForTimeout(1500)
 const cur = await p.evaluate(() => document.querySelector('#score g.note.current')?.id)
