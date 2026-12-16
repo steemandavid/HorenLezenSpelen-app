@@ -17,6 +17,9 @@ export interface PlayOptions {
   countIn: boolean
   loop: boolean
   rhythmOnly: boolean // synth plays every note on one pitch
+  /** duet: the other voice sounds (klapduet: as claps) */
+  partner?: boolean
+  partnerVolume?: number
 }
 
 export interface PlayState {
@@ -51,6 +54,8 @@ export class Player {
   private nextNote = 0
   private nextBar = 0
   private nextRhythm = 0
+  private nextPartner = 0
+  private partnerNotes: Timeline['notes'] = []
   // track mode
   private trackLoopStart = 0
   private trackLoopEnd = 0
@@ -111,6 +116,8 @@ export class Player {
     const ctx = this.ensureCtx()
     this.a = a; this.b = b; this.o = { ...o }
     this.tl = buildTimeline(this.piece, a, b)
+    this.partnerNotes = this.piece.partner?.length
+      ? buildTimeline({ ...this.piece, notes: this.piece.partner, rests: [] }, a, b).notes : []
     this.state = { playing: true, k: a, noteId: null, counting: false }
     const { track } = this.wants()
     if (track) this.startTrack()
@@ -237,8 +244,12 @@ export class Player {
       for (let i = 0; i < n; i++) this.click(at + i * beatSec, 'bar', i % beats === 0, true)
       this.t0 = at + n * beatSec
     }
-    this.nextNote = this.nextBar = this.nextRhythm = 0
+    this.nextNote = this.nextBar = this.nextRhythm = this.nextPartner = 0
   }
+
+  /** The timeline being played (quarters from the start of the slice) and the seconds per quarter. */
+  get timeline(): Timeline | null { return this.state.playing ? this.tl : null }
+  get secPerQuarter(): number { return this.spq }
 
   private tick() {
     if (!this.ctx) return
@@ -247,7 +258,16 @@ export class Player {
     const tl = this.tl
     while (this.nextNote < tl.notes.length && this.t0 + tl.notes[this.nextNote].t * this.spq < until) {
       const n = tl.notes[this.nextNote++]
-      if (n.attack && this.wants().synth) this.playNote(this.t0 + n.t * this.spq, n)
+      if (n.attack && this.wants().synth) {
+        if (this.piece.type === 'klapduet') this.clap(this.t0 + n.t * this.spq, true) // your own voice: a brighter clap
+        else this.playNote(this.t0 + n.t * this.spq, n)
+      }
+    }
+    while (this.nextPartner < this.partnerNotes.length && this.t0 + this.partnerNotes[this.nextPartner].t * this.spq < until) {
+      const n = this.partnerNotes[this.nextPartner++]
+      if (!n.attack || !this.o.partner) continue
+      if (this.piece.type === 'klapduet') this.clap(this.t0 + n.t * this.spq)
+      else this.playNote(this.t0 + n.t * this.spq, n, this.spq, this.o.partnerVolume ?? 0.7, true)
     }
     while (this.nextBar < tl.barTicks.length && this.t0 + tl.barTicks[this.nextBar].t * this.spq < until) {
       const b = tl.barTicks[this.nextBar++]
@@ -267,9 +287,9 @@ export class Player {
     }
   }
 
-  private playNote(at: number, n: Timeline['notes'][number], spq = this.spq) {
+  private playNote(at: number, n: Timeline['notes'][number], spq = this.spq, volume = this.o.synthVolume, partner = false) {
     const ctx = this.ctx!
-    const midi = this.o.rhythmOnly ? 69 : sounding(n.midi)
+    const midi = this.o.rhythmOnly && !partner ? 69 : sounding(n.midi)
     const f = midiToHz(midi)
     let len = n.dur * spq
     if (n.staccato) len *= 0.45
@@ -277,9 +297,10 @@ export class Player {
     else len *= 1.0
     // the dynamics layer: p sounds clearly softer than f (about half)
     const peak = 0.07 + 0.4 * n.level * (n.accent ? 1.25 : 1)
-    const vol = peak * this.o.synthVolume
-    // brass-like: saw + square through a filter whose cutoff rises with the attack
-    const o1 = ctx.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = f
+    const vol = peak * volume * (partner ? 0.8 : 1)
+    // brass-like: saw + square through a filter whose cutoff rises with the attack;
+    // the other voice of a duet is rounder (triangle), so the two voices are easy to tell apart
+    const o1 = ctx.createOscillator(); o1.type = partner ? 'triangle' : 'sawtooth'; o1.frequency.value = f
     const o2 = ctx.createOscillator(); o2.type = 'square'; o2.frequency.value = f * 1.003
     const g2 = ctx.createGain(); g2.gain.value = 0.35
     const filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.Q.value = 2
@@ -294,6 +315,20 @@ export class Player {
     env.gain.linearRampToValueAtTime(0.0001, at + len + 0.03)
     o1.connect(filt); o2.connect(g2).connect(filt); filt.connect(env).connect(this.master!)
     o1.start(at); o2.start(at); o1.stop(at + len + 0.05); o2.stop(at + len + 0.05)
+  }
+
+  /** A hand clap (klapduet): a short burst of filtered noise. */
+  private clap(at: number, own = false) {
+    const ctx = this.ctx!
+    const len = 0.09
+    const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * len), ctx.sampleRate)
+    const d = buf.getChannelData(0)
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3)
+    const src = ctx.createBufferSource(); src.buffer = buf
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = own ? 2600 : 1100; bp.Q.value = 0.8
+    const g = ctx.createGain(); g.gain.value = 1.4 * (own ? this.o.synthVolume : this.o.partnerVolume ?? 0.7)
+    src.connect(bp).connect(g).connect(this.master!)
+    src.start(at)
   }
 
   /** bar click: low wood tone (accent higher); rhythm click: high, short. */

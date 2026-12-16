@@ -26,9 +26,11 @@ AUDIO_DIRS = {'deel1': '/mnt/netwerkdrive/Muziekschool/Trompet/Horen, lezen en s
 STEP_SEMI = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
 
 
-def parse_musicxml(path):
+def parse_musicxml(path, part_no=0):
     root = ET.parse(path).getroot()
-    part = root.find('part')
+    parts = root.findall('part')
+    if part_no >= len(parts): return None, None
+    part = parts[part_no]
     div = 12
     beats, beat_type = 4, 4
     measures, notes = [], []
@@ -265,6 +267,7 @@ def main():
                      newNotes=[s.strip() for s in head.get('newnotes', '').split(',') if s.strip()],
                      tones=[s.strip() for s in head.get('tones', '').replace(',', ' ').split() if s.strip()],
                      exercises=[s.strip() for s in head.get('exercise', '').replace(',', ' ').split() if s.strip()],
+                     partner=parse_musicxml(xml_path, 1)[1],  # the other voice of a duet (or None)
                      measures=measures, notes=notes, playOrder=order,
                      phrases=suggest_phrases(measures, order), audio=None)
         sync_path = os.path.join(ROOT, 'content', deel, 'sync', f'{piece["track"]:03d}.json') if piece['track'] else None

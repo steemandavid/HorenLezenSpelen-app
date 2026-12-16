@@ -15,6 +15,7 @@ import { applySolo, learnedTones, type Solo } from './solo'
 import { SoloEditor } from './soloedit'
 import { unroll } from './unroll'
 import { ExerciseView } from './exerciseview'
+import { Tapper, swapVoices } from './duet'
 
 const DEEL = DEMO ? 'demo' : 'deel1'
 let allPieces: IndexEntry[] = []
@@ -149,10 +150,10 @@ let sel = { a: 0, b: 0, key: 'all' }
 let tapStart: number | null = null // playOrder index of first tap
 let wakeLock: any = null
 
-const layers: LayerOptions = { rhythm: false, names: false, fingering: 'special', colorSpecial: true, bookLayout: false, zoom: 48, beats: 'beats', numbers: true, articulation: false, dynamics: false, unrolled: false }
+const layers: LayerOptions = { rhythm: false, names: false, fingering: 'special', colorSpecial: true, bookLayout: false, zoom: 48, beats: 'beats', numbers: true, articulation: false, dynamics: false, unrolled: false, duetVoice: 1 }
 const opts: PlayOptions = {
   source: 'track', tempo: 0.7, barClick: false, rhythmClick: false, barVolume: 0.7, rhythmVolume: 0.6,
-  synthVolume: 0.8, countIn: true, loop: true, rhythmOnly: false,
+  synthVolume: 0.8, countIn: true, loop: true, rhythmOnly: false, partner: true, partnerVolume: 0.7,
 }
 function loadSettings() {
   const st = store.getJson<{ opts?: Partial<PlayOptions>; layers?: Partial<LayerOptions> }>(settingsKey, {})
@@ -188,9 +189,11 @@ const soloKey = (id: string) => `hls:solo:${id}`
  * "Uitgeklapt" is on (not while editing a solo: the editor works on the measures of the book).
  */
 async function buildShown(solo: Solo) {
-  const ap = applySolo(basePiece, baseXml, solo)
+  let ap = applySolo(basePiece, baseXml, solo)
+  // a duet: the voice David plays on top, the other one is played by the app
+  if (ap.piece.partner?.length && layers.duetVoice === 2) ap = swapVoices(ap.piece, ap.xml)
   labels = orderLabels(ap.piece)
-  const un = layers.unrolled && !editor.on && !ex.mode ? unroll(ap.piece, ap.xml) : ap
+  const un = layers.unrolled && !editor.on && !ex.mode && !ap.piece.partner?.length ? unroll(ap.piece, ap.xml) : ap
   piece = un.piece
   await score.load(piece, un.xml)
   player.setPiece(piece)
@@ -231,6 +234,10 @@ const ex = new ExerciseView({
     void showSolo(editor.solo) // the exercises use the score as written (not unrolled)
   },
 }, $('exBar'))
+
+const tapper = new Tapper(player, score, $('tapBar'))
+// for the tests (.tests/duet.mjs): the notes of the pass being played and the current quarter
+;(window as any).__hlsTapDebug = () => { const tl = player.timeline; return tl ? { notes: tl.notes.filter((n) => n.attack).map((n) => ({ id: n.id, t: n.t })), q: tapper.now() } : null }
 
 function renderExPop() {
   const pop = $('pop-oef')
@@ -424,7 +431,9 @@ function render() {
   if (!piece || !document.body.classList.contains('in-practice')) return
   score.beats.showRhythm = opts.rhythmClick
   // the quiz asks the names: no names, no fingerings and no colours (green/orange/red are the answers)
-  score.render(ex.mode === 'names' ? { ...layers, names: false, fingering: 'off', colorSpecial: false } : layers)
+  const shown = piece.type === 'klapduet' ? { ...layers, rhythm: true } : layers // a klapduet is rhythm only
+  score.render(ex.mode === 'names' ? { ...shown, names: false, fingering: 'off', colorSpecial: false } : shown)
+  tapper.paint()
   applyFocus()
   renderStrip()
   editor.afterRender()
@@ -601,6 +610,7 @@ function syncChips() {
     fing: layers.fingering !== 'off' || $<HTMLInputElement>('markMode').checked,
     metro: opts.barClick || opts.rhythmClick,
     oef: !!ex.mode || !!piece?.exercises?.length, // the book asks something for this piece
+    duet: layers.duetVoice === 2 || tapper.on,
   }
   document.querySelectorAll<HTMLElement>('.chip[data-pop]').forEach((c) => c.classList.toggle('on', !!on[c.dataset.pop!]))
 }
@@ -616,6 +626,7 @@ function setTempo(t: number) {
 // ---------- playback ----------
 function play() {
   player.start(sel.a, sel.b, opts)
+  tapper.reset()
   score.beats.setTicks(player.visTicks)
   $('play').classList.add('on')
   $('play').setAttribute('aria-label', 'Stoppen')
@@ -640,10 +651,12 @@ player.onState = (s) => {
 }
 // visible metronome: beats on the staff and the "Tel 1 2 3" display while counting in
 player.onClock = (q) => {
+  tapper.clock(q)
   score.beats.update(q)
   countView.update(player.visTicks, q)
 }
 player.onLoop = () => {
+  tapper.reset()
   store.updateMyStats(piece.id, (s) => { s.count++; s.plays.push({ t: opts.tempo, r: opts.rhythmOnly, at: Date.now() }) })
   if (openPop === 'status') renderStatusPop()
 }
@@ -688,6 +701,18 @@ function syncControls() {
   rng('rhythmVol', () => opts.rhythmVolume, (v) => player.update({ rhythmVolume: (opts.rhythmVolume = v) }))
   rng('synthVol', () => opts.synthVolume, (v) => player.update({ synthVolume: (opts.synthVolume = v) }))
   $<HTMLInputElement>('markMode').onchange = syncChips
+  // duet / klapduet
+  const duet = !!basePiece?.partner?.length
+  $('duetChip').hidden = !duet
+  $('tapOpt').hidden = basePiece?.type !== 'klapduet'
+  $('duetTitle').textContent = basePiece?.type === 'klapduet' ? 'Klapduet' : 'Duet'
+  if (!duet || basePiece.type !== 'klapduet') tapper.on = false
+  seg('duetVoice', String(layers.duetVoice ?? 1), (v) => { layers.duetVoice = v === '2' ? 2 : 1; persistSettings(); syncChips(); void showSolo(editor.solo) })
+  chk('partnerOn', () => opts.partner !== false, (v) => player.update({ partner: (opts.partner = v) }))
+  rng('partnerVol', () => opts.partnerVolume ?? 0.7, (v) => player.update({ partnerVolume: (opts.partnerVolume = v) }))
+  chk('tapOn', () => tapper.on, (v) => { tapper.on = v; score.swallowClicks = v; $('tapBar').hidden = !v; tapper.reset() })
+  $('tapBar').hidden = !tapper.on
+  score.swallowClicks = tapper.on
   setTempo(opts.tempo)
   renderPhrases()
   showProgress()
@@ -736,6 +761,11 @@ function bindControls() {
     scoreMeasureTapped(measureIdx)
   }
   score.onEditTap = (hit) => editor.tap(hit)
+  // klapduet: tapping along (button, anywhere on the score, or Enter) while it plays
+  const tap = (e: Event) => { if (tapper.on && player.state.playing) { e.preventDefault(); tapper.tap() } }
+  $('tapBtn').addEventListener('pointerdown', tap)
+  $('score').addEventListener('pointerdown', tap)
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && tapper.on) tap(e) })
   $('soloChip').onclick = () => { ex.stop(true); if (editor.on) editor.stop(); else void editor.start() }
   score.onMeasureClick = (mi) => { if (!$<HTMLInputElement>('markMode').checked) scoreMeasureTapped(mi) }
   let rt: number | undefined

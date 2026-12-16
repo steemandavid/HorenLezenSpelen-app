@@ -8,6 +8,8 @@ Header lines `key: value` until a line `---`. Known keys:
   time (e.g. 3/4), tempo (quarter bpm), tempotext (e.g. Moderato),
   newnotes (comma separated), tones (the book's box "you can use these tones" for a solo,
   written pitches, e.g. `tones: C4 Eb4 F4 G4 Bb4 C5`),
+  For a duet or klapduet (`type: duet` / `type: klapduet`) the second voice follows after a line
+  `=== stem 2`, measure for measure like the first (a klapduet is written on B4: only the rhythm counts).
   exercise (what the book asks to do with the piece, SPEC §4.11: `notennamen` = "noem de
   notennamen eerst een keer op", `kommas` = "zet zelf de komma's op de goede plaats")
 
@@ -69,7 +71,9 @@ def dur_of(trip, d, dots):
 
 
 def parse(path):
+    """Header, body and (for a duet) the body of the second voice, after a line `=== stem 2`."""
     head, body, in_body = {}, [], False
+    body2 = None
     for raw in open(path, encoding='utf-8'):
         # comments: a line starting with '#', or ' #' after content (so 'C#4' stays intact)
         line = raw.rstrip() if raw.lstrip().startswith('|') else re.sub(r'(^|\s)#.*$', '', raw).rstrip()
@@ -77,8 +81,11 @@ def parse(path):
         if not in_body:
             if line.strip() == '---': in_body = True; continue
             k, v = line.split(':', 1); head[k.strip()] = v.strip(); continue
+        if line.strip().startswith('=== stem 2'):
+            body2 = []; continue
         if line.lstrip().startswith('|'):
-            body.append(line.strip()[1:].strip())
+            (body if body2 is None else body2).append(line.strip()[1:].strip())
+    head['_body2'] = body2
     return head, body
 
 
@@ -86,8 +93,10 @@ def tokenize(s):
     return re.findall(r'"[^"]*"|\S+', s)
 
 
-def compile_piece(path):
+def compile_piece(path, _voice=1):
     head, body = parse(path)
+    body2 = head.pop('_body2')
+    if _voice == 2: body = body2
     fifths = int(head.get('key', 0))
     beats, beat_type = map(int, head.get('time', '4/4').split('/'))
     measure_len = beats * DIV * 4 // beat_type
@@ -280,7 +289,23 @@ def compile_piece(path):
         out.append('</measure>')
     out.append('</part></score-partwise>')
     compile_piece._tie_carry = False
-    return head, '\n'.join(out)
+    xml = '\n'.join(out)
+    if body2 and _voice == 1:
+        # a duet: the second voice as part P2, joined to the first by a brace (SPEC §4.11).
+        # Structure (repeats, voltas, jumps) is written in both voices, as in the book; the app
+        # takes the structure and the playing order from voice 1.
+        _, x2 = compile_piece(path, 2)
+        part2 = x2[x2.index('<part id="P1">'):x2.rindex('</part>') + len('</part>')]
+        part2 = part2.replace('<part id="P1">', '<part id="P2">', 1).replace(' id="n', ' id="v2n')
+        # texts, dynamics and jumps are printed once, at the top voice (as in the book)
+        part2 = re.sub(r'<direction\b.*?</direction>', '', part2, flags=re.S)
+        xml = xml.replace('<part-list><score-part id="P1">', '<part-list><part-group type="start" number="1">'
+                          '<group-symbol>brace</group-symbol><group-barline>yes</group-barline></part-group>'
+                          '<score-part id="P1">', 1)
+        xml = xml.replace('</score-part></part-list>', '</score-part><score-part id="P2"><part-name>Stem 2</part-name>'
+                          '</score-part><part-group type="stop" number="1"/></part-list>', 1)
+        xml = xml.replace('</part></score-partwise>', '</part>\n' + part2 + '</score-partwise>')
+    return head, xml
 
 
 def assign_beams(notes, beat_len):

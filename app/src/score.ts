@@ -15,6 +15,7 @@ export interface LayerOptions {
   articulation: boolean // slurs and dots in their own colours
   dynamics: boolean // p / mf / f big and in colour, band behind the notes
   unrolled: boolean // repeats and jumps written out in playing order (unroll.ts; main.ts builds the piece)
+  duetVoice?: 1 | 2 // a duet: the voice David plays (main.ts puts it on top)
   zoom: number // 30..70
 }
 
@@ -64,6 +65,8 @@ export class ScoreView {
   onEditTap: ((hit: EditHit) => void) | null = null
   /** a special exercise (exerciseview.ts) takes the taps on the score: true = handled */
   onExerciseTap: ((e: MouseEvent) => boolean) | null = null
+  /** while tapping along with a klapduet, a tap on the score is a beat, not a choice of measure */
+  swallowClicks = false
 
   constructor(private el: HTMLElement) {
     el.addEventListener('click', (e) => this.handleClick(e))
@@ -98,7 +101,8 @@ export class ScoreView {
         u.innerHTML = '<display-step>E</display-step><display-octave>4</display-octave>'
         p.replaceWith(u)
       })
-      doc.querySelectorAll('note > stem').forEach((s) => (s.textContent = 'up'))
+      // stems up; the lower voice of a duet down, so the two rhythms are easy to tell apart
+      doc.querySelectorAll('note > stem').forEach((s) => (s.textContent = s.closest('part') === doc.querySelector('part') ? 'up' : 'down'))
     }
     for (const noteEl of Array.from(doc.querySelectorAll('note[id]'))) {
       const n = notesById.get(noteEl.getAttribute('id')!)
@@ -454,7 +458,7 @@ export class ScoreView {
   }
 
   private handleClick(e: Event) {
-    if (this.onExerciseTap?.(e as MouseEvent)) return
+    if (this.swallowClicks || this.onExerciseTap?.(e as MouseEvent)) return
     if (this.editing) {
       const hit = this.editHit((e as MouseEvent).clientX, (e as MouseEvent).clientY)
       if (hit) this.onEditTap?.(hit)

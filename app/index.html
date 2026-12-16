@@ -65,6 +65,7 @@
       <button class="chip" data-pop="weerg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="cl">Weergave</span></button>
       <button class="chip" data-pop="fing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 11V3.5a1.5 1.5 0 0 1 3 0V11M14 11V5a1.5 1.5 0 0 1 3 0v8c0 5-3 8-7 8-3 0-4.5-2-6-5l-1.4-2.6a1.5 1.5 0 0 1 2.6-1.5L8 14"/></svg><span class="cl">Vingers</span></button>
       <button class="chip" id="soloChip" hidden title="Zelf noten schrijven in de solomaten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></svg><span class="cl">Solo</span></button>
+      <button class="chip" data-pop="duet" id="duetChip" hidden title="Duet: welke stem speel jij, de app speelt de andere"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="17" r="3"/><circle cx="17" cy="15" r="3"/><path d="M11 17V4l9-2v13"/></svg><span class="cl">Duet</span></button>
       <button class="chip" data-pop="oef" title="Opdrachten uit het boek: notennamen, komma's"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h10v16H5V8z"/><path d="M9 4v4H5"/><path d="m9 14 2 2 4-4"/></svg><span class="cl">Opdracht</span></button>
       <button class="chip" data-pop="metro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M9 3h6l4 18H5L9 3z"/><path d="M12 17 17 6"/><path d="M7.5 14h9"/></svg><span class="cl">Metronoom</span></button>
     </div>
@@ -108,6 +109,16 @@
   </div>
   <div class="pop" id="pop-status" hidden></div>
   <div class="pop" id="pop-oef" hidden></div>
+  <div class="pop" id="pop-duet" hidden>
+    <h4 id="duetTitle">Duet</h4>
+    <div class="seg" id="duetVoice" role="radiogroup" aria-label="Welke stem speel jij">
+      <button data-v="1">Ik speel stem 1</button>
+      <button data-v="2">Ik speel stem 2</button>
+    </div>
+    <p class="hint">Jouw stem staat bovenaan. Zet Trompet uit om ze zelf te spelen.</p>
+    <label class="opt"><input type="checkbox" id="partnerOn" /><span class="sw"></span>Andere stem<input type="range" id="partnerVol" min="0" max="1" step="0.05" value="0.7" aria-label="Volume andere stem" /></label>
+    <label class="opt" id="tapOpt"><input type="checkbox" id="tapOn" /><span class="sw"></span>Meetikken<span class="ex">tik je ritme</span></label>
+  </div>
 
   <div class="paper">
     <div id="soloBar" hidden>
@@ -136,6 +147,11 @@
     <div id="exBar" hidden>
       <div class="sbrow"></div>
       <p class="shint"></p>
+    </div>
+    <div id="tapBar" hidden>
+      <button id="tapBtn">Tik</button>
+      <span class="tapsum"></span>
+      <span class="hint">Tik je eigen stem mee: op de knop, ergens op de partituur of met Enter.</span>
     </div>
     <div class="striprow">
       <span id="count" class="count" hidden></span>

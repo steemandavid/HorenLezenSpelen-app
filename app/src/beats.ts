@@ -548,7 +548,8 @@ export function readRests(doc: XMLDocument, piece: Piece): Rest[] {
   const notesById = new Map(piece.notes.map((n) => [n.id, n]))
   let divisions = 1
   let mi = -1
-  doc.querySelectorAll('part > measure').forEach((m) => {
+  // the first voice only (a duet has a second part: its rests get no id)
+  doc.querySelector('part')?.querySelectorAll(':scope > measure').forEach((m) => {
     mi++
     const d = m.querySelector('attributes > divisions')
     if (d) divisions = Number(d.textContent) || 1

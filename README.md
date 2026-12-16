@@ -79,6 +79,10 @@ Zie SPEC §4.13 voor de requirements.
 - `app/src/practice.ts`: de oefentijd. Telt de tijd tussen twee handelingen als die hoogstens 5 minuten is; scherm uit of 5 minuten niets doen = oefenen gedaan.
 - Lokaal testen: `cd app && npx vite build && HLS_DEV_USER=test php -S localhost:8095 -t dist`, dan `node .tests/sync.mjs` (twee toestellen met oude gegevens). De regels van de oefenklok: `node --experimental-strip-types .tests/practice.test.ts`.
 
+## Duetten en klapduetten (2026-12-16)
+
+`type: duet` of `type: klapduet` in de header; na de eerste stem volgt een regel `=== stem 2` en dan de tweede stem, maat per maat (een klapduet op B4). `hls2musicxml.py` maakt er twee partijen met een akkolade van (teksten en dynamiek enkel bij stem 1), `build_content.py` zet de noten van stem 2 in `partner`. In de app: `duet.ts` (stemmen wisselen, meetikken), de speler speelt `partner` mee (`player.ts`), groepje Duet in `main.ts`. Test `app/.tests/duet.mjs` (`DUET=<id>` voor een ander stuk).
+
 ## Opdrachten uit het boek (2026-12-15)
 
 Groepje **Opdracht** in het oefenscherm (SPEC §4.11). `app/src/exercises.ts` bevat de logica (volgorde van de quiz, keuzenamen, komma's van het boek, het kommavoorstel), `app/src/exerciseview.ts` de balk en de tekens op de partituur; `ScoreView.onExerciseTap` geeft de tikken op de partituur door. Welke opdracht het boek bij een stuk geeft, staat in de header van het `.hls`-bestand: `exercise: notennamen` of `exercise: kommas`. Test: `app/.tests/exercises.mjs`.

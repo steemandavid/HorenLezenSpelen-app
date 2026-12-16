@@ -1,5 +1,15 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-16: duetten en klapduetten
+
+### Wat
+- **Twee stemmen** in het formaat (`=== stem 2`), de build (partij P2 met akkolade, `partner` in de json) en de app (SPEC §4.11).
+- Groepje **Duet**: kies stem 1 of 2 (jouw stem bovenaan, de cursor volgt ze), de app speelt de andere stem met een rondere klank en eigen volume.
+- **Klapduet**: ritmenotatie, beide stemmen als handgeklap, **Meetikken** met per noot op tijd / te vroeg / te laat en een telling van de gemiste noten.
+- Omgezet (privé-repo): Klapduet blz. 49, *Let's Go!* (les 19), *Swingmars* (les 20). Gelezen van de foto's en nagekeken tegen de weergave; door David na te kijken.
+- Rechtgezet: het weekraster in Vandaag kromp tot hoogte 0 bij veel taken (flex), nu niet meer.
+- Tests: `duet.mjs`; alle andere tests opnieuw groen, 0 overlappingen.
+
 ## 2026-12-15 (12): echo-oefeningen
 
 ### Wat

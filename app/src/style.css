@@ -234,7 +234,7 @@ h3 { margin: 18px 0 8px; font-size: 1.05rem; }
 .task .moved { font-size: .75rem; background: #ffe8cc; color: #a34; padding: 1px 6px; border-radius: 6px; margin-left: 6px; }
 .task button.start { min-width: 84px; min-height: 44px; border-radius: 10px; border: 0; background: var(--accent); color: #fff; font-weight: 600; }
 .task input[type=checkbox] { width: 26px; height: 26px; }
-.week { display: grid; grid-template-columns: repeat(6, minmax(120px, 1fr)); gap: 8px; overflow-x: auto; }
+.week { display: grid; grid-template-columns: repeat(6, minmax(120px, 1fr)); gap: 8px; overflow-x: auto; flex-shrink: 0; }
 .week .day { background: #fff; border: 1px solid #e3e3e3; border-radius: 10px; padding: 8px; font-size: .85rem; cursor: pointer; }
 .week .day.today { border: 2px solid var(--accent); }
 .week .day.past { opacity: .6; }
@@ -366,3 +366,15 @@ body.exercising .striprow { display: none; }
 .echo .eq button.wrong { background: #ffe3e3; border-color: #fa5252; color: #c92a2a; }
 .echo .res.ok { color: #2b8a3e; font-weight: 700; }
 .echo .res.bad { color: #c92a2a; }
+/* klapduet: tapping along (SPEC §4.11) */
+#tapBar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid #e3e7ec; background: #f3f0ff; color: #1d2733; }
+#tapBar[hidden] { display: none; }
+#tapBtn { min-width: 150px; min-height: 56px; border-radius: 14px; border: 0; background: #7048e8; color: #fff; font-size: 1.2rem; font-weight: 800; touch-action: manipulation; user-select: none; }
+#tapBtn[data-r="ok"] { background: #2b8a3e; }
+#tapBtn[data-r="early"] { background: #e8590c; }
+#tapBtn[data-r="late"] { background: #1c7ed6; }
+#tapBar .tapsum b.ok { color: #2b8a3e; } #tapBar .tapsum b.early { color: #e8590c; } #tapBar .tapsum b.late { color: #1c7ed6; }
+#tapBar .hint { flex-basis: 100%; margin: 0; font-size: .85rem; color: #55606d; }
+#score g.note.tap-ok, #score g.note.tap-ok * { fill: #2b8a3e; color: #2b8a3e; }
+#score g.note.tap-early, #score g.note.tap-early * { fill: #e8590c; color: #e8590c; }
+#score g.note.tap-late, #score g.note.tap-late * { fill: #1c7ed6; color: #1c7ed6; }
