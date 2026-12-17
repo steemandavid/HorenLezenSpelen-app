@@ -20,6 +20,12 @@ bladzijde op de fileshare (600 dpi, grijs, verliesvrij zip, rechtgedraaid), met 
 De bladzijdenummers lopen in de complete uitgave **door** over de delen (deel 2 begint op blz. 61); lessen
 beginnen per deel opnieuw bij 1. Inhoud nog niet verwerkt (gebeurt met het lokale model).
 
+**Probleem gevonden (2026-12-17):** het boek is breder dan A4 (ongeveer 23 cm) en is als A4 gescand. Aan de
+kant van de rug valt daardoor 1,5 tot 2 cm weg: op de oneven bladzijden links (een derde van de solsleutel,
+"Tra" van "Track", labels A/C, op blz. 51 de hele sleutel), op de even bladzijden rechts (bv. "D.C. al Fi" op
+blz. 42: herhalingstekens, volta's, Fine en D.C. aan het eind van een regel kunnen wegvallen). Voorstel:
+opnieuw scannen met een groter papierformaat (B4, A3 of automatisch formaat), verder dezelfde instellingen.
+
 ## Werkwijze per bladzijde
 
 | Stap | Wat | Hulpmiddel | Kost |
@@ -71,6 +77,11 @@ Per nagekeken stuk (`omrcompare.py`, de hele bladzijde tegen het stuk; echo's st
 De drie lage cijfers zijn geen leesfouten maar een indelingsprobleem: op die bladzijden staat ook een klapduet
 (twee notenbalken), en Audiveris maakt dan van de hele bladzijde een stuk met twee stemmen. Het opsplitsen
 per stuk (systemen toewijzen aan titels) moet dat oplossen. Bij een klapduet telt enkel het ritme.
+
+**Per stuk uitknippen helpt (2026-12-17):** *Nacht in Afrika* van blz. 43 apart door Audiveris: 83% juist
+(was 20% als deel van de hele bladzijde); de fouten zitten rond potloodcirkels. Tekst en indeling met
+`tools/scanlayout.py` (`qwen3.8:27b`, JSON-schema): met `--think` 25 s per bladzijde en de soort juist; het
+aantal notenbalken is niet betrouwbaar (een klapduet telt als 2), dus de grenzen komen uit de beeldanalyse.
 
 Besluit voorlopig: **Audiveris voor de noten, `qwen3.8:27b` voor tekst en indeling**. Niets extra te
 downloaden. Ollama laadt het model dat het script vraagt en ontlaadt het na 5 minuten

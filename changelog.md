@@ -1,5 +1,12 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-17 (4): keten voor de scans, begin; rugkant van de scans afgesneden
+
+### Wat
+- `tools/scanlayout.py`: tekst en indeling van een bladzijde met het lokale `qwen3.8:27b` (Ollama, JSON-schema): lesbalk, en per item titel, soort, track, componist, tempo, opdracht, aantal notenbalken, tonenkader.
+- Gevonden: de scans zijn als A4 gemaakt terwijl het boek breder is; aan de rugkant valt 1,5 tot 2 cm weg. Voorstel aan David: opnieuw scannen op een groter formaat (`docs/scanplan.md`).
+- Gemeten: een stuk apart uitknippen voor Audiveris geeft veel betere resultaten dan de hele bladzijde.
+
 ## 2026-12-17 (3): Audiveris op de echte scans
 
 ### Wat
