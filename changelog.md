@@ -1,13 +1,16 @@
 # Changelog: HorenLezenSpelen-app
 
-## 2026-12-17 (11): keten op deel 1, les 1 omgezet (blz. 1 tot 10)
+## 2026-12-17 (11): keten op deel 1, les 1 en 2 omgezet (blz. 1 tot 11)
 
 ### Wat
 - `scanpipe.py` op blz. 1 tot 10 (9 minuten), elk stuk nagekeken tegen de scan (controle B), verbeterd en met tijdskaart in de content: les 1 (Open de brug!, Samen en alleen, De stoomwals, Let's Rock Doc! met 4 maten solo, Berg en dal, Vingergymnastiek) en Noot voor noot (blz. 7, bij les 1). Lesbalk van les 1 in `lessen.json`.
+- Les 2 (blz. 10 en 11): Oud nieuws, Nieuwe tonen, Ritme-klapoefening 4/4 en 3/4 (tracks 10 en 11, aftellen met de hand bepaald), Alfred Jodokus Kwark, Op vakantie, Vier is te veel, Vingergymnastiek, De legatoboog; lesbalk en echo-oefening (track 8, tonen do re fa) in `lessen.json`.
 - Fouten die de keten liet liggen: hele noten op een hulplijn (Open de brug, Nieuwe tonen), kleine noten (Samen en alleen), valse tekens (ff, accent, staccato), oefeningen in kolommen (Vingergymnastiek) en ritmes op één lijn (Ritme-klapoefening) helemaal fout; op blz. 10 verzon het taalmodel tracknummers (het boek drukt ze daar niet af; ze kloppen toevallig met de volgorde).
 
 ### Open
 - Luisterquiz (blz. 9, track 6, antwoord op blz. 53): keuzeopdracht, nog niet omgezet.
+- Echo track 8: maatsoort (4/4) en opmaat nog niet nagegaan.
+- Kleur de klap (blz. 11, tracks 15 en 16): luisteropdracht, niet omgezet.
 - Ritme-klapoefening (les 2): `type: klapoefening` (één ritmelijn, dikke noten als accent) kent de app nog niet.
 
 ## 2026-12-17 (10): gedetailleerde controle van de A3-scans
