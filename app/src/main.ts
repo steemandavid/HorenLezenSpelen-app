@@ -18,10 +18,14 @@ import { SoloEditor } from './soloedit'
 import { unroll } from './unroll'
 import { ExerciseView } from './exerciseview'
 import { decorate, trackOnly } from './special'
+import { deelNo, lesName, offset, trackNo } from './deel'
 import { Tapper, playVoice2 } from './duet'
 
 const DEEL = DEMO ? 'demo' : 'deel1'
 let allPieces: IndexEntry[] = []
+/** the content folder of every piece (deel1, deel2...; SPEC §4.1) */
+const pieceDir = new Map<string, string>()
+const dirOf = (id: string) => pieceDir.get(id) ?? DEEL
 
 /** Search a piece by (part of its) title or by track number: "taiga", "Melodie van de taiga", "95". */
 function searchPieces(q: string): IndexEntry[] {
@@ -30,8 +34,8 @@ function searchPieces(q: string): IndexEntry[] {
   if (!n) return []
   const digits = /^\d+$/.test(n)
   return allPieces
-    .filter((p) => (digits && String(p.track).startsWith(n)) || norm(p.title).includes(n))
-    .sort((a, b) => (String(a.track) === n ? 0 : 1) - (String(b.track) === n ? 0 : 1) || (a.les - b.les))
+    .filter((p) => (digits && trackNo(p.track).startsWith(n)) || norm(p.title).includes(n))
+    .sort((a, b) => (trackNo(a.track) === n ? 0 : 1) - (trackNo(b.track) === n ? 0 : 1) || (a.les - b.les))
     .slice(0, 8)
 }
 
@@ -103,7 +107,7 @@ async function openEcho(id: string) {
     curEcho = id
     echoScored = true
     store.set('hls:last', id)
-    $('pickLes').textContent = `Les ${it.les} · ${it.track}`
+    $('pickLes').textContent = `${lesName(it.les)} · ${trackNo(it.track)}`
     $('pickTitle').textContent = it.title
     const pane = $('echoPane')
     pane.innerHTML = `${echoCard(it.echo, 0, DEEL, false, 'none')}<button id="revealBtn" class="reveal"></button>`
@@ -123,10 +127,10 @@ async function openEcho(id: string) {
   closePops()
   curEcho = id
   store.set('hls:last', id)
-  $('pickLes').textContent = `Les ${it.les} · ${it.track}`
+  $('pickLes').textContent = `${lesName(it.les)} · ${trackNo(it.track)}`
   $('pickTitle').textContent = it.title
   const pane = $('echoPane')
-  pane.innerHTML = `<h2>Echo-oefening <span class="hint">les ${it.les} · track ${it.track} · blz. ${it.page}</span></h2>${echoCard(it.echo, 0, DEEL, false, 'bar')}`
+  pane.innerHTML = `<h2>Echo-oefening <span class="hint">${lesName(it.les)} · track ${trackNo(it.track)} · blz. ${it.page}</span></h2>${echoCard(it.echo, 0, DEEL, false, 'bar')}`
   bindEcho(pane, [it.echo], player)
   echoScored = false
   document.body.classList.remove('echo-score')
@@ -150,9 +154,9 @@ function bindPicker() {
     const q = input.value.trim()
     const cur = curEcho ?? $<HTMLSelectElement>('piece').value
     const item = (p: IndexEntry | EchoItem) => {
-      if (isEcho(p)) return `<button class="it echoit ${p.id === cur ? 'cur' : ''}" role="option" data-id="${p.id}"><i class="dot echo"></i><span class="tr">${p.track}</span>${p.title}<small>blz. ${p.page}</small></button>`
+      if (isEcho(p)) return `<button class="it echoit ${p.id === cur ? 'cur' : ''}" role="option" data-id="${p.id}"><i class="dot echo"></i><span class="tr">${trackNo(p.track)}</span>${p.title}<small>blz. ${p.page}</small></button>`
       const st = statusOf(p.id)
-      return `<button class="it ${p.id === cur ? 'cur' : ''}" role="option" data-id="${p.id}"><i class="dot s${st}"></i><span class="tr">${p.track ?? ''}</span>${p.title}<small>${STATUS[st][0]}</small></button>`
+      return `<button class="it ${p.id === cur ? 'cur' : ''}" role="option" data-id="${p.id}"><i class="dot s${st}"></i><span class="tr">${trackNo(p.track)}</span>${p.title}<small>${STATUS[st][0]}</small></button>`
     }
     const ok = (p: IndexEntry | EchoItem) => pickFilter < 0 || (!isEcho(p) && statusOf(p.id) === pickFilter)
     if (q) {
@@ -161,7 +165,7 @@ function bindPicker() {
     } else {
       let h = '', les = -1
       for (const p of bookOrder().filter(ok)) {
-        if (p.les !== les) { les = p.les; h += `<div class="grp">Les ${les}</div>` }
+        if (p.les !== les) { les = p.les; h += `<div class="grp">${lesName(les)}</div>` }
         h += item(p)
       }
       items.innerHTML = h || '<div class="none">Geen stukken met deze status</div>'
@@ -289,7 +293,7 @@ const player = new Player()
 player.voiceOf = () => opts.voice // a tapped note (tab Les, vingerzettingen) sounds in the chosen trumpet sound
 const pieceCache = new Map<string, Piece>()
 const fetchPiece = async (id: string): Promise<Piece> => {
-  if (!pieceCache.has(id)) pieceCache.set(id, await fetch(`content/${DEEL}/${id}.json`).then((r) => r.json()))
+  if (!pieceCache.has(id)) pieceCache.set(id, await fetch(`content/${dirOf(id)}/${id}.json`).then((r) => r.json()))
   return pieceCache.get(id)!
 }
 const clock = new PracticeClock((id, ms) => store.updateMyStats(id, (s) => (s.secs += ms / 1000)))
@@ -324,7 +328,7 @@ const editor = new SoloEditor({
   shown: () => piece,
   commit: async (solo) => { store.set(soloKey(basePiece.id), solo); await showSolo(solo) },
   learned: async () => {
-    const les = basePiece.les
+    const les = allPieces.find((x) => x.id === basePiece.id)?.les ?? basePiece.les // with the part in the hundreds (deel.ts)
     const ps = await Promise.all(allPieces.filter((p) => p.les <= les).map((p) => fetchPiece(p.id)))
     return learnedTones(ps, lessons.filter((l) => l.les <= les).flatMap((l) => (l.newNotes ?? []).map((n) => n.note)))
   },
@@ -456,8 +460,20 @@ async function init() {
     sync.startSync()
     sync.onRemote.push(remoteChanged)
   }
-  const idx: { pieces: IndexEntry[] } = await fetch(`content/${DEEL}/index.json`).then((r) => r.json())
-  const lessen: { lessen: Lesson[] } = await fetch(`content/${DEEL}/lessen.json`).then((r) => r.json()).catch(() => ({ lessen: [] }))
+  // every part of the book that is built (content/delen.json); lessons and tracks get the part in the hundreds
+  const dirs: string[] = DEMO ? [DEEL] : await fetch('content/delen.json').then((r) => r.json()).then((d) => d.delen).catch(() => [DEEL])
+  const idx: { pieces: IndexEntry[] } = { pieces: [] }
+  const lessen: { lessen: Lesson[] } = { lessen: [] }
+  for (const dir of dirs) {
+    const off = offset(deelNo(dir))
+    const ix: { pieces: IndexEntry[] } = await fetch(`content/${dir}/index.json`).then((r) => r.json()).catch(() => ({ pieces: [] }))
+    const ls: { lessen: Lesson[] } = await fetch(`content/${dir}/lessen.json`).then((r) => r.json()).catch(() => ({ lessen: [] }))
+    for (const p of ix.pieces) {
+      pieceDir.set(p.id, dir)
+      idx.pieces.push({ ...p, dir, deel: deelNo(dir), les: p.les + off, track: p.track == null ? null : p.track + off })
+    }
+    for (const l of ls.lessen) lessen.lessen.push({ ...l, les: l.les + off, echo: l.echo?.map((e) => ({ ...e, track: e.track + off })) })
+  }
   echoPieces = idx.pieces.filter((p) => p.type === 'echo')
   allPieces = idx.pieces.filter((p) => p.type !== 'echo')
   lessons = lessen.lessen
@@ -475,7 +491,7 @@ async function init() {
   $('taskBack').onclick = () => finishTask(false)
   const selEl = $<HTMLSelectElement>('piece')
   selEl.innerHTML = idx.pieces
-    .map((p) => `<option value="${p.id}">Les ${p.les}${p.track ? ` · Track ${p.track}` : ''} · ${p.title}</option>`)
+    .map((p) => `<option value="${p.id}">${lesName(p.les)}${p.track ? ` · Track ${trackNo(p.track)}` : ''} · ${p.title}</option>`)
     .join('')
   const last = store.getRaw('hls:last')
   if (last && idx.pieces.some((p) => p.id === last)) selEl.value = last
@@ -500,7 +516,7 @@ async function openPiece(id: string) {
   store.set('hls:last', id)
   const [p, xml] = await Promise.all([
     fetchPiece(id),
-    fetch(`content/${DEEL}/${id}.musicxml`).then((r) => r.text()),
+    fetch(`content/${dirOf(id)}/${id}.musicxml`).then((r) => r.text()),
   ])
   basePiece = p
   baseXml = xml
@@ -508,7 +524,7 @@ async function openPiece(id: string) {
   editor.setPiece(p, solo)
   stored = load(id)
   const entry = allPieces.find((x) => x.id === id)
-  $('pickLes').textContent = entry ? `Les ${entry.les}${entry.track ? ` · ${entry.track}` : ''}` : ''
+  $('pickLes').textContent = entry ? `${lesName(entry.les)}${entry.track ? ` · ${trackNo(entry.track)}` : ''}` : ''
   $('pickTitle').textContent = entry?.title ?? id
   score.userMarks = new Set(stored.marks)
   await buildShown(solo)
@@ -1014,11 +1030,12 @@ async function makeOffline(pieces: IndexEntry[], msg: HTMLElement) {
     return
   }
   await (navigator.storage as any)?.persist?.()
-  const urls = [`content/${DEEL}/index.json`, `content/${DEEL}/lessen.json`, './']
-  for (const l of lessons) for (const e of l.echo ?? []) urls.push(`audio/${DEEL}/track${String(e.track).padStart(2, '0')}.mp3`)
+  const dirs = [...new Set([DEEL, ...pieceDir.values()])]
+  const urls = [...dirs.flatMap((d) => [`content/${d}/index.json`, `content/${d}/lessen.json`]), ...(DEMO ? [] : ['content/delen.json']), './']
+  for (const l of lessons) for (const e of l.echo ?? []) urls.push(echoTrackUrl(e, DEEL))
   if (opts.voice && opts.voice !== 'synth') for (let m = VOICE_RANGE[0]; m <= VOICE_RANGE[1]; m++) urls.push(voiceUrl(opts.voice, m))
   for (const p of pieces) {
-    urls.push(`content/${DEEL}/${p.id}.json`, `content/${DEEL}/${p.id}.musicxml`)
+    urls.push(`content/${dirOf(p.id)}/${p.id}.json`, `content/${dirOf(p.id)}/${p.id}.musicxml`)
     const full = await fetchPiece(p.id)
     if (full.audio) urls.push(full.audio.file)
   }

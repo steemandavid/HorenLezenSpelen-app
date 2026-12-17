@@ -15,6 +15,7 @@ Usage: trackcheck.py PIECE_ID [--write] [--deel deel1] [--count-in N] [--start T
   --start T     time (s) of the first note (when the first sustained onset is not the first note)
 """
 import argparse
+import re
 import json
 import os
 import sys
@@ -35,7 +36,7 @@ def frac(s):
 
 
 def build_audio_dir(deel):
-    return '/mnt/netwerkdrive/Muziekschool/Trompet/Horen, lezen en spelen 1 Trompet'  # AUDIO_DIRS in build_content.py
+    return f'/mnt/netwerkdrive/Muziekschool/Trompet/Horen, lezen en spelen {deel[4:]} Trompet'  # AUDIO_DIRS in build_content.py
 
 
 def load(path):
@@ -146,6 +147,9 @@ def main():
     ap.add_argument('--start', type=float, default=None)
     ap.add_argument('--sync-out', default=None, help='write the sync file here instead of content/<deel>/sync/<track>.json')
     a = ap.parse_args()
+    m = re.match(r'^d(\d)-', os.path.basename(a.piece))
+    if m and a.deel == 'deel1': a.deel = f'deel{m.group(1)}'  # d2-... is a piece of deel 2
+    if '/content/deel' in a.piece and a.deel == 'deel1': a.deel = re.search(r'/content/(deel\d)/', a.piece).group(1)
     if a.piece.endswith('.hls'):
         # straight from the source file, without a build (used while converting)
         sys.path.insert(0, os.path.join(ROOT, 'tools'))

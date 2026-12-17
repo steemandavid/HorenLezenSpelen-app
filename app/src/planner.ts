@@ -1,3 +1,4 @@
+import { lesName, trackNo } from './deel'
 import { letterToMidi } from './music'
 import { frac, type Phrase, type Piece } from './types'
 import type { Source } from './player'
@@ -143,7 +144,7 @@ export function makePlan(opts: {
 
   // Friday: intro + rhythm of every piece (preparation pieces played once completely)
   days[0].tasks.push({
-    id: tid(), kind: 'intro', title: `Les ${les}: nieuwe noten en begrippen`, detail: 'Bekijk, beluister en speel de nieuwe noten.',
+    id: tid(), kind: 'intro', title: `${lesName(les)}: nieuwe noten en begrippen`, detail: 'Bekijk, beluister en speel de nieuwe noten.',
     minutes: 3, preset: {}, done: false,
   })
   for (const p of pieces) {
@@ -185,7 +186,7 @@ export function makePlan(opts: {
     sessions.push({
       minDay: 1,
       task: {
-        id: tid(), kind: 'echo', echoTrack: track, title: `Echo-oefening (track ${track})`,
+        id: tid(), kind: 'echo', echoTrack: track, title: `Echo-oefening (track ${trackNo(track)})`,
         detail: 'Speel elk stukje na wanneer de trompet op de track zwijgt. Beantwoord daarna de vragen.',
         minutes: 4, preset: {}, done: false,
       },

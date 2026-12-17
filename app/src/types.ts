@@ -93,6 +93,8 @@ export interface Piece {
 export interface IndexEntry {
   id: string
   title: string
+  deel?: number // the part of the book (SPEC §4.1); `les` and `track` carry it in the hundreds (deel.ts)
+  dir?: string // the content folder of its part (set when loading)
   les: number
   track: number | null
   page: number | null

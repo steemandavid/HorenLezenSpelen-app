@@ -168,6 +168,7 @@ en de score tegen een nagekeken omzetting als die er is). Niets gaat vanzelf naa
 | crop | titels met Tesseract (`--psm 11`, losse tekst; de standaardindeling slaat titels tussen notenbalken over), notenbalken uit het beeld; elk stuk apart uitgeknipt op 400 dpi. Ontbreekt een titel, dan stopt het stuk erboven na het aantal notenbalken uit de indeling. Een klapduet krijgt rond elke ritmelijn een getekende notenbalk van 5 lijnen, zodat Audiveris het ritme leest. |
 | omr | Audiveris op alle nieuwe uitsneden in één run |
 | convert | `tools/musicxml2hls.py`: voortekens opnieuw afgeleid uit de getekende kruisen/mollen en de voortekening (ontbreekt die in de OMR, dan die uit de indeling); kop uit de indeling (titel, les, track, bladzijde, componist, tempo, nieuwe noten, tonenkader, opdracht). Controles: maatlengtes, voortekening en maatsoort OMR tegen indeling, bereik, aantal stemmen. |
+| confirm | het lokale model (`qwen3.8:27b`) bekijkt elke uitsnede: tracknummer naast het cd-icoon, welke dynamiek- en articulatietekens er echt staan. Wat het niet ziet, gaat eruit; een ander tracknummer wordt een melding (`<id>.confirm.json`, ongeveer 45 s per stuk). Getest op blz. 9 en 43: de verzonnen ff, accent en staccato van Let's Rock, Doc! verdwijnen, de echte mf blijft. |
 | report | weergave met Verovio (`tools/scanrender.mjs`) en het verslag |
 
 `musicxml2hls.py` is getest door alle 24 nagekeken stukken heen en terug om te zetten: 100% dezelfde noten.

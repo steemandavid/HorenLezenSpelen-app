@@ -1,5 +1,17 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-17 (13): meerdere delen in de app; qwen-controle in de keten; deel 2 door de keten
+
+### Wat
+- App laadt alle delen (`content/delen.json`, gemaakt door `build_content.py`); deel 2 en 3: id met `d2-`/`d3-`, eigen mappen voor inhoud en tracks; les en track intern met het deel in de honderdtallen (`app/src/deel.ts`), weergave "D2 · les 3"; zoeken op tracknummer zoals in het boek; weekplanner springt van de laatste les van een deel naar de eerste van het volgende (SPEC §4.1). Getest met een tijdelijk deel 2 (daarna weggehaald).
+- `build_content.py`, `trackcheck.py`: tracks en uitvoer per deel; `trackcheck.py` leidt het deel af uit de id.
+- `scanpipe.py`: nieuwe stap `confirm` (qwen bevestigt tracknummer, dynamiek en articulatie per stuk; zie scanplan).
+- Keten op deel 2 (blz. 61 tot 114) gestart.
+
+### Open
+- `sync.mjs` faalt al vóór deze wijziging: hij wacht op een zichtbare tellen-laag terwijl de testinstellingen enkel notennamen aanzetten.
+- `offline.mjs` niet gedraaid: een andere Vite-preview (poort 4174) blokkeert een tweede preview.
+
 ## 2026-12-17 (12): Luisterquiz, Kleur de klap en klapoefening in de app; afspraken voor de scancontrole
 
 ### Wat

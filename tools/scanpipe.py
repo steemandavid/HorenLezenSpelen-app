@@ -9,6 +9,11 @@ Per page (scans in /storage/fileshare/trompet-scans/<deel>/pNNN.tif), work files
   omr     Audiveris on all new crops in one run: <id>.mxl
   convert MusicXML to .hls (tools/musicxml2hls.py) with the header from the layout, plus checks:
           <id>.hls, <id>.musicxml (compiled again, for the report), <id>.json (warnings)
+  confirm the local vision model checks every piece on its cut-out: the track number next to the cd
+          icon, and which dynamics and articulations are really printed (Audiveris invents some: ff,
+          accents, staccato dots); marks it does not see are removed, a different track number is a
+          warning (decision of David, 2026-12-17: doubtful cases go to the local model first)
+          <id>.confirm.json
   report  content/work/<deel>/verslag.html: per page the cut-out next to the rendering of the
           proposal, the warnings, and the score against a checked transcription when there is one
 
@@ -44,7 +49,7 @@ import hls2musicxml    # noqa: E402
 Image.MAX_IMAGE_PIXELS = None
 SCANS = '/storage/fileshare/trompet-scans'
 PY = os.path.join(ROOT, 'tools', '.venv', 'bin', 'python')
-STEPS = ['clean', 'layout', 'crop', 'omr', 'convert', 'report']
+STEPS = ['clean', 'layout', 'crop', 'omr', 'convert', 'confirm', 'report']
 MUSIC = {'melodie', 'duet', 'klapduet', 'klapoefening', 'oefening', 'solo'}
 PENCIL = 150          # grey value: lighter than this is pencil (or paper), not print
 RANGE = (54, 84)      # written range we accept without a warning: F#3 .. C6 (MIDI)
@@ -369,6 +374,108 @@ def step_convert(wd, force, pageno, les):
         json.dump(rec, open(os.path.join(wd, c['id'] + '.json'), 'w'), ensure_ascii=False, indent=1)
 
 
+# ---------------------------------------------------------------- confirm
+DYN = {'ppp', 'pp', 'p', 'mp', 'mf', 'f', 'ff', 'fff', 'fp', 'sfz', 'cresc', 'dim'}
+ARTS = {"'": 'staccato', '>': 'accenten', '-': 'tenuto', '^': 'fermates'}
+CONFIRM_SCHEMA = {
+    'type': 'object',
+    'properties': {
+        'track_nummer': {'type': ['integer', 'null']},
+        'dynamiek': {'type': 'array', 'items': {'type': 'string'}},
+        'staccato': {'type': 'integer'},
+        'accenten': {'type': 'integer'},
+        'tenuto': {'type': 'integer'},
+        'fermates': {'type': 'integer'},
+    },
+    'required': ['track_nummer', 'dynamiek', 'staccato', 'accenten', 'tenuto', 'fermates'],
+}
+CONFIRM_PROMPT = """Dit is een uitsnede uit een lesboek voor trompet: één muziekstuk met zijn titel.
+Beantwoord als JSON, en tel enkel wat echt gedrukt staat (potloodkrabbels tellen niet):
+- track_nummer: staat er naast het cd-icoontje een nummer ("Track 12" of enkel "12")? Dat getal, anders null.
+  Een cd-icoontje zonder getal = null.
+- dynamiek: de dynamiektekens in de notenbalken van links naar rechts, zoals gedrukt (p, mp, mf, f, ff,
+  cresc., dim.). Geen tekens = lege lijst. Letters van titels, teksten of notennamen tellen niet.
+- staccato: aantal staccatopunten (punt boven of onder een nootkop; een punt rechts naast de noot is een
+  verlengingspunt en telt niet).
+- accenten: aantal accenttekens (>) boven of onder noten.
+- tenuto: aantal tenutostreepjes boven of onder noten.
+- fermates: aantal fermates.
+"""
+
+
+def ask_model(img, prompt, schema, model='qwen3.8:27b', width=1400):
+    import urllib.request
+    body = {'model': model, 'stream': False, 'think': True, 'format': schema,
+            'options': {'temperature': 0, 'num_ctx': 16384},
+            'messages': [{'role': 'user', 'content': prompt, 'images': [scanlayout.image_b64(img, width)]}]}
+    req = urllib.request.Request(scanlayout.OLLAMA, data=json.dumps(body).encode(),
+                                 headers={'Content-Type': 'application/json'})
+    with urllib.request.urlopen(req, timeout=900) as r:
+        return json.loads(json.load(r)['message']['content'])
+
+
+def reconcile(text, ans):
+    """Remove the marks the model does not see; return (new text, notes for the report)."""
+    head, sep, body = text.partition('---\n')
+    notes = []
+    seen = {d.lower().rstrip('.') for d in ans.get('dynamiek') or []}
+    out_lines = []
+    for line in body.split('\n'):
+        toks = re.findall(r'"[^"]*"|\S+', line)
+        keep = []
+        for t in toks:
+            if t in DYN and t not in seen:
+                notes.append(f'{t} weggelaten (niet gezien bij de controle)'); continue
+            m = re.match(r"^(\(?[A-G](?:bb|b|##|#|n)?\d:t?[whqes]\.{0,2})([\'>\-^~=!]*)(\)?)$", t)
+            if m:
+                sfx = m.group(2)
+                for ch, key in ARTS.items():
+                    if ch in sfx and not ans.get(key):
+                        sfx = sfx.replace(ch, ''); notes.append(f'{key} weggelaten (niet gezien bij de controle)')
+                t = m.group(1) + sfx + m.group(3)
+            keep.append(t)
+        out_lines.append(' '.join(keep) if line.startswith('|') else line)
+    hls_counts = {key: sum(len(re.findall(r':t?[whqes]\.{0,2}[^\s)]*' + re.escape(ch), l)) for l in out_lines) for ch, key in ARTS.items()}
+    for key, n in hls_counts.items():
+        if n and ans.get(key) and abs(n - ans[key]) > max(1, ans[key] // 3):
+            notes.append(f'{key}: {n} in het voorstel, {ans[key]} gezien bij de controle')
+    # one note per kind is enough in the report
+    notes = sorted(set(notes), key=notes.index)
+    return head + sep + '\n'.join(out_lines), notes
+
+
+def step_confirm(wd, force):
+    for hp in sorted(glob.glob(os.path.join(wd, '*.hls'))):
+        pid = os.path.basename(hp)[:-4]
+        img, cp, jp = os.path.join(wd, pid + '.jpg'), os.path.join(wd, pid + '.confirm.json'), os.path.join(wd, pid + '.json')
+        if not os.path.exists(img) or (os.path.exists(cp) and not force): continue
+        t0 = time.time()
+        try: ans = ask_model(img, CONFIRM_PROMPT, CONFIRM_SCHEMA)
+        except Exception as e:
+            log(f'  controle {pid} mislukt: {e!r}'); continue
+        text = open(hp, encoding='utf-8').read()
+        new, notes = reconcile(text, ans)
+        head, _ = hls2musicxml.parse(hp)
+        tr = head.get('track')
+        tr = int(tr) if tr and str(tr).isdigit() else None
+        if tr != ans.get('track_nummer'):
+            notes.append(f'tracknummer: indeling {tr}, controle {ans.get("track_nummer")}: nakijken')
+        if new != text:
+            open(hp, 'w', encoding='utf-8').write(new)
+            try:
+                _, xml = hls2musicxml.compile_piece(hp)
+                open(os.path.join(wd, pid + '.musicxml'), 'w', encoding='utf-8').write(xml)
+            except SystemExit as e:
+                notes.append(f'.hls compileert niet na de controle: {e}')
+        json.dump(dict(answer=ans, notes=notes, seconds=round(time.time() - t0, 1)),
+                  open(cp, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        if os.path.exists(jp):
+            rec = json.load(open(jp, encoding='utf-8'))
+            rec['warnings'] = [w for w in rec.get('warnings', []) if not w.startswith('controle: ')] + [f'controle: {n}' for n in notes]
+            json.dump(rec, open(jp, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        log(f'  controle {pid}: {len(notes)} opmerkingen, {time.time() - t0:.0f} s')
+
+
 def reference_score(pageno, title, xml, typ):
     """Score against a checked transcription of the same piece (content/<deel>/src + xml), if any."""
     if not os.path.exists(xml): return None
@@ -496,6 +603,10 @@ def main():
             if os.path.exists(os.path.join(wd, 'crops.json')):
                 try: step_convert(wd, a.force, p, les.get(p))
                 except Exception as e: log(f'  FOUT bij omzetten blz. {p}: {e!r}')
+    if 'confirm' in steps:
+        for wd in wds:
+            try: step_confirm(wd, a.force)
+            except Exception as e: log(f'  FOUT bij de controle in {wd}: {e!r}')
     if 'report' in steps: step_report(a.deel, wds, work)
 
 

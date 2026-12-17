@@ -22,7 +22,19 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import hls2musicxml  # noqa: E402
 
-AUDIO_DIRS = {'deel1': '/mnt/netwerkdrive/Muziekschool/Trompet/Horen, lezen en spelen 1 Trompet'}
+AUDIO_DIRS = {f'deel{n}': f'/mnt/netwerkdrive/Muziekschool/Trompet/Horen, lezen en spelen {n} Trompet' for n in (1, 2, 3)}
+
+
+def deel_no(deel):
+    """'deel2' -> 2 (the demo counts as deel 1)."""
+    return int(deel[4:]) if deel.startswith('deel') and deel[4:].isdigit() else 1
+
+
+def piece_id(deel, name):
+    """Lessons and tracks start again at 1 in every part (SPEC §4.1): from deel 2 on, the id starts with
+    d2-, d3- (the id is also the key of the stored data and the week plan); deel 1 keeps its ids."""
+    n = deel_no(deel)
+    return name if n == 1 or name.startswith(f'd{n}-') else f'd{n}-{name}'
 STEP_SEMI = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
 
 
@@ -250,7 +262,7 @@ def main():
     os.makedirs(out_dir, exist_ok=True); os.makedirs(audio_out, exist_ok=True)
     index = []
     for src in sorted(glob.glob(os.path.join(src_dir, '*.hls'))):
-        pid = os.path.splitext(os.path.basename(src))[0]
+        pid = piece_id(deel, os.path.splitext(os.path.basename(src))[0])
         head, xml = hls2musicxml.compile_piece(src)
         if only is not None and int(head['les']) not in only:
             continue
@@ -260,7 +272,7 @@ def main():
             shutil.copy(xml_path, os.path.join(ROOT, 'content', deel, 'xml', pid + '.musicxml'))
         measures, notes = parse_musicxml(xml_path)
         order = play_order(measures)
-        piece = dict(id=pid, title=head.get('title'), deel=int(head.get('deel', 1)), les=int(head['les']),
+        piece = dict(id=pid, title=head.get('title'), deel=deel_no(deel), les=int(head['les']),
                      track=int(head['track']) if head.get('track') else None, page=int(head.get('page', 0)) or None,
                      type=head.get('type', 'melodie'), composer=head.get('composer'),
                      key=int(head.get('key', 0)), time=head.get('time', '4/4'),
@@ -281,7 +293,7 @@ def main():
                 sync = json.load(open(sync_path))
                 piece['audio']['timemap'] = timemap(mp3, measures, order, sync)
         json.dump(piece, open(os.path.join(out_dir, pid + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-        index.append(dict(id=pid, title=piece['title'], les=piece['les'], track=piece['track'], page=piece['page'],
+        index.append(dict(id=pid, title=piece['title'], deel=piece['deel'], les=piece['les'], track=piece['track'], page=piece['page'],
                           type=piece['type'], hasSync=bool(piece['audio'] and piece['audio'].get('timemap'))))
         print(f'{pid}: {len(measures)} maten, speelvolgorde {len(order)}, {len(piece["phrases"])} zinnen'
               + (', tijdskaart' if index[-1]['hasSync'] else ''))
@@ -295,7 +307,7 @@ def main():
                 pc = json.load(open(f, encoding='utf-8'))
             except Exception:
                 continue
-            index.append(dict(id=pid, title=pc['title'], les=pc['les'], track=pc['track'], page=pc['page'],
+            index.append(dict(id=pid, title=pc['title'], deel=pc.get('deel', 1), les=pc['les'], track=pc['track'], page=pc['page'],
                               type=pc['type'], hasSync=bool(pc.get('audio') and pc['audio'].get('timemap'))))
     index.sort(key=lambda p: (p['les'], p['page'] or 0, p['track'] or 0))
     lessen_src = os.path.join(ROOT, 'demo', 'lessen.json') if demo else os.path.join(ROOT, 'content', deel, 'lessen.json')
@@ -310,6 +322,11 @@ def main():
                     shutil.copy(mp3, dst)
     json.dump(dict(deel=deel, pieces=index), open(os.path.join(out_dir, 'index.json'), 'w', encoding='utf-8'),
               ensure_ascii=False, indent=1)
+    if not demo:
+        # the parts the app loads (main.ts): every built deel
+        base = os.path.join(ROOT, 'app', 'public', 'content')
+        delen = sorted(d for d in os.listdir(base) if d.startswith('deel') and os.path.exists(os.path.join(base, d, 'index.json')))
+        json.dump(dict(delen=delen), open(os.path.join(base, 'delen.json'), 'w', encoding='utf-8'), indent=1)
 
 
 if __name__ == '__main__':

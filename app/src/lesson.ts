@@ -1,4 +1,5 @@
 import { fingering, letterToMidi, solfege } from './music'
+import { dirOfDeel, deelOf, inDeel, lesName, lesText, trackNo } from './deel'
 import type { Player } from './player'
 import { toolkit } from './score'
 import type { IndexEntry } from './types'
@@ -64,7 +65,7 @@ export class LessonView {
   async show(les?: number) {
     if (les) this.current = les
     const L = this.lessons.find((l) => l.les === this.current)
-    const opts = this.lessons.map((l) => `<option value="${l.les}" ${l.les === this.current ? 'selected' : ''}>Les ${l.les}</option>`).join('')
+    const opts = this.lessons.map((l) => `<option value="${l.les}" ${l.les === this.current ? 'selected' : ''}>${lesName(l.les)}</option>`).join('')
     const learned = this.lessons.filter((l) => l.les <= this.current)
     const newSet = new Set((L?.newNotes ?? []).map((n) => n.note))
     const learnedNotes = new Set(learned.flatMap((l) => l.newNotes.map((n) => n.note)))
@@ -77,19 +78,19 @@ export class LessonView {
         <button data-midi="${midi}">▶ Beluister</button></div>`
     }))
     const bar = this.onTaskDone
-      ? `<div class="card note-box" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>Taak: nieuwe noten en begrippen van les ${this.current}</b><span class="hint">Beluister elke nieuwe noot, speel ze na met de juiste vingerzetting.</span><button class="primary" id="lesTaskDone">✓ Taak klaar</button></div>`
+      ? `<div class="card note-box" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>Taak: nieuwe noten en begrippen van ${lesText(this.current)}</b><span class="hint">Beluister elke nieuwe noot, speel ze na met de juiste vingerzetting.</span><button class="primary" id="lesTaskDone">✓ Taak klaar</button></div>`
       : ''
     this.el.innerHTML = bar + `
-      <h2>Les <select id="lesSel">${opts}</select>${L?.pages?.length ? ` <span class="hint">blz. ${L.pages.join('–')}</span>` : ''}</h2>
+      <h2><select id="lesSel">${opts}</select>${L?.pages?.length ? ` <span class="hint">blz. ${L.pages.join('–')}</span>` : ''}</h2>
       <h3>Nieuwe noten</h3>
       ${cards.length ? `<div class="newnotes">${cards.join('')}</div>` : '<p class="hint">Geen nieuwe noten in deze les.</p>'}
       <h3>Nieuwe begrippen</h3>
       ${L?.concepts.length ? `<table class="terms">${L.concepts.map((c) => `<tr><td>${c.term}</td><td>${c.explain}</td></tr>`).join('')}</table>` : '<p class="hint">Geen nieuwe begrippen in deze les.</p>'}
       <h3>Stukken in deze les</h3>
-      ${pieces.length ? pieces.map((p) => `<div class="task"><div class="t-main"><div class="t-title">${p.title}</div><div class="t-detail">${p.track ? `Track ${p.track} · ` : ''}blz. ${p.page ?? '?'}</div></div><button class="start" data-piece="${p.id}">Oefenen</button></div>`).join('')
+      ${pieces.length ? pieces.map((p) => `<div class="task"><div class="t-main"><div class="t-title">${p.title}</div><div class="t-detail">${p.track ? `Track ${trackNo(p.track)} · ` : ''}blz. ${p.page ?? '?'}</div></div><button class="start" data-piece="${p.id}">Oefenen</button></div>`).join('')
         : '<p class="hint">Nog geen stukken van deze les in de app (volgt uit de PDF-scan).</p>'}
-      <h3>Woordenlijst tot en met les ${this.current}</h3>
-      <table class="terms">${learned.flatMap((l) => l.concepts.map((c) => `<tr class="${l.les === this.current ? 'new' : ''}"><td>${c.term}</td><td>${c.explain} <span class="hint">(les ${l.les})</span></td></tr>`)).join('')}</table>
+      <h3>Woordenlijst tot en met ${lesText(this.current)}</h3>
+      <table class="terms">${learned.flatMap((l) => l.concepts.map((c) => `<tr class="${l.les === this.current ? 'new' : ''}"><td>${c.term}</td><td>${c.explain} <span class="hint">(${lesText(l.les)})</span></td></tr>`)).join('')}</table>
       <h3>Vingerzettingen</h3>
       <p class="hint">Tik op een noot om ze te horen. Paars = nieuw in deze les, vet = al geleerd.</p>
       <div class="chart">${CHART.map((c) => {
@@ -103,7 +104,7 @@ export class LessonView {
   }
 }
 
-export const echoTrackUrl = (e: Echo, deel: string) => `audio/${deel}/track${String(e.track).padStart(2, '0')}.mp3`
+export const echoTrackUrl = (e: Echo, deel: string) => `audio/${dirOfDeel(deelOf(e.track), deel)}/track${String(inDeel(e.track)).padStart(2, '0')}.mp3`
 
 /** The echo exercise: the track (it leaves room to play each bit back), the tones, the questions. */
 export function echoCard(e: Echo, i: number, deel: string, heading = true, audio: 'player' | 'bar' | 'none' = 'player'): string {
@@ -113,7 +114,7 @@ export function echoCard(e: Echo, i: number, deel: string, heading = true, audio
   }).join('')
   const q = (name: string, label: string, vals: string[]) =>
     `<div class="eq" data-q="${name}"><span class="ql">${label}</span>${vals.map((v) => `<button data-v="${v}">${v}</button>`).join('')}<span class="res"></span></div>`
-  return `${heading ? `<h3>Echo-oefening <span class="hint">track ${e.track} · blz. ${e.page}</span></h3>` : ''}
+  return `${heading ? `<h3>Echo-oefening <span class="hint">track ${trackNo(e.track)} · blz. ${e.page}</span></h3>` : ''}
     <div class="echo card" data-echo="${i}">
       <p class="hint">Luister naar elk stukje en speel het na wanneer de trompet op de track zwijgt. Daarna: welke maatsoort, en begint het met een opmaat?</p>
       ${audio === 'player' ? `<audio controls preload="none" src="${echoTrackUrl(e, deel)}"></audio>`
