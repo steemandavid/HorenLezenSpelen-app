@@ -1,5 +1,10 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-17 (2): scans van deel 3 klaargezet (enkel documentatie)
+
+### Wat
+- Deel 3 op dezelfde manier verwerkt: `trompet-scans/deel3`, blz. 115 tot 172, compleet en gecontroleerd op bladzijdenummer. `LEESMIJ.txt` en `SHA256SUMS` op de fileshare bijgewerkt; de .msg's zijn opgeruimd. Het hele boek (blz. 1 tot 172) is nu gescand; de inhoud is nog niet verwerkt.
+
 ## 2026-12-17 (1): scans van deel 1 en 2 klaargezet (enkel documentatie)
 
 ### Wat
