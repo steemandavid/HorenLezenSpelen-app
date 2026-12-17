@@ -33,6 +33,7 @@ Body: one measure per line, starting with `|`. Tokens separated by spaces:
   coda        coda section starts here (sign + "Coda")
   fine        Fine at measure end
   ds-al-coda ds-al-fine dc-al-coda dc-al-fine   jump instruction at measure end
+  key:N       key change (fifths) from this measure on
   ds-al-coda-rep ...   the same, but repeats and voltas are played again after the jump
   rit         "rit." text below the next note
   "text"      free text above the measure
@@ -169,6 +170,11 @@ def compile_piece(path, _voice=1):
         pending_dirs = []
         start_dirs = []
         end_dirs = []
+        # key change from this measure on: token key:N (fifths, e.g. key:0 or key:-1)
+        key_change = next((int(t[4:]) for t in toks if re.match(r'^key:-?\d+$', t)), None)
+        if key_change is not None:
+            toks = [t for t in toks if not re.match(r'^key:-?\d+$', t)]
+            fifths = key_change
         cur_alter = key_alters(fifths)
         pos = 0
         last_note_idx = None  # index in body_xml of the last <note> (for breath marks)
@@ -259,6 +265,8 @@ def compile_piece(path, _voice=1):
             out.append('<print new-system="yes"/>')
         if first:
             out.append(attributes(fifths, beats, beat_type)); first = False
+        elif key_change is not None:
+            out.append(f'<attributes><key><fifths>{fifths}</fifths></key></attributes>')
         # left barline: repeat start and/or volta start
         if repeat_start or volta_start:
             bl = '<barline location="left">'
