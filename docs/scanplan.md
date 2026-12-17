@@ -33,12 +33,18 @@ helft; `tools/scanimport.py` knipt ze eruit. Zo het hele boek opnieuw scannen.
 **Deel 1 opnieuw gescand op A3 (2026-12-17): compleet.** Blz. 13 tot 60 uit 8 mails, blz. 1 tot 12 uit de
 testscan; alle 60 met het oog nagekeken (nummer, rechtop, niets tegen de rand van het scanvlak behalve
 handschrift in de marge). Staan nu in `deel1/` (kleur waar de printer kleur koos); de oude A4-scans in
-`oud-a4/deel1/`. Deel 2 en 3 nog opnieuw te scannen.
+`oud-a4/deel1/`.
+
+**Deel 2 opnieuw gescand op A3 (2026-12-17): compleet.** 14 mails in twee mappen (100 beelden, waarvan 12
+de testscan van deel 1): blz. 61 tot 114, 34 bladzijden twee keer gescand. `scanimport.py` leest nu
+meerdere mappen en submappen, slaat dezelfde bijlage maar één keer mee en kiest bij een dubbele bladzijde
+de beste scan (niets binnen 2 mm van de rand van het scanvlak, dan het kleinste drukvlak = het rechtst);
+de keuze staat in `deel2/import.json`. Alle 54 met het oog nagekeken. Deel 3 nog opnieuw te scannen.
 
 ### Inlezen van de mails: `tools/scanimport.py`
 
 ```
-tools/.venv/bin/python tools/scanimport.py MAP_MET_MSG UITVOERMAP --range 1-60 [--dry-run]
+tools/.venv/bin/python tools/scanimport.py MAP [MAP ...] UITVOERMAP --range 1-60 [--dry-run]
 ```
 
 Haalt de TIFF's uit elke `.msg` (en elke losse `ZAV-*.tif`), knipt de bedrukte bladzijde uit het beeld,

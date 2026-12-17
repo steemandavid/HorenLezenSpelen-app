@@ -1,5 +1,11 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-17 (8): deel 2 opnieuw gescand op A3
+
+### Wat
+- Deel 2 (blz. 61 tot 114) op A3 op de fileshare, nagekeken; oude A4-scans in `oud-a4/deel2/`, mails opgeruimd.
+- `tools/scanimport.py`: meerdere mappen en submappen; dezelfde bijlage telt één keer; een dubbel gescande bladzijde: de beste scan wint (rand, rechtheid), de keuze in `import.json`; bladzijden blijven op schijf in plaats van in het geheugen.
+
 ## 2026-12-17 (7): deel 1 opnieuw gescand op A3
 
 ### Wat

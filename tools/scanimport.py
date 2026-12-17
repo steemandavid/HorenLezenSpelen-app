@@ -16,7 +16,8 @@ printer chooses per page. This script
 
 Nothing is deleted: the mails stay where they are until you remove them yourself.
 
-Usage: scanimport.py IN OUT --range 1-60 [--dry-run]
+Usage: scanimport.py IN [IN ...] OUT --range 1-60 [--dry-run]
+(a page scanned twice: the best scan is kept, the others listed in import.json)
 """
 import argparse
 import glob
@@ -50,15 +51,25 @@ def msg_attachments(path):
     return out
 
 
-def frames(indir):
-    """Every scanned image, in scan order: (source label, PIL image)."""
-    items = []
-    for f in sorted(glob.glob(os.path.join(indir, '*.msg')) + glob.glob(os.path.join(indir, 'ZAV-*.tif'))):
-        if f.endswith('.msg'):
-            for name, data in msg_attachments(f):
-                if name.lower().endswith(('.tif', '.tiff')): items.append((name, data))
-        else:
-            items.append((os.path.basename(f), open(f, 'rb').read()))
+def frames(indirs):
+    """Every scanned image in the folders (and their subfolders), in scan order: (source label, PIL image).
+    The same attachment found twice (a mail copied to two folders) counts once."""
+    import hashlib
+    items, seen = [], set()
+    for indir in indirs:
+        for root, _, names in os.walk(indir):
+            for n in sorted(names):
+                f = os.path.join(root, n)
+                if f.endswith('.msg'):
+                    found = [(nm, d) for nm, d in msg_attachments(f) if nm.lower().endswith(('.tif', '.tiff'))]
+                elif re.match(r'ZAV-.*\.tif$', n):
+                    found = [(n, open(f, 'rb').read())]
+                else:
+                    continue
+                for nm, d in found:
+                    h = hashlib.sha256(d).hexdigest()
+                    if h not in seen:
+                        seen.add(h); items.append((nm, d))
     # the printer names its files by time (ZAV-Printe<yymmddHHMM><n>.tif): that is the scan order
     items.sort(key=lambda it: it[0])
     for name, data in items:
@@ -134,11 +145,26 @@ def bottom_number(grey):
     return found
 
 
+def quality(grey, box):
+    """How good a scan of a page is, to choose between two scans of the same page: the smallest
+    distance (mm) from the print to the edge of the scan area (under 2 mm: something may be cut off),
+    and the area of the print box (a page that lies skew has a larger box)."""
+    small = np.asarray(Image.fromarray(grey).reduce(8)) < 200
+    rows = np.where(small.mean(1) > 0.002)[0]
+    cols = np.where(small.mean(0) > 0.002)[0]
+    h, w = small.shape
+    edge = min(rows.min(), h - 1 - rows.max(), cols.min(), w - 1 - cols.max()) * 8 / MM
+    area = ((cols.max() - cols.min()) * 8 / MM) * ((rows.max() - rows.min()) * 8 / MM)
+    return round(float(edge), 1), round(float(area))
+
+
 def read_page(fr, lo, hi):
-    """Cut out, orient and number one scanned image. Returns (image, page or None, rotated, note)."""
+    """Cut out, orient and number one scanned image.
+    Returns (image, page or None, rotated, note, quality); the image is not yet rotated."""
     grey = np.asarray(fr.convert('L'))
     box = ink_box(grey)
-    if box is None: return None, None, False, 'leeg'
+    if box is None: return None, None, False, 'leeg', None
+    q = quality(grey, box)
     page = fr.crop(box)
     g = np.asarray(page.convert('L'))
     best = None
@@ -151,23 +177,29 @@ def read_page(fr, lo, hi):
                 best = (n, rot, 1)
     if best:
         n, rot, _ = best
-        return (page.rotate(180) if rot else page), n, rot, ''
-    return page, None, False, 'geen bladzijdenummer gelezen'
+        return page, n, rot, '', q
+    return page, None, False, 'geen bladzijdenummer gelezen', q
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('indir')
+    ap.add_argument('indir', nargs='+', help='mappen met de mails (submappen worden meegelezen)')
     ap.add_argument('outdir')
     ap.add_argument('--range', required=True, help='bladzijden van dit deel, bv. 1-60')
     ap.add_argument('--dry-run', action='store_true')
     a = ap.parse_args()
     lo, hi = map(int, a.range.split('-'))
     os.makedirs(a.outdir, exist_ok=True)
+    tmp = tempfile.mkdtemp(prefix='scanimport-')
     recs = []
     for label, fr in frames(a.indir):
-        im, n, rot, note = read_page(fr, lo, hi)
-        recs.append(dict(bron=label, bladzijde=n, gedraaid=rot, opmerking=note, _im=im,
+        im, n, rot, note, q = read_page(fr, lo, hi)
+        path = None
+        if im is not None:   # kept on disk, not in memory: a deel has a hundred images of 100 MB
+            path = os.path.join(tmp, f'{len(recs)}.tif')
+            (im if im.mode in ('L', 'RGB') else im.convert('RGB')).save(path, compression='tiff_lzw')
+        recs.append(dict(bron=label, bladzijde=n, gedraaid=rot, opmerking=note, _im=path,
+                         rand_mm=q and q[0], oppervlak=q and q[1],
                          kleur=fr.mode in ('RGB', 'YCbCr', 'RGBA', 'P')))
         print(f'{label}: ' + (f'blz. {n}' if n else note) + (' (gedraaid)' if rot else ''), file=sys.stderr)
     # pages without a number: from the neighbours in scan order (the printer scans duplex: a run of
@@ -193,7 +225,6 @@ def main():
         for k, i in enumerate(idx):
             r, want = recs[i], off + step * k
             if r['bladzijde'] == want or not (lo <= want <= hi): continue
-            if r['gedraaid'] != rot: r['_im'] = r['_im'].rotate(180)
             old = r['bladzijde']
             r.update(bladzijde=want, gedraaid=rot,
                      opmerking=(f'gelezen als {old}, ' if old else 'niet gelezen, ') + 'verbeterd uit de reeks (nakijken)')
@@ -218,31 +249,47 @@ def main():
             # same way up as the scanned neighbours of the same side (parity)
             same = [recs[k[0]] for k in before + after if k[1] % 2 == guess % 2]
             rot = same[0]['gedraaid'] if same else (guess % 2 == 1)
-            if rot: r['_im'] = r['_im'].rotate(180)
             r.update(bladzijde=guess, gedraaid=rot, opmerking='nummer afgeleid uit de buren (nakijken)')
     seen = {}
     for r in recs:
-        if r['bladzijde']: seen.setdefault(r['bladzijde'], []).append(r['bron'])
+        if r['bladzijde']: seen.setdefault(r['bladzijde'], []).append(r)
     missing = [p for p in range(lo, hi + 1) if p not in seen]
-    double = {p: v for p, v in seen.items() if len(v) > 1}
+    # a page scanned more than once: the best scan wins (nothing near the edge of the scan area, then
+    # the smallest print box = the straightest); the others are listed
+    double = {}
+    for p, rs in seen.items():
+        rs.sort(key=lambda r: (r['rand_mm'] < 2, r['oppervlak']))
+        for k, r in enumerate(rs): r['gekozen'] = k == 0
+        if len(rs) > 1:
+            double[p] = [f"{r['bron']} (rand {r['rand_mm']} mm, {r['oppervlak']} mm2)" + (' gekozen' if r['gekozen'] else '')
+                         for r in rs]
     unknown = [r['bron'] for r in recs if not r['bladzijde'] and r['opmerking'] != 'leeg']
+    edge = [f"blz. {r['bladzijde']} ({r['bron']}, {r['rand_mm']} mm)" for r in recs
+            if r.get('gekozen') and r['rand_mm'] < 2]
     if not a.dry_run:
         for r in recs:
-            if r['bladzijde'] and r['_im'] is not None:
-                im = r['_im'] if r['kleur'] else r['_im'].convert('L')
-                if im.mode not in ('L', 'RGB'): im = im.convert('RGB')
+            if r['_im'] is None or (r['bladzijde'] and not r.get('gekozen')): continue
+            im = Image.open(r['_im'])
+            if r['gedraaid']: im = im.rotate(180)
+            if r['bladzijde']:
+                if not r['kleur']: im = im.convert('L')
                 im.save(os.path.join(a.outdir, f'p{r["bladzijde"]:03d}.tif'), dpi=(600, 600),
                         compression='tiff_adobe_deflate')
-            elif r['_im'] is not None and r['opmerking'] != 'leeg':
+            elif r['opmerking'] != 'leeg':
                 safe = re.sub(r'[^A-Za-z0-9]+', '_', r['bron'])
-                r['_im'].convert('L').save(os.path.join(a.outdir, f'onbekend_{safe}.tif'), dpi=(600, 600),
-                                           compression='tiff_adobe_deflate')
-    manifest = dict(bereik=[lo, hi], ontbrekend=missing, dubbel=double, onbekend=unknown,
+                im.convert('L').save(os.path.join(a.outdir, f'onbekend_{safe}.tif'), dpi=(600, 600),
+                                     compression='tiff_adobe_deflate')
+    import shutil
+    shutil.rmtree(tmp, ignore_errors=True)
+    manifest = dict(bereik=[lo, hi], ontbrekend=missing, dubbel=double, onbekend=unknown, tegen_de_rand=edge,
                     beelden=[{k: v for k, v in r.items() if k != '_im'} for r in recs])
     if not a.dry_run:
         json.dump(manifest, open(os.path.join(a.outdir, 'import.json'), 'w'), ensure_ascii=False, indent=1)
     print(f'{len(recs)} beelden; {len(seen)} bladzijden; ontbrekend: {missing or "geen"}; '
-          f'dubbel: {double or "geen"}; zonder nummer: {unknown or "geen"}', file=sys.stderr)
+          f'dubbel: {len(double)} (beste gekozen); zonder nummer: {unknown or "geen"}; '
+          f'tegen de rand: {edge or "geen"}', file=sys.stderr)
+    for p, v in sorted(double.items()):
+        print(f'  blz. {p}: ' + '; '.join(v), file=sys.stderr)
 
 
 if __name__ == '__main__':
