@@ -1,5 +1,21 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-17 (17): deel 3 les 1 tot 20 omgezet; hele boek in de app
+
+### Wat
+- Deel 3 (blz. 116 tot 157, les 1 tot 20): 96 stukken, met tijdskaarten waar het boek een track heeft (keten, bevestiging door qwen, controle per les door een Sonnet-subagent). Blz. 146 en 147 zijn puzzels, vanaf blz. 158 antwoorden en bijlagen: niet omgezet.
+- Nieuw in het .hls-formaat: `key:N` (toonsoortwissel vanaf een maat) en `time:N/M` (maatsoortwissel, ook op een rustregel). Gebruikt bij o.a. Toonsoort-wisseltruc, Strange Fellow, Drie en twee, Twee keer drie is negen, Aria & menuet, Pa-ta-te-ke, De eenwieler, Rock Groove, Rondo, Menuet (trio).
+- Partituur: maatnummers die elkaar zouden bedekken (heel smalle lege maten na elkaar) blijven verborgen; grote dynamiektekens schuiven opzij voor een sprongnummer.
+
+### Door David na te kijken
+- Echo-oefeningen: maatsoort en opmaat zijn overal een schatting (tracks 29, 32, 37, 42, 47, 58).
+- Solo's: lengte en toonkader (Samba Royale, Met z'n drieen, Sweet Love Song, Bebop Tune, Ach, zo; bij twee kaders staat de unie in `tones:`). Het sterretje boven de laatste solomaat is niet overgenomen.
+- Marcato (^) staat overal als accent; haarspelden als cresc/dim; "1e x f, 2e x p" enkel als tekst.
+- Tijdskaarten met de hand gezet (te beluisteren): Kerry Dance (fermate, D.C.), Aria & menuet (Lento/Allegro), The Breeze (tempowissel), Bebop Tune (swing), Pa-ta-te-ke, Van de Balkan, Twee keer drie is negen, De eenwieler.
+- Pa-ta-te-ke (6/8 en 2/4 met kwart = gepunte kwart): met de track klopt het, met de gegenereerde trompet duurt een 6/8-maat te lang.
+- Rockin' Willy: de eerste maat (achtste + halve rust) weggelaten, de track telt 4 maten rust.
+- Fine midden in een maat (The Hundred Pipers) is gesplitst zoals in deel 1 en 2.
+
 ## 2026-12-17 (16): deel 1 les 3 tot 15 omgezet
 
 ### Wat

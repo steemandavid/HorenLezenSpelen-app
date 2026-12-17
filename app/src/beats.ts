@@ -274,6 +274,17 @@ export class BeatLayer {
       }
     }
     ;(measures[0].closest('g.system')?.parentElement ?? svg).appendChild(layer)
+    // a big letter under a staff can reach a jump badge above the next one: it moves aside to the right
+    const badges = [...svg.querySelectorAll<SVGGraphicsElement>('g.jb')].map((b) => b.getBBox())
+    layer.querySelectorAll<SVGTextElement>('text.dyntext').forEach((t) => {
+      const r = t.getBBox()
+      for (const b of badges) {
+        if (r.x < b.x + b.width && b.x < r.x + r.width && r.y < b.y + b.height && b.y < r.y + r.height) {
+          t.setAttribute('x', String(Number(t.getAttribute('x')) + (b.x + b.width - r.x) + ls * 0.3))
+          break
+        }
+      }
+    })
     return systems
   }
 
@@ -352,6 +363,8 @@ export class BeatLayer {
       const b = (v as SVGGElement).getBBox()
       return { x: b.x, bottom: b.y + b.height }
     })
+    // very narrow measures in a row (empty measures in 3/8, say): a number that would cover the previous one stays hidden
+    let prev = { top: NaN, right: -Infinity }
     for (const m of measures) {
       const mi = Number(m.id.slice(1))
       const pm = piece.measures[mi]
@@ -371,6 +384,8 @@ export class BeatLayer {
       const t = svgEl<SVGTextElement>('text', { x, y: top - ls * 0.34, 'font-size': ls * 1.4 * (boxH / (ls * 1.64)) })
       t.textContent = label
       g.appendChild(t)
+      if (top === prev.top && x - ls * 0.2 < prev.right) g.setAttribute('display', 'none')
+      else prev = { top, right: x - ls * 0.2 + w }
       layer.appendChild(g)
       this.numbers.set(mi, g)
     }
