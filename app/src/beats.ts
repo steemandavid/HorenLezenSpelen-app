@@ -397,7 +397,7 @@ export class BeatLayer {
     const seen = new Set<string>()
     // what is already drawn above the staff: a badge moves up until it is free of all of it (and of the other badges)
     const taken: { x: number; y: number; w: number; h: number }[] = []
-    svg.querySelectorAll<SVGGraphicsElement>('g.fing, g.dir, g.repeatMark, g.segno, g.coda, g.tempo, g.fermata, g.voltaBracket, g.note, g.mnumlayer rect, g.reh').forEach((e) => {
+    svg.querySelectorAll<SVGGraphicsElement>('g.fing, g.dir, g.repeatMark, g.segno, g.coda, g.tempo, g.fermata, g.voltaBracket, g.note, g.breath, g.mnumlayer rect, g.reh').forEach((e) => {
       try { const b = e.getBBox(); if (b.width && b.height) taken.push({ x: b.x, y: b.y, w: b.width, h: b.height }) } catch { /* not rendered */ }
     })
     const free = (x: number, y: number, w: number, h: number) =>

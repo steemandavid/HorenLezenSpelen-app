@@ -75,6 +75,8 @@ def parse_musicxml(path, part_no=0):
                     if snd.get('fine'): mi['fine'] = True
                     if snd.get('dalsegno'): mi['jump'] = 'ds'
                     if snd.get('dacapo'): mi['jump'] = 'dc'
+                    if (snd.get('dalsegno') or snd.get('dacapo')) and 'herhaling' in ''.join(el.itertext()):
+                        mi['jumpRepeats'] = True
                 dyn = el.find('direction-type/dynamics')
                 if dyn is not None and len(dyn):
                     mi['dynamics'].append(dict(pos=str(Fraction(pos, div)), mark=dyn[0].tag))
@@ -136,7 +138,7 @@ def parse_musicxml(path, part_no=0):
 def play_order(measures):
     """Sequence of measure indices as performed (repeats, voltas, D.S./D.C., Coda, Fine)."""
     n = len(measures)
-    order, i, rs, pass_no, jumped = [], 0, 0, 1, False
+    order, i, rs, pass_no, jumped, again = [], 0, 0, 1, False, False  # again: repeats played after the jump
     repeated = set()
     segno = next((m['idx'] for m in measures if m['segno']), 0)
     coda = next((m['idx'] for m in measures if m['coda']), None)
@@ -149,7 +151,7 @@ def play_order(measures):
         if m['ending']:
             # after a jump, only the last ending of the group is taken
             grp_last = max(e for mm in measures if mm['ending'] for e in mm['ending'])
-            take = (grp_last in m['ending']) if jumped else (pass_no in m['ending'])
+            take = (grp_last in m['ending']) if jumped and not again else (pass_no in m['ending'])
             if not take:
                 i += 1; continue
         order.append(i)
@@ -157,10 +159,12 @@ def play_order(measures):
             i = coda; continue
         if jumped and m['fine']:
             break
-        if m['repeatEnd'] and not jumped and i not in repeated:
+        if m['repeatEnd'] and (not jumped or again) and i not in repeated:
             repeated.add(i); pass_no += 1; i = rs; continue
         if m['jump'] and not jumped:
             jumped = True
+            again = bool(m.get('jumpRepeats'))
+            if again: repeated.clear()
             i = segno if m['jump'] == 'ds' else 0
             rs, pass_no = i, 1
             continue

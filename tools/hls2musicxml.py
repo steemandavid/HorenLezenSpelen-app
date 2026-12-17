@@ -33,6 +33,7 @@ Body: one measure per line, starting with `|`. Tokens separated by spaces:
   coda        coda section starts here (sign + "Coda")
   fine        Fine at measure end
   ds-al-coda ds-al-fine dc-al-coda dc-al-fine   jump instruction at measure end
+  ds-al-coda-rep ...   the same, but repeats and voltas are played again after the jump
   rit         "rit." text below the next note
   "text"      free text above the measure
   //          start a new system (book layout)
@@ -52,6 +53,8 @@ STEP_ALTER_KEY_ORDER_SHARP = ['F', 'C', 'G', 'D', 'A', 'E', 'B']
 DYN = {'pp', 'p', 'mp', 'mf', 'f', 'ff'}
 JUMPS = {'ds-al-coda': ('D.S. al Coda', 'dalsegno'), 'ds-al-fine': ('D.S. al Fine', 'dalsegno'),
          'dc-al-coda': ('D.C. al Coda', 'dacapo'), 'dc-al-fine': ('D.C. al Fine', 'dacapo')}
+# the same jumps, but the repeats are played again after the jump (book: "met herhaling")
+JUMPS.update({k + '-rep': (v[0] + ' (met herhaling)', v[1]) for k, v in list(JUMPS.items())})
 NOTE_RE = re.compile(r"^(\()?([A-G])(bb|b|##|#|n)?(\d)?:?(t?)([whqes])(\.{0,2})([\'>\-^~=!]*)(\))?$")
 REST_RE = re.compile(r"^r:(t?)([whqes])(\.{0,2})$")
 

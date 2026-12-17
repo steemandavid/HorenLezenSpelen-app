@@ -300,7 +300,7 @@ export class ScoreView {
   private untangle() {
     const svg = this.el.querySelector('svg')
     if (!svg) return
-    const FIXED = 'g.fing, g.breath, g.segno, g.fermata, g.dynam, text.dyntext, g.verse, g.voltaBracket, g.artic, g.note, g.slur, g.tie'
+    const FIXED = 'g.fing, g.breath, g.segno, g.fermata, g.dynam, text.dyntext, g.verse, g.voltaBracket, g.artic, g.note, g.slur, g.tie, g.jb'
     const TEXT = 'g.dir, g.tempo, g.coda, g.reh, g.repeatMark'
     const visible = (e: Element) => (e as SVGGraphicsElement).getBoundingClientRect().width > 0
     const fixed = [...svg.querySelectorAll(FIXED)].filter(visible)

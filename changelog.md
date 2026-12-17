@@ -1,5 +1,20 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-17 (14): deel 2 les 1 tot 11 omgezet (keten + qwen + Sonnet-controle)
+
+### Wat
+- Deel 2, les 1 tot 11 (blz. 62 tot 85, blz. 82 en 83 zijn puzzels): de keten, daarna bevestigt qwen dynamiek, articulatie en tracknummer, daarna kijkt per les een Sonnet-subagent elk stuk na tegen de scan, verbetert het en maakt de tijdskaart. Steekproef door Claude (Opus) op Donna, Donna: klopt, enkel "Andante" ontbrak. Lesbalken in `content/deel2/lessen.json`. Lesnummers volgen de bladzijde (het taalmodel las ze vaak fout).
+- `trackcheck.py`: maatstarten in tellen van de maatsoort (fout bij 2/2), deel ook uit een relatief pad, nieuwe optie `--period` om het tempo vast te zetten (6/8-tracks met een achtste als tel).
+- Sprongen "met herhaling" (`ds-al-coda-rep` enz.): na de sprong worden herhalingen en volta's opnieuw gespeeld (Summer Games, track 35).
+- Spronglabels ontwijken ook komma's; teksten boven de notenbalk schuiven ook weg van de spronglabels (overlappingen in De alpinisten en Hij blies de Cis).
+
+### Door David na te kijken
+- Echo-oefeningen van deel 2: tonen uit het kader, maar maatsoort en opmaat zijn een gok.
+- Fine midden in een maat (Marslanding, Het zwanenmeer, Irish Washerwoman): de maat is in tweeën gesplitst, de maatnummers verschuiven daarna met 1.
+- Aftellen en tijdskaart: De roze olifant (track 25), Hij blies de Cis (32), Buffel-shuffle (37), Summer Games (35, de track lijkt enkel begeleiding).
+- Solo-lengtes uit de tracklengte afgeleid: Intercity (11 maten), Buffel-shuffle (8), Summer Games (14).
+- Haarspelden staan als `cresc`/`dim`; "1e x f, 2e x p" (De alpinisten) is enkel tekst.
+
 ## 2026-12-17 (13): meerdere delen in de app; qwen-controle in de keten; deel 2 door de keten
 
 ### Wat
