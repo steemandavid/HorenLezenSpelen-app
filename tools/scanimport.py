@@ -172,6 +172,32 @@ def main():
         print(f'{label}: ' + (f'blz. {n}' if n else note) + (' (gedraaid)' if rot else ''), file=sys.stderr)
     # pages without a number: from the neighbours in scan order (the printer scans duplex: a run of
     # front sides counting up by 2, then the back sides counting down by 2, or the other way round)
+    # one TIFF is one pass of the document feeder: its pages count up or down by 2 and lie the same way
+    # up. A misread number (17 read as 33, 36 as 3) does not fit that run: it is corrected, the image
+    # turned the way of the run, and the change noted.
+    from collections import Counter
+    files = {}
+    for i, r in enumerate(recs):
+        if r['_im'] is not None: files.setdefault(r['bron'].rsplit('[', 1)[0], []).append(i)
+    for idx in files.values():
+        best = None
+        for step in (2, -2):
+            c = Counter(recs[i]['bladzijde'] - step * k for k, i in enumerate(idx) if recs[i]['bladzijde'])
+            if c:
+                off, cnt = c.most_common(1)[0]
+                if best is None or cnt > best[2]: best = (step, off, cnt)
+        if not best or best[2] < 2 or best[2] * 2 < len(idx): continue
+        step, off, _ = best
+        fits = [i for k, i in enumerate(idx) if recs[i]['bladzijde'] == off + step * k]
+        rot = Counter(recs[i]['gedraaid'] for i in fits).most_common(1)[0][0]
+        for k, i in enumerate(idx):
+            r, want = recs[i], off + step * k
+            if r['bladzijde'] == want or not (lo <= want <= hi): continue
+            if r['gedraaid'] != rot: r['_im'] = r['_im'].rotate(180)
+            old = r['bladzijde']
+            r.update(bladzijde=want, gedraaid=rot,
+                     opmerking=(f'gelezen als {old}, ' if old else 'niet gelezen, ') + 'verbeterd uit de reeks (nakijken)')
+            print(f"{r['bron']}: {r['opmerking']} -> blz. {want}", file=sys.stderr)
     known = [(i, r['bladzijde']) for i, r in enumerate(recs) if r['bladzijde']]
     for i, r in enumerate(recs):
         if r['bladzijde'] or r['_im'] is None: continue

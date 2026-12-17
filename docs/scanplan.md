@@ -30,6 +30,11 @@ opnieuw scannen met een groter papierformaat (B4, A3 of automatisch formaat), ve
 "Track", slotstrepen), boven en onder minstens 4 mm marge. Elk beeld is A3 liggend met de bladzijde in één
 helft; `tools/scanimport.py` knipt ze eruit. Zo het hele boek opnieuw scannen.
 
+**Deel 1 opnieuw gescand op A3 (2026-12-17): compleet.** Blz. 13 tot 60 uit 8 mails, blz. 1 tot 12 uit de
+testscan; alle 60 met het oog nagekeken (nummer, rechtop, niets tegen de rand van het scanvlak behalve
+handschrift in de marge). Staan nu in `deel1/` (kleur waar de printer kleur koos); de oude A4-scans in
+`oud-a4/deel1/`. Deel 2 en 3 nog opnieuw te scannen.
+
 ### Inlezen van de mails: `tools/scanimport.py`
 
 ```
@@ -39,7 +44,10 @@ tools/.venv/bin/python tools/scanimport.py MAP_MET_MSG UITVOERMAP --range 1-60 [
 Haalt de TIFF's uit elke `.msg` (en elke losse `ZAV-*.tif`), knipt de bedrukte bladzijde uit het beeld,
 draait ze rechtop en leest het bladzijdenummer: van de laatste tekstregel onderaan wordt het buitenste woord
 (even links, oneven rechts) gelezen door `qwen3.8:27b`, in beide richtingen; de richting met een passend
-nummer wint. Tesseract las de losse cijfers slecht (6 van 12), het model 10 van 12; de 2 zonder nummer
+nummer wint. Daarna de reeks: één TIFF is één doorgang van de documentinvoer, dus de nummers lopen per 2
+op of af en de bladzijden liggen allemaal even; een nummer dat niet in die reeks past (17 gelezen als 33,
+36 als 3) wordt verbeterd en het beeld gedraaid zoals de reeks ("nakijken" in `import.json`; deel 1: 5 van 48,
+alle 5 juist verbeterd). Tesseract las de losse cijfers slecht (6 van 12), het model 10 van 12; de 2 zonder nummer
 (titelblad, colofon) krijgen het hunne uit de buren in de scanvolgorde (dubbelzijdig: telkens 2 verder) en
 staan als "nakijken" in `import.json`. Schrijft `pNNN.tif` (600 dpi, verliesvrij, kleur blijft kleur voor het
 penfilter) en meldt ontbrekende en dubbele bladzijden. Wist niets: de mails blijven staan. 12 bladzijden: 17 s.

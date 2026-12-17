@@ -1,5 +1,11 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-17 (7): deel 1 opnieuw gescand op A3
+
+### Wat
+- Deel 1 (blz. 1 tot 60) staat nu op A3-scans op de fileshare; nagekeken op volledigheid, de oude A4-scans in `oud-a4/deel1/`, mails opgeruimd.
+- `tools/scanimport.py`: verkeerd of niet gelezen bladzijdenummers worden verbeterd uit de reeks per TIFF (de documentinvoer telt per 2 op of af); de richting volgt de reeks.
+
 ## 2026-12-17 (6): A3-testscan goed; inlezen van de printermails; proefrun
 
 ### Wat
