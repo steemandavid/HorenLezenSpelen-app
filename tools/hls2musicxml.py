@@ -34,6 +34,7 @@ Body: one measure per line, starting with `|`. Tokens separated by spaces:
   fine        Fine at measure end
   ds-al-coda ds-al-fine dc-al-coda dc-al-fine   jump instruction at measure end
   key:N       key change (fifths) from this measure on
+  time:N/M    time signature change from this measure on
   ds-al-coda-rep ...   the same, but repeats and voltas are played again after the jump
   rit         "rit." text below the next note
   "text"      free text above the measure
@@ -175,6 +176,12 @@ def compile_piece(path, _voice=1):
         if key_change is not None:
             toks = [t for t in toks if not re.match(r'^key:-?\d+$', t)]
             fifths = key_change
+        # time change from this measure on: token time:N/M (e.g. time:3/8)
+        time_change = next((t[5:] for t in toks if re.match(r'^time:\d+/\d+$', t)), None)
+        if time_change is not None:
+            toks = [t for t in toks if not re.match(r'^time:\d+/\d+$', t)]
+            beats, beat_type = map(int, time_change.split('/'))
+            measure_len = beats * DIV * 4 // beat_type
         cur_alter = key_alters(fifths)
         pos = 0
         last_note_idx = None  # index in body_xml of the last <note> (for breath marks)
@@ -265,8 +272,10 @@ def compile_piece(path, _voice=1):
             out.append('<print new-system="yes"/>')
         if first:
             out.append(attributes(fifths, beats, beat_type)); first = False
-        elif key_change is not None:
-            out.append(f'<attributes><key><fifths>{fifths}</fifths></key></attributes>')
+        elif key_change is not None or time_change is not None:
+            out.append('<attributes>' + (f'<key><fifths>{fifths}</fifths></key>' if key_change is not None else '')
+                       + (f'<time><beats>{beats}</beats><beat-type>{beat_type}</beat-type></time>'
+                          if time_change is not None else '') + '</attributes>')
         # left barline: repeat start and/or volta start
         if repeat_start or volta_start:
             bl = '<barline location="left">'
