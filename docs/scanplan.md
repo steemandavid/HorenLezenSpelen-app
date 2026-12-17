@@ -87,6 +87,45 @@ Besluit voorlopig: **Audiveris voor de noten, `qwen3.8:27b` voor tekst en indeli
 downloaden. Ollama laadt het model dat het script vraagt en ontlaadt het na 5 minuten
 (`OLLAMA_KEEP_ALIVE=5m` in `/etc/systemd/system/ollama.service.d/keepalive.conf`, was permanent).
 
+## De keten (gebouwd 2026-12-17)
+
+```
+tools/.venv/bin/python tools/scanpipe.py deel1 [--pages 42-51] [--steps clean,layout,crop,omr,convert,report] [--force]
+```
+
+Werkbestanden per bladzijde in `content/work/<deel>/pNNN/` (niet in git); elke stap bewaart zijn resultaat
+en wordt overgeslagen als dat er al is, dus een nachtrun kan stoppen en hervatten. Het verslag:
+`content/work/<deel>/verslag.html` (per stuk de uitsnede naast de weergave van het voorstel, de meldingen,
+en de score tegen een nagekeken omzetting als die er is). Niets gaat vanzelf naar `content/<deel>/src`.
+
+| Stap | Wat |
+|---|---|
+| clean | potlood (lichter dan grijswaarde 150) en gekleurde pen (bij een kleurenscan) weg |
+| layout | `tools/scanlayout.py`: `qwen3.8:27b` met denken, ongeveer 35 s per bladzijde: lesbalk, items, soort, track, voortekening, maatsoort... |
+| crop | titels met Tesseract (`--psm 11`, losse tekst; de standaardindeling slaat titels tussen notenbalken over), notenbalken uit het beeld; elk stuk apart uitgeknipt op 400 dpi. Ontbreekt een titel, dan stopt het stuk erboven na het aantal notenbalken uit de indeling. Een klapduet krijgt rond elke ritmelijn een getekende notenbalk van 5 lijnen, zodat Audiveris het ritme leest. |
+| omr | Audiveris op alle nieuwe uitsneden in één run |
+| convert | `tools/musicxml2hls.py`: voortekens opnieuw afgeleid uit de getekende kruisen/mollen en de voortekening (ontbreekt die in de OMR, dan die uit de indeling); kop uit de indeling (titel, les, track, bladzijde, componist, tempo, nieuwe noten, tonenkader, opdracht). Controles: maatlengtes, voortekening en maatsoort OMR tegen indeling, bereik, aantal stemmen. |
+| report | weergave met Verovio (`tools/scanrender.mjs`) en het verslag |
+
+`musicxml2hls.py` is getest door alle 24 nagekeken stukken heen en terug om te zetten: 100% dezelfde noten.
+
+### Resultaat op de huidige scans (blz. 42 tot 51, 2026-12-17)
+
+Tegen de nagekeken stukken (juiste noten, toonhoogte en duur): English Country Gardens, Het mannetje met de
+posthoorn, Toonladder blz. 46, Melodie van Carmen 100%; Swingmars 99%; Café Cappuccino, La Danza 98%;
+Tussen de Wolga en de Lena, Oefening blz. 46, Bela Bimba, The Rock & The Roll 96%; Vliegeren 95%;
+Let's Go! 94%; Toonladder blz. 42, Klapduet blz. 49, Melodie van de taiga 92 à 93%; Oefening blz. 42 88%;
+Nacht in Afrika 83%, Michael Row the Boat 81% (oneven bladzijden: sleutel en voortekening afgesneden);
+Hittegolf 82% en Power Zone 73% (zie hieronder). Gemiddeld ongeveer 93%; 10 bladzijden in 9,5 minuten.
+
+- **Hittegolf:** de verschillen zijn fouten in de nagekeken versie, niet in de scan: maat 2 is sol-la
+  (halve noot), maat 4, 8 en 12 een gepunteerde halve re4 (nu re5 in `083-hittegolf.hls`). Aan David voorgelegd.
+- **Power Zone:** de 15 maten solo (`rest:15 "solo"`) staan niet als rust in het boek; verder één maat.
+- Op de oneven bladzijden vindt Audiveris door de afgesneden rand vaak geen voortekening en maatsoort; de
+  indeling vangt dat op, maar met de nieuwe scans moet dat verdwijnen.
+- qwen leest de voortekening soms fout (English Country Gardens: 1 mol in plaats van 2); bij onenigheid
+  geldt Audiveris, met een melding.
+
 ## Geïnstalleerd (2026-12-16)
 
 - Audiveris 5.11.0 (`/opt/audiveris`, .deb van GitHub), Tesseract-taaldata eng en nld (volledige versie,
@@ -103,6 +142,6 @@ met het nieuwe materiaal onhandig blijkt (voorstel en details in SPEC §4.1).
 ## Volgende stappen
 
 1. Scans van deel 1, 2 en 3: binnen en compleet (2026-12-17).
-2. `tools/musicxml2hls.py` schrijven (MusicXML van Audiveris naar `.hls`, ook duetten met `=== stem 2`).
-3. Testset: les 16 tot 20 door de keten, cijfers in de tabel hierboven.
+2. Keten en `tools/musicxml2hls.py`: gebouwd en getest op blz. 42 tot 51 (2026-12-17).
+3. Nieuwe scans (groter formaat) door de keten, metingen herhalen; dan deel 1 's nachts.
 4. Les 1 tot 15 en de rest van les 18 omzetten, met controle B.

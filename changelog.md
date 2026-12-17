@@ -1,5 +1,14 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-17 (5): keten van scan naar .hls
+
+### Wat
+- `tools/scanpipe.py`: per bladzijde opschonen (potlood, gekleurde pen), indeling (qwen3.8:27b), titels (Tesseract) en notenbalken zoeken, per stuk uitknippen, Audiveris, omzetten, controleren, verslag (`content/work/<deel>/verslag.html`). Stappen hervatbaar; niets gaat vanzelf naar `src/`.
+- `tools/musicxml2hls.py`: MusicXML naar `.hls` (noten, rusten, bogen, overbindingen, articulatie, dynamiek, herhalingen, volta's, sprongen, meerdere maten rust, notenbalkindeling, duetten). Heen en terug door de 24 nagekeken stukken: 100%.
+- `tools/scanrender.mjs`: weergave met Verovio voor het verslag. `tools/scanlayout.py`: voortekening en maatsoort per item, denken standaard aan.
+- Klapduetten: een getekende notenbalk rond elke ritmelijn laat Audiveris het ritme lezen.
+- Gemeten op blz. 42 tot 51: gemiddeld ongeveer 93% juiste noten (details in `docs/scanplan.md`). Gevonden: Hittegolf (`083-hittegolf.hls`) wijkt in maat 2, 4, 8 en 12 af van het boek; voorgelegd aan David.
+
 ## 2026-12-17 (4): keten voor de scans, begin; rugkant van de scans afgesneden
 
 ### Wat

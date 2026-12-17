@@ -5,7 +5,8 @@ docs/scanplan.md, step "tekst en indeling": the lesson bar (lesson number, new n
 item on the page from top to bottom (title, kind, track, composer, instruction, number of staves, the
 box of tones for a solo). The notes themselves come from Audiveris, not from this model.
 
-Usage: scanlayout.py PAGE.tif OUT.json [--model qwen3.8:27b] [--width 1400] [--think]
+Usage: scanlayout.py PAGE.tif OUT.json [--model qwen3.8:27b] [--width 1400] [--no-think]
+(thinking on by default: 25 s instead of 12 s a page, but the kind of item is right far more often)
 """
 import argparse
 import base64
@@ -49,9 +50,11 @@ SCHEMA = {
                 'notenbalken': {'type': 'integer'},
                 'tonenkader': {'type': ['string', 'null']},
                 'kolommen': {'type': 'boolean'},
+                'voortekening': {'type': ['integer', 'null']},
+                'maatsoort': {'type': ['string', 'null']},
             },
             'required': ['titel', 'soort', 'track', 'componist', 'tempo', 'opdracht',
-                         'notenbalken', 'tonenkader', 'kolommen'],
+                         'notenbalken', 'tonenkader', 'kolommen', 'voortekening', 'maatsoort'],
         }},
     },
     'required': ['bladzijde', 'les', 'lesbalk', 'items'],
@@ -80,6 +83,9 @@ Beschrijf de bladzijde als JSON volgens het schema. Neem tekst letterlijk over z
     noten: 0.
   - tonenkader: bij een solo of echo de tonen in het kader ("je kunt deze tonen gebruiken" / "gebruikte
     tonen"), als notennamen (bv. "c' d' es' f' g'"), anders null.
+  - voortekening: de voortekening na de sleutel van de eerste notenbalk: aantal kruisen (positief) of mollen
+    (negatief), 0 als er geen staan; null als het item geen notenbalk heeft.
+  - maatsoort: de maatsoort aan het begin (bv. "4/4", "3/4", "2/4", "6/8"; C = "4/4"), anders null.
   - kolommen: true als de notenbalken van dit item in twee kolommen naast elkaar staan (bv. A B C D).
 """
 
@@ -94,7 +100,7 @@ def image_b64(path, width):
     return base64.b64encode(buf.getvalue()).decode()
 
 
-def read_layout(path, model='qwen3.8:27b', width=1400, think=False):
+def read_layout(path, model='qwen3.8:27b', width=1400, think=True):
     body = {
         'model': model,
         'stream': False,
@@ -120,9 +126,9 @@ def main():
     ap.add_argument('out')
     ap.add_argument('--model', default='qwen3.8:27b')
     ap.add_argument('--width', type=int, default=1400)
-    ap.add_argument('--think', action='store_true')
+    ap.add_argument('--no-think', action='store_true')
     a = ap.parse_args()
-    data = read_layout(a.page, a.model, a.width, a.think)
+    data = read_layout(a.page, a.model, a.width, not a.no_think)
     with open(a.out, 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
     print(f"{a.page}: {len(data['items'])} items, {data['_seconds']} s", file=sys.stderr)
