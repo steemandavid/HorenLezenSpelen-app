@@ -12,6 +12,14 @@ Het lesmateriaal (scans, omzettingen) blijft enkel in de private repo `content/`
 - Boek plat op het glas, rug aangedrukt: een gebogen notenbalk is de grootste foutenbron.
 - Op de fileshare: `/storage/fileshare/trompet-scans/deel1/`, `deel2/`, `deel3/`.
 
+**Stand (2026-12-17):** deel 1 en deel 2 zijn gescand en compleet (gecontroleerd op bladzijdenummer:
+geen ontbrekende of dubbele bladzijden). De printer stuurde de scans als mails (.msg) met meerbladige TIFF's,
+de oneven bladzijden op hun kop en per bladzijde zelf kleur of grijs gekozen. Ze staan nu als één TIFF per
+bladzijde op de fileshare (600 dpi, grijs, verliesvrij zip, rechtgedraaid), met `LEESMIJ.txt` en `SHA256SUMS`:
+`deel1/` = kaft-voor, kaft-voor-binnen, p001 tot p060; `deel2/` = p061 (titelblad deel 2) tot p114.
+De bladzijdenummers lopen in de complete uitgave **door** over de delen (deel 2 begint op blz. 61); lessen
+beginnen per deel opnieuw bij 1. Inhoud nog niet verwerkt (gebeurt met het lokale model). Deel 3: nog te scannen.
+
 ## Werkwijze per bladzijde
 
 | Stap | Wat | Hulpmiddel | Kost |
@@ -56,14 +64,14 @@ downloaden. Ollama laadt het model dat het script vraagt en ontlaadt het na 5 mi
 
 ## Drie delen in de app (2026-12-16)
 
-Lessen, bladzijden en tracks nummeren per deel opnieuw. Vóór het eerste stuk van deel 2 in de app komt het
+Lessen en tracks nummeren per deel opnieuw; de bladzijden lopen door (deel 2 begint op blz. 61, zie Stand). Vóór het eerste stuk van deel 2 in de app komt het
 deel mee in de id van een stuk (anders botst bv. track 95 van deel 1 met track 95 van deel 2, ook in de
 opgeslagen gegevens en de weekplanner). De stukkenlijst blijft voorlopig zoals ze is; pas aanpassen als ze
 met het nieuwe materiaal onhandig blijkt (voorstel en details in SPEC §4.1).
 
 ## Volgende stappen
 
-1. Scans van deel 1 (David).
+1. Scans van deel 1 en 2: binnen (2026-12-17). Deel 3 nog te scannen (David).
 2. `tools/musicxml2hls.py` schrijven (MusicXML van Audiveris naar `.hls`, ook duetten met `=== stem 2`).
 3. Testset: les 16 tot 20 door de keten, cijfers in de tabel hierboven.
 4. Les 1 tot 15 en de rest van les 18 omzetten, met controle B.

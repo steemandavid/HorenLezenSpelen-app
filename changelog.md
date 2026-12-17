@@ -1,5 +1,12 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-17 (1): scans van deel 1 en 2 klaargezet (enkel documentatie)
+
+### Wat
+- Scans van deel 1 en 2 (mails van de printer met meerbladige TIFF's) uitgepakt, gecontroleerd en als één TIFF per bladzijde op de fileshare gezet (`trompet-scans/deel1`, `deel2`; 600 dpi, grijs, verliesvrij, rechtgedraaid, met checksums). Compleet: kaft en blz. 1 tot 60, blz. 61 tot 114. De .msg's in `content/` zijn opgeruimd.
+- Vastgesteld: de bladzijdenummers lopen door over de delen; lessen (en tracks) beginnen per deel opnieuw. `docs/scanplan.md` bijgewerkt.
+- De inhoud is nog niet verwerkt (gebeurt met het lokale model).
+
 ## 2026-12-16 (15): plan voor drie delen in de stukkenlijst (enkel documentatie)
 
 ### Wat
