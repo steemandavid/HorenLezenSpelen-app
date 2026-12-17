@@ -1,5 +1,19 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-17 (16): deel 1 les 3 tot 15 omgezet
+
+### Wat
+- Deel 1, les 3 tot 15 (blz. 12 tot 39; blz. 28-29 en 40-41 zijn puzzels): keten, qwen-bevestiging, Sonnet-controle per les, tijdskaarten. Deel 1 heeft nu 138 stukken; lesbalken van les 3 tot 15 in `lessen.json` (les 1, 2 en 16 tot 20 behouden).
+- Morgenstimmung (track 39): het aftellen is trager dan de melodie; tijdskaart met vast tempo.
+- Vingergymnastiek en Toonladderfiguren (blz. 12, 24): per kolom of regel een eigen oefening (andere voortekening per regel).
+
+### Door David na te kijken
+- Echo-oefeningen: maatsoort en opmaat zijn een schatting.
+- Solo-lengtes: Space Curl 8, Just Play It! 8, Sprookje uit Ierland 16 maten.
+- Hopeless Love (track 47): tempo 181 bpm met herhaling (het aftellen past daarbij).
+- Gedrukte komma's tussen haakjes staan als gewone komma's (Eén, twee, drie!, Herfstliedje, Op het wad).
+- "De drummer van de band!" (4x): staat met een gewone herhaling.
+
 ## 2026-12-17 (15): deel 2 les 12 tot 20 omgezet; deel 2 volledig (107 stukken)
 
 ### Wat
