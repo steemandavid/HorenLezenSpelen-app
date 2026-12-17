@@ -218,7 +218,10 @@ def main():
             if c:
                 off, cnt = c.most_common(1)[0]
                 if best is None or cnt > best[2]: best = (step, off, cnt)
-        if not best or best[2] < 2 or best[2] * 2 < len(idx): continue
+        if not best or best[2] < 2: continue
+        # the run must fit more of the numbers read than it contradicts
+        read = sum(1 for i in idx if recs[i]['bladzijde'])
+        if best[2] <= read - best[2]: continue
         step, off, _ = best
         fits = [i for k, i in enumerate(idx) if recs[i]['bladzijde'] == off + step * k]
         rot = Counter(recs[i]['gedraaid'] for i in fits).most_common(1)[0][0]

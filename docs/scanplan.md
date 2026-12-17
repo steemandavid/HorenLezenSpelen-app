@@ -39,7 +39,12 @@ handschrift in de marge). Staan nu in `deel1/` (kleur waar de printer kleur koos
 de testscan van deel 1): blz. 61 tot 114, 34 bladzijden twee keer gescand. `scanimport.py` leest nu
 meerdere mappen en submappen, slaat dezelfde bijlage maar één keer mee en kiest bij een dubbele bladzijde
 de beste scan (niets binnen 2 mm van de rand van het scanvlak, dan het kleinste drukvlak = het rechtst);
-de keuze staat in `deel2/import.json`. Alle 54 met het oog nagekeken. Deel 3 nog opnieuw te scannen.
+de keuze staat in `deel2/import.json`. Alle 54 met het oog nagekeken.
+
+**Deel 3 opnieuw gescand op A3 (2026-12-17): compleet.** Blz. 115 tot 172 uit 8 mails, alle 58 met het oog
+nagekeken. In twee mails las het model maar 2 of 3 van de 7 nummers; de reeks geldt nu zodra 2 gelezen
+nummers passen en meer passen dan tegenspreken. **Het hele boek staat nu op A3-scans**; de oude A4-scans in
+`oud-a4/` mogen weg.
 
 ### Inlezen van de mails: `tools/scanimport.py`
 

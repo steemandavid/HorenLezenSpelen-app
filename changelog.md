@@ -1,5 +1,11 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-17 (9): deel 3 opnieuw gescand op A3; hele boek op A3
+
+### Wat
+- Deel 3 (blz. 115 tot 172) op A3 op de fileshare, nagekeken; oude A4-scans in `oud-a4/deel3/`, mails opgeruimd.
+- `tools/scanimport.py`: de reeks per TIFF geldt ook als maar 2 nummers gelezen zijn, zolang meer gelezen nummers passen dan tegenspreken.
+
 ## 2026-12-17 (8): deel 2 opnieuw gescand op A3
 
 ### Wat
