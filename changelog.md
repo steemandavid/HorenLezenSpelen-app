@@ -1,5 +1,14 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-17 (6): A3-testscan goed; inlezen van de printermails; proefrun
+
+### Wat
+- Testscan van blz. 1 tot 12 op A3 nagekeken: de rugkant staat er volledig op. Zo het hele boek opnieuw scannen.
+- `tools/scanimport.py`: printermails (.msg) naar `pNNN.tif` (uitknippen uit het A3-vlak, rechtdraaien, bladzijdenummer gelezen door `qwen3.8:27b`, ontbrekende nummers uit de buren, ontbrekende en dubbele bladzijden gemeld).
+- `tools/scanpipe.py`: `--scans` en `--work` voor een run buiten de fileshare en `content/work`.
+- `tools/musicxml2hls.py`: hele rustmaat telt als volle maat; nieuwe melding "lege maten" (gemiste hele noten op een hulplijn, kleine solonoten); geen melding meer voor een stuk zonder voortekening.
+- Proefrun van de hele keten op de testscan: 12 bladzijden in 11 minuten; bevindingen in `docs/scanplan.md`.
+
 ## 2026-12-17 (5): keten van scan naar .hls
 
 ### Wat

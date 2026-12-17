@@ -179,8 +179,10 @@ def convert_part(part, staff, key_hint, time_hint, clap, warn, label):
             rest = el.find('rest')
             if rest is not None and rest.get('measure') == 'yes':
                 toks.extend(pending); pending = []
-                toks.append('r:w' if not time or time == '4/4' else 'r:' + measure_rest_token(time or time_hint))
-                pos += dq; notes_in += 1
+                tm = time or time_hint or '4/4'
+                toks.append('r:' + measure_rest_token(tm))
+                b_, t_ = map(int, tm.split('/'))
+                pos += Fraction(b_ * 4, t_); notes_in += 1
                 continue
             d, val = dur_token(typ, dots, trip, dq)
             if d is None:
@@ -263,12 +265,17 @@ def check_lengths(measures, time, warn, label):
     if not time: return
     b, t = map(int, time.split('/'))
     full = Fraction(b * 4, t)
+    empty = []
     for i, m in enumerate(measures):
         if any(x.startswith('rest:') for x in m['toks']): continue
-        if m['pos'] == 0: continue
+        if m['pos'] == 0:
+            if 0 < i < len(measures) - 1: empty.append(str(m['number']))
+            continue
         if m['pos'] == full: continue
         if m['pos'] < full and i in (0, len(measures) - 1): continue  # pickup / last measure
         warn(f'{label} maat {m["number"]}: {m["pos"]} kwarten, verwacht {full}')
+    if empty:
+        warn(f'{label} lege maten {", ".join(empty)}: kleine noten (solo) of niet gelezen')
 
 
 def convert(root, key_hint=None, time_hint=None, typ='melodie', head=None, warn=None):
@@ -292,7 +299,9 @@ def convert(root, key_hint=None, time_hint=None, typ='melodie', head=None, warn=
     time = results[0][2]
     if fifths is None:
         if key_hint is not None:
-            warn(f'voortekening niet gelezen door OMR: {key_hint} uit de indeling gebruikt'); fifths = key_hint
+            if key_hint != 0:   # no key signature in the book: nothing for the OMR to read
+                warn(f'voortekening niet gelezen door OMR: {key_hint} uit de indeling gebruikt')
+            fifths = key_hint
         else:
             warn('voortekening niet gelezen: 0 aangenomen'); fifths = 0
     elif key_hint is not None and key_hint != fifths:

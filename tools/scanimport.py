@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""Put the printer's scan mails in order: one TIFF per book page, upright, named after its page number.
+
+The office printer mails its scans as Outlook messages (.msg) with multi-page TIFFs: one book page per
+image on an A3 sheet (the book is wider than A4), the front sides upside down, colour or grey as the
+printer chooses per page. This script
+  1. takes the TIFFs out of every .msg (and every loose .tif) in IN;
+  2. cuts the printed page out of each image (the ink area plus a margin);
+  3. finds the right way up and the page number: the number is printed at the bottom, on the outside
+     (even pages left, odd pages right); for both orientations the last text line is found and its
+     outermost word is read by the local vision model (qwen3.8:27b, a few seconds; Tesseract misreads
+     single digits), and the orientation with a fitting number wins; pages without a number (title, colophon) get theirs from their
+     neighbours in the scan order;
+  4. writes OUT/pNNN.tif (600 dpi, lossless; colour pages stay colour, for the pen filter of
+     scanpipe.py) and OUT/import.json, and reports missing and double pages for the expected range.
+
+Nothing is deleted: the mails stay where they are until you remove them yourself.
+
+Usage: scanimport.py IN OUT --range 1-60 [--dry-run]
+"""
+import argparse
+import glob
+import io
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+import numpy as np
+from PIL import Image, ImageSequence
+
+Image.MAX_IMAGE_PIXELS = None
+MM = 600 / 25.4
+
+
+def msg_attachments(path):
+    """(name, bytes) of every attachment of an Outlook .msg file."""
+    import olefile
+    ole = olefile.OleFileIO(path)
+    out = []
+    for a in sorted({e[0] for e in ole.listdir() if e[0].startswith('__attach')}):
+        name = None
+        for prop in ('__substg1.0_3707001F', '__substg1.0_3704001F'):
+            if ole.exists(f'{a}/{prop}'):
+                name = ole.openstream(f'{a}/{prop}').read().decode('utf-16-le', 'replace').rstrip('\0'); break
+        if ole.exists(f'{a}/__substg1.0_37010102'):
+            out.append((name or 'bijlage', ole.openstream(f'{a}/__substg1.0_37010102').read()))
+    return out
+
+
+def frames(indir):
+    """Every scanned image, in scan order: (source label, PIL image)."""
+    items = []
+    for f in sorted(glob.glob(os.path.join(indir, '*.msg')) + glob.glob(os.path.join(indir, 'ZAV-*.tif'))):
+        if f.endswith('.msg'):
+            for name, data in msg_attachments(f):
+                if name.lower().endswith(('.tif', '.tiff')): items.append((name, data))
+        else:
+            items.append((os.path.basename(f), open(f, 'rb').read()))
+    # the printer names its files by time (ZAV-Printe<yymmddHHMM><n>.tif): that is the scan order
+    items.sort(key=lambda it: it[0])
+    for name, data in items:
+        im = Image.open(io.BytesIO(data))
+        for k, fr in enumerate(ImageSequence.Iterator(im)):
+            yield f'{name}[{k}]', fr.copy()
+
+
+def ink_box(grey):
+    """Box (x0, y0, x1, y1) of the printed area, at full resolution."""
+    small = np.asarray(Image.fromarray(grey).reduce(8)) < 200
+    rows = np.where(small.mean(1) > 0.002)[0]
+    cols = np.where(small.mean(0) > 0.002)[0]
+    if len(rows) == 0 or len(cols) == 0: return None
+    m = int(5 * MM)
+    h, w = grey.shape
+    return (max(0, cols.min() * 8 - m), max(0, rows.min() * 8 - m),
+            min(w, cols.max() * 8 + 8 + m), min(h, rows.max() * 8 + 8 + m))
+
+
+def qwen_digits(img, model='qwen3.8:27b'):
+    """The number in a small image, read by the local vision model (Ollama), or ''."""
+    import base64, urllib.request
+    big = Image.new('L', (img.width + 60, img.height + 60), 255)
+    big.paste(img, (30, 30))
+    buf = io.BytesIO(); big.save(buf, 'PNG')
+    body = dict(model=model, stream=False, think=False, options=dict(temperature=0),
+                messages=[dict(role='user', images=[base64.b64encode(buf.getvalue()).decode()],
+                               content='Welk getal staat in deze afbeelding? Antwoord met enkel de cijfers, '
+                                       'of met "geen" als er geen getal staat.')])
+    req = urllib.request.Request('http://localhost:11434/api/chat', data=json.dumps(body).encode(),
+                                 headers={'Content-Type': 'application/json'})
+    with urllib.request.urlopen(req, timeout=300) as r:
+        return re.sub(r'\D', '', json.load(r)['message']['content'])
+
+
+def bottom_number(grey):
+    """Page number candidates [(number, side)]: the last text line at the bottom, its outermost words."""
+    h, w = grey.shape
+    y0 = int(h * 0.88)
+    ink = grey[y0:, :] < 128
+    rows = ink.sum(1) > 0
+    bands, y = [], 0
+    while y < len(rows):
+        if rows[y]:
+            s0 = y
+            while y < len(rows) and rows[y]: y += 1
+            bands.append((s0, y))
+        y += 1
+    # text lines: between 1.5 and 6 mm high (a page edge or a staff line is thinner, a picture taller)
+    bands = [b for b in bands if 1.5 * MM <= b[1] - b[0] <= 6 * MM]
+    found = []
+    for b in reversed(bands[-2:]):
+        band = ink[b[0]:b[1]]
+        cols = band.any(0)
+        segs, x = [], 0
+        while x < w:
+            if cols[x]:
+                s0 = x
+                gap = 0
+                while x < w and gap < 3 * MM:
+                    gap = 0 if cols[x] else gap + 1
+                    x += 1
+                segs.append((s0, x - gap))
+            x += 1
+        for x0, x1, side in ((*segs[0], 'L'), (*segs[-1], 'R')) if segs else ():
+            if x1 - x0 > 15 * MM: continue                  # a page number is short
+            if side == 'L' and x0 > w / 3 or side == 'R' and x1 < 2 * w / 3: continue
+            crop = Image.fromarray(grey[y0 + b[0] - 10:y0 + b[1] + 10, max(0, x0 - 10):x1 + 10])
+            d = qwen_digits(crop.reduce(2))
+            if d and 1 <= int(d) <= 400: found.append((int(d), side))
+        if found: break
+    return found
+
+
+def read_page(fr, lo, hi):
+    """Cut out, orient and number one scanned image. Returns (image, page or None, rotated, note)."""
+    grey = np.asarray(fr.convert('L'))
+    box = ink_box(grey)
+    if box is None: return None, None, False, 'leeg'
+    page = fr.crop(box)
+    g = np.asarray(page.convert('L'))
+    best = None
+    for rot in (False, True):
+        gg = g[::-1, ::-1] if rot else g
+        for n, side in bottom_number(gg):
+            # the number is on the outside: even pages left, odd pages right
+            ok = lo <= n <= hi and ((n % 2 == 0) == (side == 'L'))
+            if ok and (best is None or best[2] < 1):
+                best = (n, rot, 1)
+    if best:
+        n, rot, _ = best
+        return (page.rotate(180) if rot else page), n, rot, ''
+    return page, None, False, 'geen bladzijdenummer gelezen'
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('indir')
+    ap.add_argument('outdir')
+    ap.add_argument('--range', required=True, help='bladzijden van dit deel, bv. 1-60')
+    ap.add_argument('--dry-run', action='store_true')
+    a = ap.parse_args()
+    lo, hi = map(int, a.range.split('-'))
+    os.makedirs(a.outdir, exist_ok=True)
+    recs = []
+    for label, fr in frames(a.indir):
+        im, n, rot, note = read_page(fr, lo, hi)
+        recs.append(dict(bron=label, bladzijde=n, gedraaid=rot, opmerking=note, _im=im,
+                         kleur=fr.mode in ('RGB', 'YCbCr', 'RGBA', 'P')))
+        print(f'{label}: ' + (f'blz. {n}' if n else note) + (' (gedraaid)' if rot else ''), file=sys.stderr)
+    # pages without a number: from the neighbours in scan order (the printer scans duplex: a run of
+    # front sides counting up by 2, then the back sides counting down by 2, or the other way round)
+    known = [(i, r['bladzijde']) for i, r in enumerate(recs) if r['bladzijde']]
+    for i, r in enumerate(recs):
+        if r['bladzijde'] or r['_im'] is None: continue
+        before = [k for k in known if k[0] < i][-2:]
+        after = [k for k in known if k[0] > i][:2]
+        guess = None
+        if before and after:
+            (j, pj), (k, pk) = before[-1], after[0]
+            if (pk - pj) == 2 * (k - j) or (pk - pj) == -2 * (k - j):
+                guess = pj + (pk - pj) // (k - j) * (i - j)
+        else:
+            side = before if len(before) == 2 else after if len(after) == 2 else None
+            if side:
+                (j, pj), (k, pk) = side
+                if abs(pk - pj) == 2 * abs(k - j):
+                    guess = pj + (pk - pj) // (k - j) * (i - j)
+        if guess and lo <= guess <= hi:
+            # same way up as the scanned neighbours of the same side (parity)
+            same = [recs[k[0]] for k in before + after if k[1] % 2 == guess % 2]
+            rot = same[0]['gedraaid'] if same else (guess % 2 == 1)
+            if rot: r['_im'] = r['_im'].rotate(180)
+            r.update(bladzijde=guess, gedraaid=rot, opmerking='nummer afgeleid uit de buren (nakijken)')
+    seen = {}
+    for r in recs:
+        if r['bladzijde']: seen.setdefault(r['bladzijde'], []).append(r['bron'])
+    missing = [p for p in range(lo, hi + 1) if p not in seen]
+    double = {p: v for p, v in seen.items() if len(v) > 1}
+    unknown = [r['bron'] for r in recs if not r['bladzijde'] and r['opmerking'] != 'leeg']
+    if not a.dry_run:
+        for r in recs:
+            if r['bladzijde'] and r['_im'] is not None:
+                im = r['_im'] if r['kleur'] else r['_im'].convert('L')
+                if im.mode not in ('L', 'RGB'): im = im.convert('RGB')
+                im.save(os.path.join(a.outdir, f'p{r["bladzijde"]:03d}.tif'), dpi=(600, 600),
+                        compression='tiff_adobe_deflate')
+            elif r['_im'] is not None and r['opmerking'] != 'leeg':
+                safe = re.sub(r'[^A-Za-z0-9]+', '_', r['bron'])
+                r['_im'].convert('L').save(os.path.join(a.outdir, f'onbekend_{safe}.tif'), dpi=(600, 600),
+                                           compression='tiff_adobe_deflate')
+    manifest = dict(bereik=[lo, hi], ontbrekend=missing, dubbel=double, onbekend=unknown,
+                    beelden=[{k: v for k, v in r.items() if k != '_im'} for r in recs])
+    if not a.dry_run:
+        json.dump(manifest, open(os.path.join(a.outdir, 'import.json'), 'w'), ensure_ascii=False, indent=1)
+    print(f'{len(recs)} beelden; {len(seen)} bladzijden; ontbrekend: {missing or "geen"}; '
+          f'dubbel: {double or "geen"}; zonder nummer: {unknown or "geen"}', file=sys.stderr)
+
+
+if __name__ == '__main__':
+    main()

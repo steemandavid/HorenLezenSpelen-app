@@ -17,6 +17,7 @@ can be stopped and resumed. Nothing is written to content/<deel>/src: the propos
 until they are checked.
 
 Usage: scanpipe.py deel1 [--pages 42-51] [--steps clean,layout,crop,omr,convert,report] [--force]
+                          [--scans DIR] [--work DIR]   (other page folder / work folder, e.g. for a test)
 """
 import argparse
 import difflib
@@ -191,7 +192,8 @@ def step_crop(page, wd, force, deel, pageno):
         rec = dict(index=i, titel=it['titel'], soort=it['soort'], warnings=[])
         if it['soort'] in MUSIC: nmusic += 1
         if titles[i] is None:
-            rec['warnings'].append('titel niet gevonden op de bladzijde (OCR)')
+            if it['soort'] in MUSIC:   # for text or a picture it does not matter
+                rec['warnings'].append('titel niet gevonden op de bladzijde (OCR)')
             crops.append(rec); continue
         top = max(0, titles[i][0] - 20)
         j = next((j for j in range(i + 1, len(titles)) if titles[j] is not None), None)
@@ -293,10 +295,10 @@ def dutch_note(n):
     return f'{name}{octave}'
 
 
-def lesson_of_pages(deel):
+def lesson_of_pages(work):
     """Lesson per page: the last lesson bar seen on this or an earlier page."""
     les, out = None, {}
-    for f in sorted(glob.glob(os.path.join(ROOT, 'content', 'work', deel, 'p*', 'layout.json'))):
+    for f in sorted(glob.glob(os.path.join(work, 'p*', 'layout.json'))):
         p = int(os.path.basename(os.path.dirname(f))[1:])
         d = json.load(open(f, encoding='utf-8'))
         if d.get('les'): les = d['les']
@@ -378,7 +380,7 @@ def reference_score(pageno, title, xml, typ):
 
 
 # ---------------------------------------------------------------- report
-def step_report(deel, wds):
+def step_report(deel, wds, work):
     pending = []
     for wd in wds:
         for x in glob.glob(os.path.join(wd, '*.musicxml')):
@@ -437,15 +439,15 @@ def step_report(deel, wds):
             summary.append((pn, pid, len(rec.get('warnings', [])), sc))
     nw = sum(1 for s in summary if s[2])
     html.insert(5, f'<p>{len(summary)} stukken, waarvan {nw} met een melding.</p>')
-    out = os.path.join(ROOT, 'content', 'work', deel, 'verslag.html')
+    out = os.path.join(work, 'verslag.html')
     open(out, 'w', encoding='utf-8').write('\n'.join(html))
     log(f'verslag: {out}')
 
 
 # ---------------------------------------------------------------- main
-def pages_arg(s, deel):
+def pages_arg(s, scans):
     if not s:
-        return sorted(int(os.path.basename(p)[1:4]) for p in glob.glob(os.path.join(SCANS, deel, 'p[0-9][0-9][0-9].tif')))
+        return sorted(int(os.path.basename(p)[1:4]) for p in glob.glob(os.path.join(scans, 'p[0-9][0-9][0-9].tif')))
     out = []
     for part in s.split(','):
         a, _, b = part.partition('-')
@@ -459,14 +461,18 @@ def main():
     ap.add_argument('--pages')
     ap.add_argument('--steps', default=','.join(STEPS))
     ap.add_argument('--force', action='store_true')
+    ap.add_argument('--scans', help='folder with pNNN.tif (default: the fileshare folder of the deel)')
+    ap.add_argument('--work', help='work folder (default: content/work/<deel>)')
     a = ap.parse_args()
     steps = a.steps.split(',')
-    pages = pages_arg(a.pages, a.deel)
+    scans = a.scans or os.path.join(SCANS, a.deel)
+    work = a.work or os.path.join(ROOT, 'content', 'work', a.deel)
+    pages = pages_arg(a.pages, scans)
     wds = []
     for p in pages:
-        src = os.path.join(SCANS, a.deel, f'p{p:03d}.tif')
+        src = os.path.join(scans, f'p{p:03d}.tif')
         if not os.path.exists(src): log(f'geen scan: {src}'); continue
-        wd = os.path.join(ROOT, 'content', 'work', a.deel, f'p{p:03d}')
+        wd = os.path.join(work, f'p{p:03d}')
         os.makedirs(wd, exist_ok=True); wds.append(wd)
         log(f'blz. {p}')
         try:
@@ -477,13 +483,13 @@ def main():
             log(f'  FOUT op blz. {p}: {e!r}')
     if 'omr' in steps: step_omr(wds, a.force)
     if 'convert' in steps:
-        les = lesson_of_pages(a.deel)
+        les = lesson_of_pages(work)
         for wd in wds:
             p = int(os.path.basename(wd)[1:])
             if os.path.exists(os.path.join(wd, 'crops.json')):
                 try: step_convert(wd, a.force, p, les.get(p))
                 except Exception as e: log(f'  FOUT bij omzetten blz. {p}: {e!r}')
-    if 'report' in steps: step_report(a.deel, wds)
+    if 'report' in steps: step_report(a.deel, wds, work)
 
 
 if __name__ == '__main__':

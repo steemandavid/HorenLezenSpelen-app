@@ -26,6 +26,24 @@ kant van de rug valt daardoor 1,5 tot 2 cm weg: op de oneven bladzijden links (e
 blz. 42: herhalingstekens, volta's, Fine en D.C. aan het eind van een regel kunnen wegvallen). Voorstel:
 opnieuw scannen met een groter papierformaat (B4, A3 of automatisch formaat), verder dezelfde instellingen.
 
+**Testscan op A3 (2026-12-17, blz. 1 tot 12): goed.** De rugkant staat er volledig op (hele solsleutel,
+"Track", slotstrepen), boven en onder minstens 4 mm marge. Elk beeld is A3 liggend met de bladzijde in één
+helft; `tools/scanimport.py` knipt ze eruit. Zo het hele boek opnieuw scannen.
+
+### Inlezen van de mails: `tools/scanimport.py`
+
+```
+tools/.venv/bin/python tools/scanimport.py MAP_MET_MSG UITVOERMAP --range 1-60 [--dry-run]
+```
+
+Haalt de TIFF's uit elke `.msg` (en elke losse `ZAV-*.tif`), knipt de bedrukte bladzijde uit het beeld,
+draait ze rechtop en leest het bladzijdenummer: van de laatste tekstregel onderaan wordt het buitenste woord
+(even links, oneven rechts) gelezen door `qwen3.8:27b`, in beide richtingen; de richting met een passend
+nummer wint. Tesseract las de losse cijfers slecht (6 van 12), het model 10 van 12; de 2 zonder nummer
+(titelblad, colofon) krijgen het hunne uit de buren in de scanvolgorde (dubbelzijdig: telkens 2 verder) en
+staan als "nakijken" in `import.json`. Schrijft `pNNN.tif` (600 dpi, verliesvrij, kleur blijft kleur voor het
+penfilter) en meldt ontbrekende en dubbele bladzijden. Wist niets: de mails blijven staan. 12 bladzijden: 17 s.
+
 ## Werkwijze per bladzijde
 
 | Stap | Wat | Hulpmiddel | Kost |
@@ -91,6 +109,7 @@ downloaden. Ollama laadt het model dat het script vraagt en ontlaadt het na 5 mi
 
 ```
 tools/.venv/bin/python tools/scanpipe.py deel1 [--pages 42-51] [--steps clean,layout,crop,omr,convert,report] [--force]
+                                          [--scans MAP] [--work MAP]   (bv. voor een test buiten de fileshare)
 ```
 
 Werkbestanden per bladzijde in `content/work/<deel>/pNNN/` (niet in git); elke stap bewaart zijn resultaat
@@ -139,9 +158,22 @@ deel mee in de id van een stuk (anders botst bv. track 95 van deel 1 met track 9
 opgeslagen gegevens en de weekplanner). De stukkenlijst blijft voorlopig zoals ze is; pas aanpassen als ze
 met het nieuwe materiaal onhandig blijkt (voorstel en details in SPEC §4.1).
 
+### Proefrun op de A3-testscan (blz. 1 tot 12, 2026-12-17)
+
+Hele keten (scanimport, dan scanpipe) in een aparte map: 12 bladzijden in 11 minuten (indeling 25 tot 80 s per
+bladzijde, de rest Audiveris); het hele boek dus ongeveer 2,5 tot 3 uur. Geen nagekeken omzetting om tegen
+te meten (les 1 tot 3); met het oog vergeleken:
+- Schaatsenrijden: alle noten juist. Op vakantie: één hele noot (do4, hulplijn) gemist. Audiveris mist vaker
+  **hele noten op een hulplijn** (ook in Open de brug); nieuwe controle "lege maten" meldt die maten.
+- **Kleine noten** (de solo in Samen en alleen) leest Audiveris niet: ook gemeld als lege maten.
+- Nog zwak: oefeningen in kolommen naast elkaar (Vingergymnastiek A tot F), ritmes op één lijn (Kleur de klap,
+  Ritme-klapoefening), afbeeldingen van vingerzettingen (Noot voor noot op blz. 6). Die gaan naar controle B.
+- Verbeterd na de run: een hele rustmaat telt als volle maat (gaf valse maatlengtemeldingen); geen melding
+  meer voor "geen voortekening" of voor ontbrekende titels van tekst en afbeeldingen.
+
 ## Volgende stappen
 
 1. Scans van deel 1, 2 en 3: binnen en compleet (2026-12-17).
 2. Keten en `tools/musicxml2hls.py`: gebouwd en getest op blz. 42 tot 51 (2026-12-17).
-3. Nieuwe scans (groter formaat) door de keten, metingen herhalen; dan deel 1 's nachts.
+3. Testscan op A3 goedgekeurd en proef gedraaid (2026-12-17). David scant het hele boek opnieuw; dan `scanimport.py` per deel (controle op volledigheid), oude scans vervangen, metingen op blz. 42 tot 51 herhalen, dan deel 1 's nachts.
 4. Les 1 tot 15 en de rest van les 18 omzetten, met controle B.
