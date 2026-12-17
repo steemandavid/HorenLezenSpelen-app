@@ -145,6 +145,7 @@ def main():
     ap.add_argument('--deel', default='deel1')
     ap.add_argument('--count-in', type=int, default=None)
     ap.add_argument('--start', type=float, default=None)
+    ap.add_argument('--period', type=float, default=None, help='beat period in seconds (beat unit of the time signature), when the estimate is wrong')
     ap.add_argument('--sync-out', default=None, help='write the sync file here instead of content/<deel>/sync/<track>.json')
     a = ap.parse_args()
     m = re.match(r'^d(\d)-', os.path.basename(a.piece))
@@ -201,6 +202,8 @@ def main():
         cands += [g / 2, g, g * 2]
     target = len(y) / sr - first_sound - 2.5
     period = min(cands, key=lambda q: abs(q * (total_beats - events[0]['t']) - target))
+    if a.period:
+        period = a.period
     # where does the first attack of the melody sit? Try every onset as the first attack and keep the one
     # where the most of the following attacks (16 beats) have an onset at the expected distance
     lead = events[0]['t']  # beats before the first attack (intro rests)
