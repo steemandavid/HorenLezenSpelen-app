@@ -1,5 +1,15 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-17 (11): keten op deel 1, les 1 omgezet (blz. 1 tot 10)
+
+### Wat
+- `scanpipe.py` op blz. 1 tot 10 (9 minuten), elk stuk nagekeken tegen de scan (controle B), verbeterd en met tijdskaart in de content: les 1 (Open de brug!, Samen en alleen, De stoomwals, Let's Rock Doc! met 4 maten solo, Berg en dal, Vingergymnastiek) en Noot voor noot (blz. 7, bij les 1). Lesbalk van les 1 in `lessen.json`.
+- Fouten die de keten liet liggen: hele noten op een hulplijn (Open de brug, Nieuwe tonen), kleine noten (Samen en alleen), valse tekens (ff, accent, staccato), oefeningen in kolommen (Vingergymnastiek) en ritmes op één lijn (Ritme-klapoefening) helemaal fout; op blz. 10 verzon het taalmodel tracknummers (het boek drukt ze daar niet af; ze kloppen toevallig met de volgorde).
+
+### Open
+- Luisterquiz (blz. 9, track 6, antwoord op blz. 53): keuzeopdracht, nog niet omgezet.
+- Ritme-klapoefening (les 2): `type: klapoefening` (één ritmelijn, dikke noten als accent) kent de app nog niet.
+
 ## 2026-12-17 (10): gedetailleerde controle van de A3-scans
 
 ### Wat
