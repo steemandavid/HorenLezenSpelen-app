@@ -10,8 +10,10 @@ Header lines `key: value` until a line `---`. Known keys:
   written pitches, e.g. `tones: C4 Eb4 F4 G4 Bb4 C5`),
   For a duet or klapduet (`type: duet` / `type: klapduet`) the second voice follows after a line
   `=== stem 2`, measure for measure like the first (a klapduet is written on B4: only the rhythm counts).
+  showtime (`no`: no time signature printed, e.g. Kleur de klap, where the metre is the question),
   exercise (what the book asks to do with the piece, SPEC §4.11: `notennamen` = "noem de
-  notennamen eerst een keer op", `kommas` = "zet zelf de komma's op de goede plaats")
+  notennamen eerst een keer op", `kommas` = "zet zelf de komma's op de goede plaats",
+  `oplossing` = the marked notes `!` are the answer, shown with the option "Oplossing")
 
 Body: one measure per line, starting with `|`. Tokens separated by spaces:
   G4:h  Eb4:q.  F#4:e  r:q        note / rest, durations w h q e s (+ dots), t-prefix
@@ -19,6 +21,8 @@ Body: one measure per line, starting with `|`. Tokens separated by spaces:
   suffixes on a note token (after the duration, any order):
       '  staccato    >  accent    -  tenuto    ^  fermata
       ~  tie to next note
+      !  marked note: with `exercise: oplossing` the answer of the exercise (coloured on "Oplossing"),
+         otherwise a thick note (Ritme-klapoefening: "de dikke noten luid")
   (  before a note: slur start     )  after a note: slur end
   ,           breath mark after the previous note
   p mp mf f ff pp  cresc dim     dynamics / hairpin words before the next note
@@ -48,7 +52,7 @@ STEP_ALTER_KEY_ORDER_SHARP = ['F', 'C', 'G', 'D', 'A', 'E', 'B']
 DYN = {'pp', 'p', 'mp', 'mf', 'f', 'ff'}
 JUMPS = {'ds-al-coda': ('D.S. al Coda', 'dalsegno'), 'ds-al-fine': ('D.S. al Fine', 'dalsegno'),
          'dc-al-coda': ('D.C. al Coda', 'dacapo'), 'dc-al-fine': ('D.C. al Fine', 'dacapo')}
-NOTE_RE = re.compile(r"^(\()?([A-G])(bb|b|##|#|n)?(\d)?:?(t?)([whqes])(\.{0,2})([\'>\-^~=]*)(\))?$")
+NOTE_RE = re.compile(r"^(\()?([A-G])(bb|b|##|#|n)?(\d)?:?(t?)([whqes])(\.{0,2})([\'>\-^~=!]*)(\))?$")
 REST_RE = re.compile(r"^r:(t?)([whqes])(\.{0,2})$")
 
 
@@ -99,6 +103,7 @@ def compile_piece(path, _voice=1):
     if _voice == 2: body = body2
     fifths = int(head.get('key', 0))
     beats, beat_type = map(int, head.get('time', '4/4').split('/'))
+    SHOW_TIME[0] = head.get('showtime', 'yes').strip().lower() not in ('no', 'nee')
     measure_len = beats * DIV * 4 // beat_type
     tempo = head.get('tempo')
     out = []
@@ -228,7 +233,7 @@ def compile_piece(path, _voice=1):
             note_id += 1
             n = dict(rest=False, step=step, alter=alter, octave=int(octv), dur=dur, type=TYPE[d],
                      dots=len(dots), trip=bool(trip), acc=show_acc, staccato="'" in sfx, accent='>' in sfx,
-                     tenuto='-' in sfx, fermata='^' in sfx, beamnext='=' in sfx, tie='~' in sfx, slur_start=bool(sl_start),
+                     tenuto='-' in sfx, fermata='^' in sfx, beamnext='=' in sfx, tie='~' in sfx, mark='!' in sfx, slur_start=bool(sl_start),
                      slur_end=bool(sl_end), dirs=pending_dirs, id=f'n{note_id}')
             pending_dirs = []
             notes_xml.append(n)
@@ -337,9 +342,14 @@ def assign_beams(notes, beat_len):
             n['beam'] = 'begin' if j == 0 else ('end' if j == len(g) - 1 else 'continue')
 
 
+SHOW_TIME = [True]  # header `showtime: no` (set per piece in compile_piece)
+MARK = ' hls-mark="1"'  # a note marked with `!` (build_content.py reads it back)
+
+
 def attributes(fifths, beats, beat_type, mrest=None):
+    pr = '' if SHOW_TIME[0] else ' print-object="no"'
     s = (f'<attributes><divisions>{DIV}</divisions><key><fifths>{fifths}</fifths></key>'
-         f'<time><beats>{beats}</beats><beat-type>{beat_type}</beat-type></time>'
+         f'<time{pr}><beats>{beats}</beats><beat-type>{beat_type}</beat-type></time>'
          f'<clef><sign>G</sign><line>2</line></clef>'
          f'<transpose><diatonic>-1</diatonic><chromatic>-2</chromatic></transpose>')
     s += '</attributes>'
@@ -360,7 +370,7 @@ def note_xml(n, tie_stop=False):
         s += '<dot/>' * n['dots']
         if n['trip']: s += '<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>'
         return s + '</note>'
-    s = f'<note id="{n["id"]}"><pitch><step>{n["step"]}</step>'
+    s = f'<note id="{n["id"]}"{MARK if n.get("mark") else ""}><pitch><step>{n["step"]}</step>'
     if n['alter']: s += f'<alter>{n["alter"]}</alter>'
     s += f'<octave>{n["octave"]}</octave></pitch><duration>{n["dur"]}</duration>'
     if tie_stop: s += '<tie type="stop"/>'

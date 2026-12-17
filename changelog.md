@@ -1,5 +1,14 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-17 (12): Luisterquiz, Kleur de klap en klapoefening in de app; afspraken voor de scancontrole
+
+### Wat
+- Nieuw (SPEC §4.11, `app/src/special.ts`): `type: klapoefening` (ritme op één lijn zoals in het boek), `type: luisterquiz` (geen cursor), beide standaard met enkel de boek-track; noten met `!` (antwoord bij `exercise: oplossing`, anders dikke noten); `showtime: no` verbergt de maatsoort. Optie **Oplossing** in het groepje Opdracht kleurt het antwoord groen.
+- Omgezet: Luisterquiz (track 6, antwoord keuze 2 van blz. 53), Kleur de klap (tracks 15 en 16, antwoord van blz. 53); Ritme-klapoefening met dikke noten in plaats van accenten. Tijdskaarten met de hand uit de aanzetten (de track speelt het stukje twee keer; enkel de eerste keer).
+- `hls2musicxml.py` en `build_content.py`: markering `!` (attribuut `hls-mark`) en `showtime`.
+- `docs/scanplan.md`: meting met controle B op les 1 en 2 en de beslissingen van David (qwen bevestigt twijfelgevallen, Sonnet doet de beeldcontrole).
+- Helptekst, README en SPEC bijgewerkt.
+
 ## 2026-12-17 (11): keten op deel 1, les 1 en 2 omgezet (blz. 1 tot 11)
 
 ### Wat

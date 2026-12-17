@@ -38,6 +38,7 @@ export interface Note {
   tieStop: boolean
   slurStart: boolean
   slurStop: boolean
+  mark?: boolean // `!` in the .hls: the answer of an exercise (`oplossing`), otherwise a thick note
   fermata: boolean
 }
 
@@ -78,7 +79,7 @@ export interface Piece {
   tempo: number | null
   newNotes: string[]
   tones?: string[] // the book's box "you can use these tones" (solo), written pitches like "Eb4"
-  exercises?: string[] // what the book asks (SPEC §4.11): 'notennamen', 'kommas'
+  exercises?: string[] // what the book asks (SPEC §4.11): 'notennamen', 'kommas', 'oplossing' (marked notes are the answer)
   partner?: Note[] | null // the other voice of a duet or klapduet (same measures; ids `v2n..`)
   voicePart?: number // a duet: the part (0 = top staff) of `notes`, the voice David plays
   measures: Measure[]

@@ -87,6 +87,7 @@ def parse_musicxml(path, part_no=0):
                      slurStart=nots is not None and any(s.get('type') == 'start' for s in nots.findall('slur')),
                      slurStop=nots is not None and any(s.get('type') == 'stop' for s in nots.findall('slur')),
                      fermata=nots is not None and nots.find('fermata') is not None)
+            if el.get('hls-mark'): n['mark'] = True  # `!` in the .hls (answer of an exercise, or a thick note)
             notes.append(n)
             pos += dur
         if notes and notes[-1]['measure'] == idx and notes[-1]['breath']:

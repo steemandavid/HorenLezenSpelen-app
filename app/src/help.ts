@@ -60,7 +60,7 @@ const SECTIONS: Section[] = [
 <dt>Vingers</dt><dd>Vingerzettingen: uit, enkel de moeilijke, of alle. Met <b>Noten markeren</b> tik je zelf noten aan die je lastig vindt; die krijgen overal in het stuk dezelfde kleur.</dd>
 <dt>Solo</dt><dd>Enkel bij stukken met solomaten: schrijf je eigen solo (zie verder).</dd>
 <dt>Duet</dt><dd>Enkel bij duetten: kies welke stem jij speelt, de app speelt de andere.</dd>
-<dt>Opdracht</dt><dd>De opdrachten uit het boek bij dit stuk, zoals notennamen benoemen of komma's (ademhalingen) zetten.</dd>
+<dt>Opdracht</dt><dd>De opdrachten uit het boek bij dit stuk, zoals notennamen benoemen of komma's (ademhalingen) zetten. Bij een luister- of klapoefening (Luisterquiz, Kleur de klap) toont <b>Oplossing</b> het antwoord uit het boek: de juiste noten in het groen.</dd>
 <dt>Metronoom</dt><dd>Tik op de <b>maat</b> en tik op het <b>ritme</b> van de noten, elk met een eigen volume, en het volume van de klank. Verder: hoe lang het <b>aftellen</b> duurt (zoals het boek, 1 maat, 2 maten) en welke <b>trompetklank</b> de app gebruikt (A gegenereerd, B, C en D opnames van een echte trompet).</dd>
 </dl>`,
   },
@@ -81,6 +81,7 @@ const SECTIONS: Section[] = [
 <dt>Solo</dt><dd>Tik op de notenbalk in een solomaat om een noot te zetten; nog eens tikken op dezelfde noot geeft een andere duur. Kies de tonen die je mag gebruiken: <b>Boek</b> (het kader uit het boek), <b>Geleerd</b> of <b>Toonladder</b>. <b>Voorbeeld</b> maakt een voorbeeldsolo om van te vertrekken. <b>Klaar</b> sluit de editor; je solo speelt mee met het stuk.</dd>
 <dt>Duet en klapduet</dt><dd>Jouw stem staat bovenaan. Zet <b>Trompet</b> uit om ze zelf te spelen. Bij een klapduet kun je met <b>Meetikken</b> je ritme tikken (op de knop, op de partituur of met Enter) en zien hoe goed het klopt.</dd>
 <dt>Opdrachten</dt><dd>Een quiz met notennamen, of zelf kiezen waar je ademt. Het resultaat wordt bewaard.</dd>
+<dt>Klap- en luisteroefeningen</dt><dd>Het ritme staat op één lijn, zoals in het boek, en enkel de <b>Boek-track</b> staat aan: klap of luister mee. Bij een opdracht zoals <b>Kleur de klap</b> of de <b>Luisterquiz</b> toont <b>Opdracht &gt; Oplossing</b> het antwoord.</dd>
 </dl>`,
   },
   {

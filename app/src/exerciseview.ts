@@ -8,7 +8,7 @@ import { solfege } from './music'
 import { bookCommas, nameChoices, proposeCommas, quizOrder, writtenNotes } from './exercises'
 import * as store from './store'
 
-export type ExMode = 'names' | 'commas'
+export type ExMode = 'names' | 'commas' | 'solution'
 
 export interface ExHost {
   piece(): Piece
@@ -39,7 +39,11 @@ export class ExerciseView {
   /** What the book asks for this piece, and which exercises can be done with it. */
   available(p: Piece): { mode: ExMode; title: string; sub: string; book: boolean }[] {
     const asks = p.exercises ?? []
+    const solution = { mode: 'solution' as ExMode, title: 'Oplossing', sub: 'toont het antwoord uit het boek: de juiste noten gekleurd', book: true }
+    // a listening or clapping exercise: only its answer (note names or commas make no sense there)
+    if (p.type === 'klapoefening' || p.type === 'luisterquiz') return asks.includes('oplossing') ? [solution] : []
     return [
+      ...(asks.includes('oplossing') ? [solution] : []),
       { mode: 'names', title: 'Notennamen', sub: 'noem de notennamen: een noot licht op, kies de naam', book: asks.includes('notennamen') },
       { mode: 'commas', title: "Komma's zetten", sub: 'tik waar je ademt, vergelijk daarna', book: asks.includes('kommas') },
     ]
@@ -49,7 +53,7 @@ export class ExerciseView {
     const p = this.host.piece()
     this.mode = m
     if (m === 'names') this.resetQuiz()
-    else {
+    else if (m === 'commas') {
       this.mine = new Set(store.getJson<string[]>(commasKey(p.id), []))
       this.compared = false
     }
@@ -66,7 +70,7 @@ export class ExerciseView {
     this.bar.hidden = true
     document.body.classList.remove('exercising')
     this.host.score.onExerciseTap = null
-    document.getElementById('score')!.classList.remove('ex-commas', 'ex-names')
+    document.getElementById('score')!.classList.remove('ex-commas', 'ex-names', 'ex-solution')
     if (!silent) this.host.changed(null)
   }
 
@@ -75,6 +79,7 @@ export class ExerciseView {
     const el = document.getElementById('score')!
     el.classList.toggle('ex-commas', this.mode === 'commas')
     el.classList.toggle('ex-names', this.mode === 'names')
+    el.classList.toggle('ex-solution', this.mode === 'solution')
     el.querySelectorAll('.exmark').forEach((e) => e.remove())
     if (this.mode === 'names') this.drawQuiz()
     if (this.mode === 'commas') this.drawCommas()
@@ -243,6 +248,11 @@ export class ExerciseView {
           + `<button data-act="mix" class="${this.shuffle ? 'on' : ''}" title="De noten in willekeurige volgorde">Door elkaar</button>${done}`
         hint.innerHTML = `<span>Hoe heet de oplichtende noot?</span><span class="tl">noot ${this.i + 1} van ${this.order.length} · ${firstOk} meteen juist</span>`
       }
+    } else if (this.mode === 'solution') {
+      row.innerHTML = done
+      hint.innerHTML = this.host.piece().type === 'luisterquiz'
+        ? '<span>Het gekleurde stukje is het stukje dat je hoort.</span>'
+        : '<span>De gekleurde noten zijn de juiste.</span>'
     } else if (this.mode === 'commas') {
       const ref = this.reference()
       if (!this.compared) {

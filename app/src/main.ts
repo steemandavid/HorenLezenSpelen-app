@@ -17,6 +17,7 @@ import { applySolo, learnedTones, type Solo } from './solo'
 import { SoloEditor } from './soloedit'
 import { unroll } from './unroll'
 import { ExerciseView } from './exerciseview'
+import { decorate, trackOnly } from './special'
 import { Tapper, playVoice2 } from './duet'
 
 const DEEL = DEMO ? 'demo' : 'deel1'
@@ -486,6 +487,7 @@ async function init() {
   showView(v)
 }
 
+let sourceBefore: PlayOptions['source'] | null = null
 async function openPiece(id: string) {
   player.stop()
   if (curEcho) { echoStop(); curEcho = null; if (!echoScored) setTempo(opts.tempo) }
@@ -510,6 +512,9 @@ async function openPiece(id: string) {
   $('pickTitle').textContent = entry?.title ?? id
   score.userMarks = new Set(stored.marks)
   await buildShown(solo)
+  // a listening or clapping exercise opens with only the book track; the next piece gets the old choice back
+  if (trackOnly(p) && player.canUseTrack()) { sourceBefore ??= opts.source; opts.source = 'track' }
+  else if (sourceBefore) { opts.source = sourceBefore; sourceBefore = null }
   syncSource()
   if (stored.tempo) opts.tempo = stored.tempo
   const want = stored.sel
@@ -566,6 +571,7 @@ function render() {
   // the quiz asks the names: no names, no fingerings and no colours (green/orange/red are the answers)
   const shown = piece.type === 'klapduet' ? { ...layers, rhythm: true } : layers // a klapduet is rhythm only
   score.render(ex.mode === 'names' ? { ...shown, names: false, fingering: 'off', colorSpecial: false } : shown)
+  decorate(piece, score)
   tapper.paint()
   applyFocus()
   renderStrip()
@@ -949,6 +955,7 @@ function bindControls() {
   for (const id of ['srcTrack', 'srcSynth'])
     $<HTMLInputElement>(id).onchange = () => {
       opts.source = Player.sourceOf($<HTMLInputElement>('srcTrack').checked, $<HTMLInputElement>('srcSynth').checked)
+      sourceBefore = null // chosen by hand: keep it
       persistSettings()
       if (player.state.playing) play()
     }

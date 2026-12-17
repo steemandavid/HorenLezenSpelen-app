@@ -91,6 +91,19 @@ om te meten hoeveel fouten stappen 1 tot 4 laten liggen. Mist de automatische co
 dan over naar **A** (enkel stukken met een gemarkeerde fout plus een steekproef van 1 op 10).
 Schatting voor 3 delen: B ongeveer 0,4 tot 0,5 miljoen tokens, A ongeveer 0,1 tot 0,2 miljoen.
 
+**Meting met B op les 1 en 2 (2026-12-17):** van 18 stukken moesten er ongeveer 12 verbeterd worden. De
+automatische controle meldde de lege maten (hele noten op een hulplijn, kleine noten) en de verkeerde
+maatlengtes (oefeningen in kolommen, ritmes op één lijn), maar niet: valse tekens die Audiveris verzint (ff,
+accent, staccato), één verkeerde noot, en tracknummers die qwen verzint waar het boek er geen drukt.
+
+**Beslissingen van David (2026-12-17), om betaalde tokens te sparen:**
+- Twijfelgevallen eerst laten bevestigen door het lokale model (qwen): dynamiek en articulatie die Audiveris
+  vindt, en of er naast een cd-icoon echt een tracknummer staat.
+- De beeldcontrole per stuk (stap 5) doet een goedkoper model (Sonnet, als subagent), niet Opus; Opus
+  enkel om samen te vatten en te beslissen. Moeilijke onderdelen blijven bij Claude, niet bij David.
+- De lokale modellen mogen draaien wanneer het uitkomt (ook overdag, lange runs).
+- Luister- en klapopdrachten wel omzetten (Luisterquiz, Kleur de klap): zie SPEC §4.11.
+
 ## Meten: de testset
 
 De 17 nagekeken stukken van les 16 tot 20 (`content/deel1/xml/`) zijn de referentie.
