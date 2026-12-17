@@ -52,6 +52,26 @@ alle 17 stukken door de hele keten en de cijfers per stap in deze tabel.
 | `qwen3.8:27b`, tekst en indeling van blz. 51 | titels, track, componist, opdracht, maatsoort, voortekening, herhalingen, volta's juist; aantal regels fout geteld. 60 s |
 | `qwen3.6:35b-a3b`, idem | iets beter bij het tellen van regels, maar 226 s (past niet helemaal in de 24 GB) en een onvolledig tonenkader |
 
+### Eerste meting op de scans (2026-12-17, Audiveris, blz. 42 tot 51, 20 s per bladzijde)
+
+Audiveris weigert beelden boven 20 megapixel; `omr.sh` verkleint een 600 dpi-scan daarom zelf naar 400 dpi.
+Per nagekeken stuk (`omrcompare.py`, de hele bladzijde tegen het stuk; echo's staan niet als noten in het boek):
+
+| Stuk | juist | Stuk | juist |
+|---|---|---|---|
+| English Country Gardens | 100% | Oefening/Toonladder blz. 42 | 94%, 100% |
+| Hittegolf | 82% (toonhoogte) | Café Cappuccino | 98% |
+| Tussen de Wolga en de Lena | 96% | Het mannetje met de posthoorn | 100% |
+| Vliegeren | 95% | Oefening/Toonladder blz. 46 | 100%, 100% |
+| Melodie van Carmen | 98% | Melodie van de taiga | 94% |
+| Let's Go! (duet) | 87% | Bela Bimba | 86% (ritme) |
+| Power Zone | 75% | La Danza In-Con-Tra | 98% |
+| Nacht in Afrika, Michael Row the Boat, The Rock & The Roll | 14 tot 27% | Klapduet blz. 49 | ritme 92% |
+
+De drie lage cijfers zijn geen leesfouten maar een indelingsprobleem: op die bladzijden staat ook een klapduet
+(twee notenbalken), en Audiveris maakt dan van de hele bladzijde een stuk met twee stemmen. Het opsplitsen
+per stuk (systemen toewijzen aan titels) moet dat oplossen. Bij een klapduet telt enkel het ritme.
+
 Besluit voorlopig: **Audiveris voor de noten, `qwen3.8:27b` voor tekst en indeling**. Niets extra te
 downloaden. Ollama laadt het model dat het script vraagt en ontlaadt het na 5 minuten
 (`OLLAMA_KEEP_ALIVE=5m` in `/etc/systemd/system/ollama.service.d/keepalive.conf`, was permanent).

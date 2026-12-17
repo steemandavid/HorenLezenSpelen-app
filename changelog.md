@@ -1,5 +1,11 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-17 (3): Audiveris op de echte scans
+
+### Wat
+- `tools/omr.sh` verkleint een scan boven 20 megapixel (600 dpi A4) eerst naar 400 dpi; anders weigert Audiveris de bladzijde.
+- Eerste meting op de scans van blz. 42 tot 51 tegen de nagekeken stukken, in `docs/scanplan.md`: de meeste stukken 94 tot 100% juist; bladzijden met een klapduet worden als één stuk met twee stemmen gelezen (op te lossen bij het opsplitsen per stuk).
+
 ## 2026-12-17 (2): scans van deel 3 klaargezet (enkel documentatie)
 
 ### Wat
