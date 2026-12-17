@@ -1,5 +1,19 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-17 (15): deel 2 les 12 tot 20 omgezet; deel 2 volledig (107 stukken)
+
+### Wat
+- Deel 2, les 12 tot 20 (blz. 86 tot 103), zelfde werkwijze (keten, qwen, Sonnet-controle per les). Deel 2 staat nu volledig in de app: 20 lessen, 107 stukken, lesbalken en echo-oefeningen. Les 12 tot 14 werden door een limiet onderbroken en daarna afgemaakt.
+- `hls2musicxml.py`: `|:` op een regel met `rest:N` tekent nu de herhalingsstreep (Black Diamond).
+- Second-hand Blues: intro 4 maten zoals het boek, tijdskaart met vast tempo, aftellen met de hand (8 tellen).
+
+### Door David na te kijken
+- Black Diamond (track 71): geen tijdskaart; de track (153 s, enkel begeleiding) is korter dan de speelvolgorde met D.S.; welke vorm speelt de opname?
+- Echo van blz. 96 (les 17): het cd-icoon heeft geen nummer en tracks 60 tot 63 zijn bezet; niet opgenomen.
+- Solo's: Snowboard 17 maten (afgeleid uit de track), Black Diamond 2 maten; twee toonkaders samengevoegd tot één (Snowboard, Black Diamond).
+- Kippenvel: fermates op rusten kan het formaat niet; Halleluya: aftellen en einde van de tijdskaart; Sehnsucht nach dem Frühling: einde van de tijdskaart.
+- Echo-oefeningen: maatsoort en opmaat zijn overal een schatting.
+
 ## 2026-12-17 (14): deel 2 les 1 tot 11 omgezet (keten + qwen + Sonnet-controle)
 
 ### Wat

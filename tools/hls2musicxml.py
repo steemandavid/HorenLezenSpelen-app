@@ -150,6 +150,8 @@ def compile_piece(path, _voice=1):
                     out.append(attributes(fifths, beats, beat_type, mrest=n)); first = False
                 elif i == 0:
                     out.append(f'<attributes><measure-style><multiple-rest>{n}</multiple-rest></measure-style></attributes>')
+                if i == 0 and '|:' in toks:
+                    out.append('<barline location="left"><bar-style>heavy-light</bar-style><repeat direction="forward"/></barline>')
                 if i == 0 and label:
                     out.append(words(label, 'above', italic=True))
                 if i == 0:
