@@ -143,6 +143,10 @@ def compile_piece(path, _voice=1):
         if mr:
             n = int(mr.split(':')[1])
             label = 'Intro' if 'Intro' in toks else None
+            rest_time = next((t[5:] for t in toks if re.match(r'^time:\d+/\d+$', t)), None)
+            if rest_time is not None:
+                beats, beat_type = map(int, rest_time.split('/'))
+                measure_len = beats * DIV * 4 // beat_type
             for i in range(n):
                 mno += 1
                 num = f'X{mno}' if label else str(label_no + 1)
@@ -151,7 +155,8 @@ def compile_piece(path, _voice=1):
                 if first:
                     out.append(attributes(fifths, beats, beat_type, mrest=n)); first = False
                 elif i == 0:
-                    out.append(f'<attributes><measure-style><multiple-rest>{n}</multiple-rest></measure-style></attributes>')
+                    out.append('<attributes>' + (f'<time><beats>{beats}</beats><beat-type>{beat_type}</beat-type></time>'
+                               if rest_time is not None else '') + f'<measure-style><multiple-rest>{n}</multiple-rest></measure-style></attributes>')
                 if i == 0 and '|:' in toks:
                     out.append('<barline location="left"><bar-style>heavy-light</bar-style><repeat direction="forward"/></barline>')
                 if i == 0 and label:
