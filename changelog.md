@@ -6,6 +6,12 @@
 - Alle 172 scans gecontroleerd op scheefstand, scherpte, strepen, randen, afmetingen en pennotities: alles bruikbaar.
 - Keten op blz. 42 tot 51 met de A3-scans: 94,8% juiste noten (A4: 93,3%).
 - `tools/scanpipe.py`: tekstregels voor de titels: te hoge "woorden" (muziek als letters gelezen) vallen weg en alleen woorden van gelijke hoogte vormen een regel (Carmen en Taiga werden verkeerd uitgeknipt).
+- `CLAUDE.md`: stand van de scans (hele boek op A3, werkwijze met `new scans/` en `scanimport.py`, volgende stap).
+
+### Open
+- Keten op deel 1, dan deel 2 en 3 (telkens verslag om na te kijken); app-aanpassingen vóór het eerste stuk van deel 2.
+- Vraag aan David: Hittegolf (`083-hittegolf.hls`) maat 2, 4, 8 en 12 aanpassen zoals in het boek?
+- `trompet-scans/oud-a4/` (629 MB) mag weg.
 
 ## 2026-12-17 (9): deel 3 opnieuw gescand op A3; hele boek op A3
 
