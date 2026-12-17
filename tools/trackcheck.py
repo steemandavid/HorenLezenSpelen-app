@@ -149,7 +149,8 @@ def main():
     a = ap.parse_args()
     m = re.match(r'^d(\d)-', os.path.basename(a.piece))
     if m and a.deel == 'deel1': a.deel = f'deel{m.group(1)}'  # d2-... is a piece of deel 2
-    if '/content/deel' in a.piece and a.deel == 'deel1': a.deel = re.search(r'/content/(deel\d)/', a.piece).group(1)
+    m = re.search(r'(?:^|/)content/(deel\d)/', a.piece)
+    if m and a.deel == 'deel1': a.deel = m.group(1)  # a source file of another part
     if a.piece.endswith('.hls'):
         # straight from the source file, without a build (used while converting)
         sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -303,11 +304,13 @@ def main():
     if a.write:
         # the start of every measure of the play order: from its matched attacks, else interpolated in beats
         starts = [None] * len(piece['playOrder'])
+        # measure starts in beats of the beat unit (2/2: halves), like the period (fix 2026-12-17)
+        unit = 4 / piece['measures'][piece['playOrder'][0]]['beatType']
         meas_beats = {}
         T = 0.0
         for kk, mi in enumerate(piece['playOrder']):
             meas_beats[kk] = T
-            T += frac(piece['measures'][mi]['length'])
+            T += frac(piece['measures'][mi]['length']) / unit
         for r in rows:
             if r['status'] == 'zwak':
                 continue
@@ -327,7 +330,7 @@ def main():
             else:
                 starts[k] = start
         last = piece['playOrder'][-1]
-        end = starts[-1] + frac(piece['measures'][last]['length']) * period
+        end = starts[-1] + frac(piece['measures'][last]['length']) / unit * period
         sync = dict(comment=f'track{piece["track"]}: {len(ticks)} tikken aftellen' + (f' vanaf {first_tick:.2f} s' if first_tick is not None else '') + '; start van elke maat en einde gemeten met tools/trackcheck.py',
                     countInBeats=len(ticks),
                     countInStart=round(float(first_tick if first_tick is not None else max(0.0, start - period)), 3),
