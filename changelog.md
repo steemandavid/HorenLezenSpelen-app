@@ -1,5 +1,12 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-17 (10): gedetailleerde controle van de A3-scans
+
+### Wat
+- Alle 172 scans gecontroleerd op scheefstand, scherpte, strepen, randen, afmetingen en pennotities: alles bruikbaar.
+- Keten op blz. 42 tot 51 met de A3-scans: 94,8% juiste noten (A4: 93,3%).
+- `tools/scanpipe.py`: tekstregels voor de titels: te hoge "woorden" (muziek als letters gelezen) vallen weg en alleen woorden van gelijke hoogte vormen een regel (Carmen en Taiga werden verkeerd uitgeknipt).
+
 ## 2026-12-17 (9): deel 3 opnieuw gescand op A3; hele boek op A3
 
 ### Wat

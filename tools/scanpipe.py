@@ -110,13 +110,20 @@ def ocr_lines(png):
         if len(f) < 12 or f[0] != '5' or not f[11].strip(): continue
         x, y, w, h = map(int, f[6:10])
         words.append(dict(text=f[11], x0=x, y0=y, x1=x + w, y1=y + h))
+    # a "word" much taller than text is music read as letters (a note with its stem, a bracket): it would
+    # glue a title to the staff above it, so it is dropped
+    if words:
+        mh = float(np.median([w['y1'] - w['y0'] for w in words]))
+        words = [w for w in words if w['y1'] - w['y0'] <= 3 * max(mh, 10)]
     words.sort(key=lambda w: (w['y0'] + w['y1']) / 2)
     lines = []
     for w in sorted(words, key=lambda w: w['x0']):
         h = w['y1'] - w['y0']
         for L in lines:
             ov = min(L['y1'], w['y1']) - max(L['y0'], w['y0'])
-            if ov > 0.5 * min(h, L['y1'] - L['y0']) and 0 <= w['x0'] - L['x1'] < 3 * max(h, 10):
+            lh = L['y1'] - L['y0']
+            if ov > 0.5 * min(h, lh) and max(h, lh) < 2.5 * max(min(h, lh), 10) \
+                    and 0 <= w['x0'] - L['x1'] < 3 * max(h, 10):
                 L['text'] += ' ' + w['text']; L['x1'] = w['x1']
                 L['y0'] = min(L['y0'], w['y0']); L['y1'] = max(L['y1'], w['y1'])
                 break

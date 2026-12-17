@@ -46,6 +46,18 @@ nagekeken. In twee mails las het model maar 2 of 3 van de 7 nummers; de reeks ge
 nummers passen en meer passen dan tegenspreken. **Het hele boek staat nu op A3-scans**; de oude A4-scans in
 `oud-a4/` mogen weg.
 
+**Gedetailleerde controle van alle 172 A3-scans (2026-12-17):** scheefstand (bladzijden met muziek hooguit
+0,3°; de uitschieters zijn foto's en schuine boekomslagen), scherpte (de minst scherpe zijn foto- en
+puzzelbladzijden), verticale strepen van vuil glas (geen: wat gevonden werd zijn puzzelroosters, foto's en
+scheidingslijnen), donkere randen (geen), afmetingen (afwijkingen = korte bladzijden of handschrift in de
+marge), en de 41 bladzijden in grijs (geen pennotities op de noten). Keten op blz. 42 tot 51 (A3):
+**94,8% juiste noten (gewogen), tegen 93,3% op A4**; Nacht in Afrika 83 naar 93%, Klapduet 49 92 naar 100%,
+Bela Bimba 96 naar 100%, La Danza en Rock & Roll naar 100 en 98%. De overblijvende fouten (Michael 81%,
+Power Zone 78%, Hittegolf 82% met een fout in de referentie) liggen aan Audiveris, niet aan de scan.
+Gevonden en verbeterd: een titel in holle letter (Melodie van de taiga) werd met losse tekens uit de
+notenbalk erboven tot één hoge regel samengevoegd, waardoor Carmen te vroeg stopte (50%); te hoge
+"woorden" vallen nu weg en alleen woorden van gelijke hoogte vormen een regel.
+
 ### Inlezen van de mails: `tools/scanimport.py`
 
 ```
