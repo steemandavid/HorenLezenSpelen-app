@@ -8,9 +8,11 @@ import { CountView } from './beats'
 import type { IndexEntry, Phrase, Piece } from './types'
 import { flowBlocks, hasFlow } from './flow'
 import { LessonView, bindEcho, echoCard, echoTrackUrl, type Echo, type Lesson } from './lesson'
-import { TodayView, savePlan } from './today'
+import { TodayView, loadPlan, savePlan } from './today'
 import type { Task, WeekPlan } from './planner'
 import * as store from './store'
+import { flushFeedback, openFeedback } from './feedback'
+import { NOTATION_KEY, notation } from './music'
 import * as sync from './sync'
 import { PracticeClock, fmtDuration } from './practice'
 import { applySolo, learnedTones, type Solo } from './solo'
@@ -18,7 +20,7 @@ import { SoloEditor } from './soloedit'
 import { unroll } from './unroll'
 import { ExerciseView } from './exerciseview'
 import { decorate, trackOnly } from './special'
-import { deelNo, lesName, offset, trackNo } from './deel'
+import { deelNo, deelOf, inDeel, lesName, offset, trackNo } from './deel'
 import { Tapper, playVoice2 } from './duet'
 
 const DEEL = DEMO ? 'demo' : 'deel1'
@@ -42,6 +44,9 @@ function searchPieces(q: string): IndexEntry[] {
 const STATUS: [string, string][] = [['Nieuw', 'nog niet begonnen'], ['Ontdekken', 'ritme verkennen'], ['Aanleren', 'traag, 65 tot 85%'], ['Verfijnen', 'op vol tempo'], ['Gekend', 'zit erin']]
 const statusOf = (id: string) => load(id).status ?? 0
 let pickFilter = -1
+/** the part shown in the piece list (-1: the part of the current piece) and the lessons unfolded there */
+let pickDeel = -1
+const pickOpen = new Set<number>()
 
 // ---------- echo exercises in the piece list (wish of David, 2026-12-16) ----------
 type EchoItem = { id: string; les: number; page: number; track: number; title: string; echo: Echo }
@@ -153,30 +158,51 @@ function bindPicker() {
   const fill = () => {
     const q = input.value.trim()
     const cur = curEcho ?? $<HTMLSelectElement>('piece').value
-    const item = (p: IndexEntry | EchoItem) => {
-      if (isEcho(p)) return `<button class="it echoit ${p.id === cur ? 'cur' : ''}" role="option" data-id="${p.id}"><i class="dot echo"></i><span class="tr">${trackNo(p.track)}</span>${p.title}<small>blz. ${p.page}</small></button>`
+    const curLes = [...allPieces, ...echoItems].find((p) => p.id === cur)?.les ?? 1
+    const item = (p: IndexEntry | EchoItem, where = false) => {
+      const at = where ? `${lesName(p.les)} · ` : ''
+      if (isEcho(p)) return `<button class="it echoit ${p.id === cur ? 'cur' : ''}" role="option" data-id="${p.id}"><i class="dot echo"></i><span class="tr">${trackNo(p.track)}</span>${p.title}<small>${at}blz. ${p.page}</small></button>`
       const st = statusOf(p.id)
-      return `<button class="it ${p.id === cur ? 'cur' : ''}" role="option" data-id="${p.id}"><i class="dot s${st}"></i><span class="tr">${trackNo(p.track)}</span>${p.title}<small>${STATUS[st][0]}</small></button>`
+      return `<button class="it ${p.id === cur ? 'cur' : ''}" role="option" data-id="${p.id}"><i class="dot s${st}"></i><span class="tr">${trackNo(p.track)}</span>${p.title}<small>${at}${STATUS[st][0]}</small></button>`
     }
     const ok = (p: IndexEntry | EchoItem) => pickFilter < 0 || (!isEcho(p) && statusOf(p.id) === pickFilter)
-    if (q) {
-      const r = searchPieces(q).filter(ok)
-      items.innerHTML = r.length ? r.map((p) => `${item(p)}`).join('') : '<div class="none">Geen stuk gevonden</div>'
-    } else {
-      let h = '', les = -1
-      for (const p of bookOrder().filter(ok)) {
-        if (p.les !== les) { les = p.les; h += `<div class="grp">${lesName(les)}</div>` }
-        h += item(p)
-      }
-      items.innerHTML = h || '<div class="none">Geen stukken met deze status</div>'
-    }
     $('pickFilt').innerHTML = [[-1, 'Alle'] as const, ...STATUS.map((x, i) => [i, x[0]] as const)]
       .map(([v, l]) => `<button data-v="${v}" class="${pickFilter === v ? 'on' : ''}">${l}</button>`).join('')
+    // search and a status filter look through all parts, with the part and lesson next to every piece
+    if (q || pickFilter >= 0) {
+      const r = (q ? searchPieces(q) : bookOrder()).filter(ok)
+      $('pickNav').innerHTML = ''
+      items.innerHTML = r.length ? r.map((p) => item(p, true)).join('') : `<div class="none">${q ? 'Geen stuk gevonden' : 'Geen stukken met deze status'}</div>`
+      return
+    }
+    // SPEC §4.1: homework of this week, a row of parts, a row of lessons, only the open lesson unfolded
+    if (pickDeel < 0) pickDeel = deelOf(curLes)
+    if (!pickOpen.size) pickOpen.add(curLes)
+    const all = bookOrder()
+    const delen = [...new Set(all.map((p) => deelOf(p.les)))]
+    const lessen = [...new Set(all.filter((p) => deelOf(p.les) === pickDeel).map((p) => p.les))]
+    $('pickNav').innerHTML = (delen.length > 1 ? `<div class="drow">${delen.map((d) => `<button data-deel="${d}" class="${d === pickDeel ? 'on' : ''}">Deel ${d}</button>`).join('')}</div>` : '')
+      + `<div class="lrow">${lessen.map((l) => `<button data-les="${l}" class="${pickOpen.has(l) ? 'on' : ''}">${inDeel(l)}</button>`).join('')}</div>`
+    let h = ''
+    const plan = loadPlan()
+    const hw = plan ? plan.pieces.map((id) => allPieces.find((p) => p.id === id)).filter((p): p is IndexEntry => !!p) : []
+    if (hw.length) h += `<div class="grp">Huiswerk deze week</div>${hw.map((p) => item(p, true)).join('')}`
+    for (const l of lessen) {
+      const ps = all.filter((p) => p.les === l)
+      const known = ps.filter((p) => !isEcho(p) && statusOf(p.id) === STATUS.length - 1).length
+      const n = ps.filter((p) => !isEcho(p)).length
+      const openL = pickOpen.has(l)
+      h += `<button class="grp lesh ${openL ? 'open' : ''}" data-les="${l}" id="lesh-${l}">Les ${inDeel(l)}<small>${n} stuk${n === 1 ? '' : 'ken'}${known ? ` · ${known} gekend` : ''}</small><b>${openL ? '▾' : '▸'}</b></button>`
+      if (openL) h += ps.map((p) => item(p)).join('')
+    }
+    items.innerHTML = h || '<div class="none">Geen stukken</div>'
   }
   const open = (search: boolean) => {
     closePops()
     $('qRow').hidden = !search
     list.hidden = false
+    pickDeel = -1
+    pickOpen.clear()
     $('pickBtn').setAttribute('aria-expanded', 'true')
     fill()
     if (search) input.focus()
@@ -196,7 +222,18 @@ function bindPicker() {
     if (e.key === 'Escape') close()
     if (e.key === 'ArrowDown') items.querySelector<HTMLButtonElement>('.it')?.focus()
   }
-  items.onclick = (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.it'); if (b) pick(b.dataset.id!) }
+  items.onclick = (e) => {
+    const h = (e.target as HTMLElement).closest<HTMLButtonElement>('.lesh')
+    if (h) { const l = Number(h.dataset.les); if (!pickOpen.delete(l)) pickOpen.add(l); fill(); return }
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.it'); if (b) pick(b.dataset.id!)
+  }
+  $('pickNav').onclick = (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button')
+    if (!b) return
+    if (b.dataset.deel) { pickDeel = Number(b.dataset.deel); pickOpen.clear(); const first = bookOrder().find((p) => deelOf(p.les) === pickDeel); if (first) pickOpen.add(first.les); fill(); items.scrollTop = 0; return }
+    const l = Number(b.dataset.les); pickOpen.clear(); pickOpen.add(l); fill()
+    $('lesh-' + l)?.scrollIntoView({ block: 'start' })
+  }
   items.onkeydown = (e) => {
     const b = (e.target as HTMLElement).closest('button')
     if (!b || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return
@@ -458,6 +495,7 @@ async function init() {
   countInManual = opts.countIn
   if (!DEMO) {
     sync.startSync()
+    void flushFeedback()
     sync.onRemote.push(remoteChanged)
   }
   // every part of the book that is built (content/delen.json); lessons and tracks get the part in the hundreds
@@ -819,6 +857,12 @@ function renderStatusPop() {
   pop.innerHTML = `<h4>Waar sta je met dit stuk?</h4><div class="stsel">${STATUS.map(([n, d], i) => `<button data-v="${i}" class="${st === i ? 'on' : ''}"><i class="dot s${i}"></i>${n}<small>${d}</small></button>`).join('')}</div>`
     + (sug ? `<div class="suggest">Voorstel: <b>${STATUS[sug.to][0]}</b>. ${sug.why}<br><button data-v="${sug.to}">Zet op ${STATUS[sug.to][0]}</button></div>` : '')
     + `<div class="stats"><div><b>${fmtDuration(tot.secs + clock.pending() / 1000)}</b><small>oefentijd</small></div><div><b>${count}×</b><small>geoefend</small></div>${usual ? `<div><b>${usual.replace(' · meestal op ', '')}</b><small>meestal</small></div>` : ''}</div>`
+    + (DEMO ? '' : `<button class="fbbtn wide" id="stFb">Fout in dit stuk melden</button>`)
+  pop.querySelector<HTMLButtonElement>('#stFb')?.addEventListener('click', () => {
+    closePops()
+    const entry = allPieces.find((p) => p.id === piece!.id)
+    if (entry) openFeedback(entry.les, allPieces.filter((p) => p.les === entry.les).map((p) => ({ id: p.id, title: p.title })), entry.id)
+  })
   pop.querySelectorAll<HTMLButtonElement>('button[data-v]').forEach((b) => (b.onclick = () => {
     stored.status = Number(b.dataset.v)
     save(piece.id, stored)
@@ -911,6 +955,14 @@ function syncControls() {
   }
   chk('lRhythm', () => layers.rhythm, (v) => { layers.rhythm = v; opts.rhythmOnly = v; player.update({ rhythmOnly: v }); render() })
   chk('lNames', () => layers.names, (v) => { layers.names = v; render() })
+  // Belgian (do re mi) or international (c d e) note names: everywhere in the app, kept per account
+  $('lNamesEx').textContent = notation() === 'letters' ? 'c d e' : 'do re mi'
+  seg('lNotation', notation(), (v) => {
+    store.set(NOTATION_KEY, v)
+    $('lNamesEx').textContent = v === 'letters' ? 'c d e' : 'do re mi'
+    render()
+    if ($('view-lesson').classList.contains('on')) void lessonView.show()
+  })
   chk('lNums', () => layers.numbers, (v) => { layers.numbers = v; render() })
   chk('lArtic', () => layers.articulation, (v) => { layers.articulation = v; render() })
   chk('lDynamiek', () => layers.dynamics, (v) => { layers.dynamics = v; render() })

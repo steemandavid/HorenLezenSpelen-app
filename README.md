@@ -114,6 +114,11 @@ Zelf noten schrijven in de solomaten van een stuk (SPEC §4.16). `app/src/solo.t
 - **Licentie:** de code valt onder MIT (`LICENSE`); het lesmateriaal uit het boek en de onderdelen van derden (Verovio LGPL-3.0, klanken CC BY / CC BY-SA 3.0, Flaticon-icoon) vallen daar niet onder.
 - De welkomstpagina (`deploy/demo-welkom.html`, ook de 401-pagina bij Annuleren) heeft dezelfde naamsvermelding en licentie onderaan.
 
+## Stukkenlijst, notennamen en feedback (2026-12-18)
+- Stukkenlijst (SPEC §4.1): huiswerk van deze week bovenaan, rij Deel 1/2/3, rij lesnummers, enkel de les van het huidige stuk opengeklapt; zoeken en statusfilter over alle delen.
+- Notennamen do re mi of c d e: Lagen > Notennamen (`solfege()` in `music.ts` volgt de instelling `hls:notation`).
+- Feedback op het lesmateriaal (SPEC §4.18): `src/feedback.ts`, `public/feedback.php` (schrijft `data/feedback.jsonl` op de server). Ophalen en afvinken: `tools/feedback.py pull`, `list`, `done ID ...` (FTP via `~/.netrc`). Lokaal testen met `php -S` in een aparte map (nooit in `app/dist`, anders gaat een testbestand mee met de deploy).
+
 ## Naamsvermelding
 
 - **Trompet-icoon** (favicon, app-icoon, kopbalk: `app/public/trompet-v2-*.png` (64, 180, 192, 512; nieuwe naam bij elke wijziging, anders houden Chrome en de service worker het oude icoon), en `voorstellen/trompet-a.png`): van [Flaticon](https://www.flaticon.com), gebruikt onder de gratis Flaticon-licentie, die een naamsvermelding vraagt. De vermelding staat hier en in `app/index.html`, niet zichtbaar in de app (keuze van David).

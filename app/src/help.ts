@@ -18,7 +18,7 @@ const SECTIONS: Section[] = [
 <dl>
 <dt>Vandaag</dt><dd>Wat je vandaag oefent: het huiswerk van de les, verdeeld over de week.</dd>
 <dt>Oefenen</dt><dd>Een stuk oefenen met de partituur, de boek-track, lagen en metronoom.</dd>
-<dt>Les</dt><dd>De nieuwe noten, begrippen en vingerzettingen van een les, en de echo-oefeningen.</dd>
+<dt>Les</dt><dd>De nieuwe noten, begrippen en vingerzettingen van een les, en de echo-oefeningen. Met <b>Feedback</b> (of <b>!</b> naast een stuk) meld je een fout in het lesmateriaal: kies wat niet klopt, vul de maten en een toelichting in, en verstuur.</dd>
 </dl>`,
   },
   {
@@ -33,7 +33,7 @@ const SECTIONS: Section[] = [
   {
     id: 'oefenen', title: 'Oefenen: een stuk spelen',
     body: `<dl>
-<dt>Stuk kiezen</dt><dd>Tik op de titel bovenaan voor de lijst, per les of per status. Het vergrootglas zoekt op titel of tracknummer.</dd>
+<dt>Stuk kiezen</dt><dd>Tik op de titel bovenaan voor de lijst: eerst het huiswerk van deze week, dan per deel en per les (tik op een lesnummer of een les om ze open te klappen). Een status kiezen of het vergrootglas (titel of tracknummer) zoekt in alle delen.</dd>
 <dt>Afspelen ${ico.play}</dt><dd>De grote knop start en stopt. De cursor en de tellen lopen mee over de partituur.</dd>
 <dt>Boek-track en Trompet</dt><dd><b>Boek-track</b> speelt de opname uit het boek (begeleiding en trompet). <b>Trompet</b> speelt de melodie met de klank van de app. Zet ze aan of uit, apart of samen; met beide uit hoor je enkel de metronoom.</dd>
 <dt>Tempo − en +</dt><dd>Trager of sneller, in stappen van 5 %. De opname blijft op dezelfde toonhoogte.</dd>
@@ -55,7 +55,7 @@ const SECTIONS: Section[] = [
   {
     id: 'groepjes', title: 'De groepjes rechts',
     body: `<dl>
-<dt>Lagen</dt><dd>Extra hulp op de partituur: <b>Ritme</b> (enkel het ritme, alles op één lijn), <b>Notennamen</b> (do re mi), <b>Tellen</b> (1 2 3 4, met <b>&amp;</b> ook de halve tellen). De tel die klinkt, licht op.</dd>
+<dt>Lagen</dt><dd>Extra hulp op de partituur: <b>Ritme</b> (enkel het ritme, alles op één lijn), <b>Notennamen</b> (do re mi, of c d e: daaronder kies je de schrijfwijze, die geldt in de hele app), <b>Tellen</b> (1 2 3 4, met <b>&amp;</b> ook de halve tellen). De tel die klinkt, licht op.</dd>
 <dt>Weergave</dt><dd><b>Maatnummers</b>, <b>Verloop</b> (schema en sprongen), <b>Uitgeklapt</b> (alle herhalingen en sprongen voluit geschreven, in de volgorde waarin je speelt), <b>Articulatie</b> (bogen en punten in kleur) en <b>Dynamiek</b> (p, mf, f groot, met een band van zacht naar luid).</dd>
 <dt>Vingers</dt><dd>Vingerzettingen: uit, enkel de moeilijke, of alle. Met <b>Noten markeren</b> tik je zelf noten aan die je lastig vindt; die krijgen overal in het stuk dezelfde kleur.</dd>
 <dt>Solo</dt><dd>Enkel bij stukken met solomaten: schrijf je eigen solo (zie verder).</dd>

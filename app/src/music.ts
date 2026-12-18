@@ -1,3 +1,4 @@
+import { getRaw } from './store'
 import type { Note, Piece } from './types'
 
 /** Trumpet fingerings by WRITTEN midi pitch (Bb trumpet). */
@@ -13,8 +14,14 @@ export const fingering = (writtenMidi: number): string => FINGERING[writtenMidi]
 const SOLFEGE: Record<string, string> = { C: 'do', D: 're', E: 'mi', F: 'fa', G: 'sol', A: 'la', B: 'si' }
 const ACC: Record<number, string> = { [-2]: '𝄫', [-1]: '♭', 0: '', 1: '♯', 2: '𝄪' }
 
-/** Note name in do-re-mi, e.g. "si♭", "fa♯". */
-export const solfege = (n: Pick<Note, 'step' | 'alter'>): string => SOLFEGE[n.step] + ACC[n.alter]
+/** The way note names are written: Belgian (do re mi) or international (c d e). A setting, shared by the devices. */
+export type Notation = 'solfege' | 'letters'
+export const NOTATION_KEY = 'hls:notation'
+export const notation = (): Notation => (getRaw(NOTATION_KEY) === 'letters' ? 'letters' : 'solfege')
+
+/** Note name in the chosen notation, e.g. "si♭", "fa♯", or "b♭", "f♯". */
+export const solfege = (n: Pick<Note, 'step' | 'alter'>): string =>
+  (notation() === 'letters' ? n.step.toLowerCase() : SOLFEGE[n.step]) + ACC[n.alter]
 
 /** "C#4" / "Eb5" -> written midi */
 export function letterToMidi(s: string): number | null {
