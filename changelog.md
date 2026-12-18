@@ -5,6 +5,7 @@
 ### Wat
 - Stukkenlijst (SPEC §4.1, het voorstel uitgevoerd): huiswerk van deze week bovenaan, rij Deel 1 / Deel 2 / Deel 3 (standaard het deel van het huidige stuk), rij lesnummers, enkel de les van het huidige stuk opengeklapt (andere lessen als kop met het aantal stukken en hoeveel er gekend zijn). Zoeken en een statusfilter werken over alle delen, met "D2 · les 14" bij elk stuk.
 - Notennamen kiesbaar: Lagen > Notennamen, "do re mi" of "c d e". Geldt in de hele app (partituur, tab Les, quiz, solo-editor) en volgt je account op al je toestellen.
+- Na Davids kijk: de keuze do re mi / c d e staat onderaan in Lagen; de knop "Fout in dit stuk melden" heeft donkere tekst.
 - Feedback op het lesmateriaal (SPEC §4.18): knop Feedback in het tabblad Les, "!" naast elk stuk, en "Fout in dit stuk melden" in het statusvenster van het oefenscherm. Kant-en-klare opmerkingen, maat of maten, toelichting. Bewaard op de server in `data/feedback.jsonl`; ophalen en afvinken met `tools/feedback.py`.
 
 ### Door David na te kijken
