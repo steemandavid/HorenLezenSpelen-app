@@ -15,6 +15,7 @@
 - Aan 60 % halen Donna Donna (12 ms) en het Menuet van deel 3 (7 ms) de testgrens van 6 ms in `.tests/avsync.mjs` niet; aan 80 en 100 % wel. Bij Donna Donna rekt het schommelen van de tikken mee uit; bij het Menuet is de oorzaak niet uitgezocht.
 - Grootste afwijking van de muziek in `synccheck.py`: Colero 21 ms, De stoomwals 17, Second-hand Blues 16, Te Deum 15, Blues at last 12. Of dat speelwijze is of een meetfout, is niet uitgezocht.
 - `syncfit.py` rondt nu ook af op exact hele bpm (was maal 0,9998); er zijn geen kaarten mee herschreven.
+- Let op: `syncfit.py` zonder extra opties stelt voor `d3-031` een foute kaart voor (tot 2,6 s ernaast, ook met de oude factor). De bewaarde kaart is goed (muziek +0,6 ms); niet klakkeloos `--write` gebruiken.
 
 ### Tests
 Nieuw: `.tests/stretch.mjs`. `avsync.mjs` meet nu ook andere tempo's (`TEMPOS=1,0.8,0.6`) en de naad bij het herhalen. Geslaagd: countin, beats, source, duet, unroll, echoscore, phone, taps, voice, layers, carry, week. Niet opnieuw gedraaid: `offline.mjs`.

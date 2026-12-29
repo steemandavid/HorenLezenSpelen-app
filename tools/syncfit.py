@@ -231,7 +231,7 @@ def fit(pid, o):
         gq += [starts[k] + j * bu for j in range(int(round(float(F(m['length'])) / bu)))]
     q = np.array(sorted(set(np.round(gq + [e['q'] for e in ev], 5))))
     s_, bpm, m1r = refine_tempo(ft, q[q < 0.94 * total + 1], bpm0, m1)
-    # sequenced accompaniment: whole beats per minute (0.02 % slower on the CD); the counted unit decides
+    # sequenced accompaniment: whole beats per minute; the counted unit decides
     cnt = bpm / (1.5 if first['beatType'] == 8 and first['beats'] % 3 == 0 else 2 if first['beatType'] == 2 else 1)
     snap = round(cnt)
     if abs(cnt - snap) < 0.12 and abs(cnt / snap - 1) < 0.0025: bpm *= snap / cnt
