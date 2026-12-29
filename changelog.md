@@ -11,6 +11,14 @@
 - Klinkt de track goed aan 50 tot 80 %? De klank is met metingen vergeleken, niet beluisterd.
 - In sommige opnames is de muziek zelf niet strak: de afteltikken van enkele tracks van deel 2 (o.a. Donna Donna) schommelen ongeveer 10 ms, en bij swing en blues speelt de begeleiding met opzet naast de tel.
 
+### Nog open
+- Aan 60 % halen Donna Donna (12 ms) en het Menuet van deel 3 (7 ms) de testgrens van 6 ms in `.tests/avsync.mjs` niet; aan 80 en 100 % wel. Bij Donna Donna rekt het schommelen van de tikken mee uit; bij het Menuet is de oorzaak niet uitgezocht.
+- Grootste afwijking van de muziek in `synccheck.py`: Colero 21 ms, De stoomwals 17, Second-hand Blues 16, Te Deum 15, Blues at last 12. Of dat speelwijze is of een meetfout, is niet uitgezocht.
+- `syncfit.py` rondt nu ook af op exact hele bpm (was maal 0,9998); er zijn geen kaarten mee herschreven.
+
+### Tests
+Nieuw: `.tests/stretch.mjs`. `avsync.mjs` meet nu ook andere tempo's (`TEMPOS=1,0.8,0.6`) en de naad bij het herhalen. Geslaagd: countin, beats, source, duet, unroll, echoscore, phone, taps, voice, layers, carry, week. Niet opnieuw gedraaid: `offline.mjs`.
+
 ## 2026-12-29 (19): volledige review van alle oefeningen: partituren, synchronisatie, aftellen
 
 ### Aanleiding
