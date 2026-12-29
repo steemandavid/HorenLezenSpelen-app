@@ -57,8 +57,8 @@ JUMPS = {'ds-al-coda': ('D.S. al Coda', 'dalsegno'), 'ds-al-fine': ('D.S. al Fin
          'dc-al-coda': ('D.C. al Coda', 'dacapo'), 'dc-al-fine': ('D.C. al Fine', 'dacapo')}
 # the same jumps, but the repeats are played again after the jump (book: "met herhaling")
 JUMPS.update({k + '-rep': (v[0] + ' (met herhaling)', v[1]) for k, v in list(JUMPS.items())})
-NOTE_RE = re.compile(r"^(\()?([A-G])(bb|b|##|#|n)?(\d)?:?(t?)([whqes])(\.{0,2})([\'>\-^~=!]*)(\))?$")
-REST_RE = re.compile(r"^r:(t?)([whqes])(\.{0,2})$")
+NOTE_RE = re.compile(r"^(\()?([A-G])(bb|b|##|#|n)?(\d)?:?(t?)([whqes])(\.{0,2})([\'>*\-^~=!]*)(\))?$")
+REST_RE = re.compile(r"^r:(t?)([whqes])(\.{0,2})(\^?)$")
 
 
 def key_alters(fifths):
@@ -147,6 +147,8 @@ def compile_piece(path, _voice=1):
             if rest_time is not None:
                 beats, beat_type = map(int, rest_time.split('/'))
                 measure_len = beats * DIV * 4 // beat_type
+            rest_key = next((int(t[4:]) for t in toks if re.match(r'^key:-?\d+$', t)), None)
+            if rest_key is not None: fifths = rest_key
             for i in range(n):
                 mno += 1
                 num = f'X{mno}' if label else str(label_no + 1)
@@ -155,7 +157,7 @@ def compile_piece(path, _voice=1):
                 if first:
                     out.append(attributes(fifths, beats, beat_type, mrest=n)); first = False
                 elif i == 0:
-                    out.append('<attributes>' + (f'<time><beats>{beats}</beats><beat-type>{beat_type}</beat-type></time>'
+                    out.append('<attributes>' + (f'<key><fifths>{fifths}</fifths></key>' if rest_key is not None else '') + (f'<time><beats>{beats}</beats><beat-type>{beat_type}</beat-type></time>'
                                if rest_time is not None else '') + f'<measure-style><multiple-rest>{n}</multiple-rest></measure-style></attributes>')
                 if i == 0 and '|:' in toks:
                     out.append('<barline location="left"><bar-style>heavy-light</bar-style><repeat direction="forward"/></barline>')
@@ -168,6 +170,8 @@ def compile_piece(path, _voice=1):
                     out.append(f'<direction placement="above"><direction-type><words> </words></direction-type>'
                                f'<sound tempo="{tempo}"/></direction>')
                 out.append(f'<note><rest measure="yes"/><duration>{measure_len}</duration><voice>1</voice></note>')
+                if i == n - 1 and 'dbl' in toks:
+                    out.append('<barline location="right"><bar-style>light-light</bar-style></barline>')
                 out.append('</measure>')
             continue
 
@@ -192,13 +196,15 @@ def compile_piece(path, _voice=1):
         last_note_idx = None  # index in body_xml of the last <note> (for breath marks)
         new_system = False
         repeat_start = repeat_end = False
+        repeat_times = 2
         volta_start = None
         volta_close = None
         notes_xml = []  # list of dicts to render later
         for t in toks:
             if t == '//': new_system = True; continue
             if t == '|:': repeat_start = True; continue
-            if t == ':|': repeat_end = True; continue
+            if re.match(r'^:\|(x\d)?$', t): repeat_end = True; repeat_times = int(t[3:] or 2); continue
+            if t == 'dbl': right_bar.append('double'); continue
             if t in ('[1', '[2', '[3'): volta_start = t[1]; continue
             if t == ']': volta_close = 'discontinue'; continue
             if t == '||': right_bar.append('final'); continue
@@ -234,10 +240,10 @@ def compile_piece(path, _voice=1):
                 continue
             m = REST_RE.match(t)
             if m:
-                trip, d, dots = m.groups()
+                trip, d, dots, ferm = m.groups()
                 dur = dur_of(trip, d, dots)
                 notes_xml.append(dict(rest=True, dur=dur, type=TYPE[d], dots=len(dots), trip=bool(trip),
-                                      dirs=pending_dirs)); pending_dirs = []
+                                      fermata=bool(ferm), dirs=pending_dirs)); pending_dirs = []
                 pos += dur; continue
             m = NOTE_RE.match(t)
             if not m:
@@ -246,16 +252,17 @@ def compile_piece(path, _voice=1):
             if octv is None:
                 raise SystemExit(f'{path}: measure {label_no}: octave missing in {t!r}')
             alter = {'bb': -2, 'b': -1, None: None, 'n': 0, '#': 1, '##': 2}[acc]
-            if alter is None: alter = cur_alter[step] if acc is None else 0
+            here = cur_alter.get((step, octv), cur_alter[step])  # an accidental holds for its own octave only
+            if alter is None: alter = here if acc is None else 0
             show_acc = None
-            if acc is not None or alter != cur_alter[step]:
-                if alter != cur_alter[step]:
+            if acc is not None or alter != here:
+                if alter != here:
                     show_acc = {-2: 'flat-flat', -1: 'flat', 0: 'natural', 1: 'sharp', 2: 'double-sharp'}[alter]
-            cur_alter[step] = alter
+            cur_alter[(step, octv)] = alter
             dur = dur_of(trip, d, dots)
             note_id += 1
             n = dict(rest=False, step=step, alter=alter, octave=int(octv), dur=dur, type=TYPE[d],
-                     dots=len(dots), trip=bool(trip), acc=show_acc, staccato="'" in sfx, accent='>' in sfx,
+                     dots=len(dots), trip=bool(trip), acc=show_acc, staccato="'" in sfx, accent='>' in sfx, marcato='*' in sfx,
                      tenuto='-' in sfx, fermata='^' in sfx, beamnext='=' in sfx, tie='~' in sfx, mark='!' in sfx, slur_start=bool(sl_start),
                      slur_end=bool(sl_end), dirs=pending_dirs, id=f'n{note_id}')
             pending_dirs = []
@@ -270,6 +277,7 @@ def compile_piece(path, _voice=1):
                       f'{Fraction(measure_len, DIV)}', file=sys.stderr)
 
         assign_beams(notes_xml, DIV * 4 // beat_type if beat_type == 4 else DIV * 3 // 2)
+        assign_tuplets(notes_xml)
         if not any(t == 'rest' for t in toks) and pos < measure_len and label_no == 1:
             label_no = 0  # pickup (anacrusis) is measure 0
         out.append(f'<measure number="{label_no}"' + (' implicit="yes"' if label_no == 0 else '') + '>')
@@ -308,14 +316,16 @@ def compile_piece(path, _voice=1):
         # right barline
         if volta_open and 'final' in right_bar and not (repeat_end or volta_close):
             volta_close = 'discontinue'  # an ending still open at the final barline ends there
-        if repeat_end or volta_close or volta_open and (repeat_end or volta_close) or 'final' in right_bar:
+        if repeat_times > 2: out.append(words(f'{repeat_times}x', 'above'))
+        if repeat_end or volta_close or right_bar:
             bl = '<barline location="right">'
             if repeat_end or 'final' in right_bar: bl += '<bar-style>light-heavy</bar-style>'
+            elif 'double' in right_bar: bl += '<bar-style>light-light</bar-style>'
             if volta_open and (repeat_end or volta_close):
                 typ = 'stop' if repeat_end else volta_close
                 bl += f'<ending number="{volta_open}" type="{typ}"/>'
                 volta_open = None
-            if repeat_end: bl += '<repeat direction="backward"/>'
+            if repeat_end: bl += '<repeat direction="backward"' + (f' times="{repeat_times}"' if repeat_times > 2 else '') + '/>'
             bl += '</barline>'
             out.append(bl)
         out.append('</measure>')
@@ -338,6 +348,22 @@ def compile_piece(path, _voice=1):
                           '</score-part><part-group type="stop" number="1"/></part-list>', 1)
         xml = xml.replace('</part></score-partwise>', '</part>\n' + part2 + '</score-partwise>')
     return head, xml
+
+
+def assign_tuplets(notes):
+    """The figure 3 at a triplet: groups of triplet notes and rests that fill a quarter, a half or (sixteenths) an eighth."""
+    grp, tot = [], 0
+    for n in notes:
+        if not n.get('trip'):
+            grp, tot = [], 0; continue
+        grp.append(n); tot += n['dur']
+        if tot in (DIV, 2 * DIV) or tot == DIV // 2 and len(grp) == 3:
+            grp[0]['tup'] = 'start'; grp[-1]['tup'] = 'stop'
+            grp, tot = [], 0
+
+
+def tuplet(n):
+    return f'<tuplet type="{n["tup"]}" bracket="{"no" if n.get("beam") else "yes"}"/>' if n.get('tup') else ''
 
 
 def assign_beams(notes, beat_len):
@@ -396,6 +422,8 @@ def note_xml(n, tie_stop=False):
         s = f'<note><rest/><duration>{n["dur"]}</duration><voice>1</voice><type>{n["type"]}</type>'
         s += '<dot/>' * n['dots']
         if n['trip']: s += '<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>'
+        if n.get('fermata') or n.get('tup'):
+            s += '<notations>' + tuplet(n) + ('<fermata type="upright"/>' if n.get('fermata') else '') + '</notations>'
         return s + '</note>'
     s = f'<note id="{n["id"]}"{MARK if n.get("mark") else ""}><pitch><step>{n["step"]}</step>'
     if n['alter']: s += f'<alter>{n["alter"]}</alter>'
@@ -412,11 +440,13 @@ def note_xml(n, tie_stop=False):
     nots = []
     if tie_stop: nots.append('<tied type="stop"/>')
     if n['tie']: nots.append('<tied type="start"/>')
+    if n.get('tup'): nots.append(tuplet(n))
     if n['slur_start']: nots.append('<slur type="start" number="1"/>')
     if n['slur_end']: nots.append('<slur type="stop" number="1"/>')
     arts = []
     if n['staccato']: arts.append('<staccato/>')
     if n['accent']: arts.append('<accent/>')
+    if n.get('marcato'): arts.append('<strong-accent type="up"/>')
     if n['tenuto']: arts.append('<tenuto/>')
     if n.get('breath'): arts.append('<breath-mark/>')
     if arts: nots.append('<articulations>' + ''.join(arts) + '</articulations>')

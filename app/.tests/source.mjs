@@ -89,7 +89,7 @@ const opened = await page.evaluate(() => ({ sel: document.querySelector('#piece'
 check(opened.sel === '095-melodie-van-de-taiga' && opened.q === '' && opened.hidden && opened.title.includes('taiga'), `zoeken op "95" + Enter opent de taiga (${opened.sel})`)
 await page.click('#searchBtn'); await page.fill('#q', 'zzzz'); await page.waitForTimeout(200)
 check((await page.textContent('#qResults')).includes('Geen stuk gevonden'), 'zoeken op iets onbekends meldt "Geen stuk gevonden"')
-await page.fill('#q', '83'); await page.waitForTimeout(200); await page.click('#qResults .it'); await page.waitForTimeout(1200)
+await page.fill('#q', 'hittegolf'); await page.waitForTimeout(200); await page.click('#qResults .it'); await page.waitForTimeout(1200)
 check((await page.inputValue('#piece')) === '083-hittegolf', 'tik op een resultaat opent dat stuk')
 // status per piece: set by hand, shown in the list
 await page.click('#statusBtn'); await page.click('#pop-status .stsel button[data-v="2"]')

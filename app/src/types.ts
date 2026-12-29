@@ -17,6 +17,8 @@ export interface Measure {
   length: string // quarters, as fraction string ("3", "3/2")
   beatsActual: number
   pickup: boolean
+  /** a quarter lasts this much of a quarter of the piece's tempo ('2/3': dotted quarter = quarter, header equalbeat) */
+  stretch?: string
   fill?: boolean // to be filled in by the player (a solo of your own, SPEC §4.16)
 }
 
@@ -88,6 +90,8 @@ export interface Piece {
   playOrder: number[]
   phrases: Phrase[]
   audio: { file: string; timemap?: TimeMap } | null
+  /** semitones between the printed notes and the book track (-2: the track asks to start a tone lower) */
+  trackTranspose?: number | null
 }
 
 export interface IndexEntry {

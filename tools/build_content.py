@@ -60,7 +60,9 @@ def parse_musicxml(path, part_no=0):
             rep = bl.find('repeat')
             if rep is not None:
                 if rep.get('direction') == 'forward': mi['repeatStart'] = True
-                else: mi['repeatEnd'] = True
+                else:
+                    mi['repeatEnd'] = True
+                    if rep.get('times'): mi['repeatTimes'] = int(rep.get('times'))  # "4x"
             end = bl.find('ending')
             if end is not None and end.get('type') == 'start':
                 mi['ending'] = [int(x) for x in end.get('number').split(',')]
@@ -94,7 +96,7 @@ def parse_musicxml(path, part_no=0):
             n = dict(id=el.get('id'), measure=idx, pos=str(Fraction(pos, div)), dur=str(Fraction(dur, div)),
                      step=step, alter=alter, octave=octave, midi=midi,
                      accidental=el.find('accidental').text if el.find('accidental') is not None else None,
-                     staccato='staccato' in arts, accent='accent' in arts, tenuto='tenuto' in arts,
+                     staccato='staccato' in arts, accent='accent' in arts or 'strong-accent' in arts, tenuto='tenuto' in arts,
                      breath='breath-mark' in arts,
                      tieStart=any(t.get('type') == 'start' for t in el.findall('tie')),
                      tieStop=any(t.get('type') == 'stop' for t in el.findall('tie')),
@@ -139,7 +141,7 @@ def play_order(measures):
     """Sequence of measure indices as performed (repeats, voltas, D.S./D.C., Coda, Fine)."""
     n = len(measures)
     order, i, rs, pass_no, jumped, again = [], 0, 0, 1, False, False  # again: repeats played after the jump
-    repeated = set()
+    repeated = {}  # measure with :| -> how many times it was taken
     segno = next((m['idx'] for m in measures if m['segno']), 0)
     coda = next((m['idx'] for m in measures if m['coda']), None)
     guard = 0
@@ -159,8 +161,8 @@ def play_order(measures):
             i = coda; continue
         if jumped and m['fine']:
             break
-        if m['repeatEnd'] and (not jumped or again) and i not in repeated:
-            repeated.add(i); pass_no += 1; i = rs; continue
+        if m['repeatEnd'] and (not jumped or again) and repeated.get(i, 0) < m.get('repeatTimes', 2) - 1:
+            repeated[i] = repeated.get(i, 0) + 1; pass_no += 1; i = rs; continue
         if m['jump'] and not jumped:
             jumped = True
             again = bool(m.get('jumpRepeats'))
@@ -221,7 +223,24 @@ def _contains(big, small):
     return any(big[i:i + len(small)] == small for i in range(len(big) - len(small) + 1))
 
 
+TEMPO_WORDS = {'lento': 60, 'adagio': 66, 'andante': 84, 'moderato': 100, 'allegro': 120, 'vivace': 132, 'presto': 152,
+               'swing': 120, 'shuffle': 120, 'rock': 116, 'sostenuto': 76}
+
+
+def word_tempo(head):
+    """Quarters per minute for a piece without track and without a printed number, from its tempo word (else None)."""
+    t = next((v for w, v in TEMPO_WORDS.items() if w in head.get('tempotext', '').lower()), None)
+    if t and head.get('time', '4/4').endswith('/8'): t = round(t * 1.2)  # felt in dotted quarters
+    return t
+
+
 def timemap(mp3, measures, order, sync):
+    # everything measured with tools/syncfit.py: no beat tracking needed
+    if len(sync.get('overrides', {})) == len(order) and sync.get('beatPeriod') and sync.get('countInStart') is not None and sync.get('end'):
+        unit = 4 / measures[order[0]]['beatType']
+        return dict(countIn=dict(start=sync['countInStart'], beats=sync['countInBeats']), beatPeriod=sync['beatPeriod'],
+                    bpm=round(60 / sync['beatPeriod'] * unit, 1), starts=[sync['overrides'][str(k)] for k in range(len(order))], end=sync['end'])
+    print(f'  LET OP: {os.path.basename(mp3)}: tijdskaart onvolledig ({len(sync.get("overrides", {}))} van {len(order)} maten), beat-tracking')
     import librosa, numpy as np
     y, sr = librosa.load(mp3, sr=22050, mono=True)
     oenv = librosa.onset.onset_strength(y=y, sr=sr)
@@ -250,8 +269,10 @@ def timemap(mp3, measures, order, sync):
     count_start = float(bt[first]) if len(bt) > first else 0.0
     if sync.get('countInStart') is not None:
         count_start = float(sync['countInStart'])
+    # bpm = quarters per minute (the app's tempo); beatPeriod = one beat of the time signature (an eighth in 6/8)
+    unit = 4 / measures[order[0]]['beatType']
     return dict(countIn=dict(start=round(count_start, 3), beats=count_in),
-                beatPeriod=round(period, 4), bpm=round(60 / period, 1), starts=starts,
+                beatPeriod=round(period, 5), bpm=round(60 / period * unit, 1), starts=starts,
                 end=end if end else round(starts[-1] + period * measures[order[-1]]['beatsActual'], 3))
 
 
@@ -276,12 +297,17 @@ def main():
             shutil.copy(xml_path, os.path.join(ROOT, 'content', deel, 'xml', pid + '.musicxml'))
         measures, notes = parse_musicxml(xml_path)
         order = play_order(measures)
+        if head.get('equalbeat', '').lower() in ('yes', 'ja'):
+            # "quarter = dotted quarter" at a change between 2/4 and 6/8: a measure of 6/8 lasts as long as one of 2/4
+            for m in measures:
+                if m['beatType'] == 8 and m['beats'] % 3 == 0: m['stretch'] = '2/3'
         piece = dict(id=pid, title=head.get('title'), deel=deel_no(deel), les=int(head['les']),
                      track=int(head['track']) if head.get('track') else None, page=int(head.get('page', 0)) or None,
                      type=head.get('type', 'melodie'), composer=head.get('composer'),
                      key=int(head.get('key', 0)), time=head.get('time', '4/4'),
-                     tempo=float(head['tempo']) if head.get('tempo') else None,
+                     tempo=float(head['tempo']) if head.get('tempo') else word_tempo(head) if not head.get('track') else None,
                      newNotes=[s.strip() for s in head.get('newnotes', '').split(',') if s.strip()],
+                     trackTranspose=int(head['tracktranspose']) if head.get('tracktranspose') else None,  # the track is in another key than the staff
                      tones=[s.strip() for s in head.get('tones', '').replace(',', ' ').split() if s.strip()],
                      exercises=[s.strip() for s in head.get('exercise', '').replace(',', ' ').split() if s.strip()],
                      partner=parse_musicxml(xml_path, 1)[1],  # the other voice of a duet (or None)

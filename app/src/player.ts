@@ -1,5 +1,6 @@
 import { midiToHz, sounding } from './music'
 import type { VisTick } from './beats'
+import { TrackDeck } from './track'
 import { buildTimeline, type Timeline } from './timeline'
 import { frac, type Piece } from './types'
 
@@ -64,7 +65,7 @@ function leadBeatsOf0(P: Piece): number {
 
 export class Player {
   ctx: AudioContext | null = null
-  private audio = new Audio()
+  private deck = new TrackDeck()
   private timer: number | null = null
   private raf: number | null = null
   private tl!: Timeline
@@ -74,7 +75,10 @@ export class Player {
   private o!: PlayOptions
   // synth mode
   private t0 = 0 // ctx time of slice start (quarter 0)
-  private spq = 0.5 // seconds per quarter (after tempo)
+  private spq = 0.5 // seconds per quarter (after tempo), the basic tempo of the piece
+  /** the measures of the slice in seconds from its start (after tempo): follows the recording, see buildTempoMap() */
+  private cspq = 0.5 // seconds per quarter of the count-in
+  private secs: { t: number; len: number; s: number; d: number }[] = []
   private nextNote = 0
   private nextBar = 0
   private nextRhythm = 0
@@ -87,13 +91,6 @@ export class Player {
   private trackLoopEnd = 0
   private scheduled = new Set<string>()
   private master: GainNode | null = null
-  // the book track also goes through the AudioContext: then it leaves the device along the same path (and with the
-  // same delay) as the clicks and the generated trumpet; through the <audio> element alone, a tablet or a Bluetooth
-  // speaker can add a delay of its own to the track only
-  private trackGain: GainNode | null = null
-  // smoothed track clock: audio.currentTime is coarse and jittery (tens of ms); clicks, trumpet and cursor follow a
-  // steady line through the context clock that slowly follows currentTime (and jumps on a seek or a stall)
-  private anchor: { ctx: number; track: number; rate: number } | null = null
   /** decoded recordings per set and sounding pitch */
   private samples = new Map<string, AudioBuffer | Promise<AudioBuffer | null> | null>()
   state: PlayState = { playing: false, k: 0, noteId: null, counting: false }
@@ -102,11 +99,6 @@ export class Player {
   onClock: ((q: number | null) => void) | null = null // every frame while "playing": quarter position for the visible metronome
   /** Ticks of the slice being played, including the count-in (negative t). */
   visTicks: VisTick[] = []
-
-  constructor() {
-    this.audio.preload = 'auto'
-    ;(this.audio as any).preservesPitch = true
-  }
 
   /**
    * Load the recordings of a set (in the background; until a note is there, the generated sound plays it).
@@ -127,32 +119,34 @@ export class Player {
     await Promise.all(jobs)
   }
 
-  private ensureCtx() {
+  /** The context exists as soon as a piece is shown (still silent), so that the track is decoded before the first play. */
+  private makeCtx(): AudioContext {
     if (!this.ctx) {
       this.ctx = new AudioContext({ latencyHint: 'interactive' })
       this.master = this.ctx.createGain()
       this.master.gain.value = 0.9
       this.master.connect(this.ctx.destination)
-      try {
-        const src = this.ctx.createMediaElementSource(this.audio)
-        this.trackGain = this.ctx.createGain()
-        src.connect(this.trackGain)
-        this.trackGain.connect(this.ctx.destination)
-      } catch { this.trackGain = null }
+      this.deck.attach(this.ctx)
     }
-    if (this.ctx.state === 'suspended') this.ctx.resume()
     return this.ctx
+  }
+
+  private ensureCtx() {
+    const ctx = this.makeCtx()
+    if (ctx.state === 'suspended') void ctx.resume()
+    return ctx
   }
 
   setPiece(piece: Piece) {
     this.stop()
     this.piece = piece
     // the same track again (a solo was edited): do not load it anew
-    if (piece.audio && !this.audio.src.endsWith(piece.audio.file)) this.audio.src = piece.audio.file
+    if (piece.audio) { this.makeCtx(); this.deck.setUrl(piece.audio.file) }
   }
 
   get bpm(): number {
-    return this.piece.tempo ?? this.piece.audio?.timemap?.bpm ?? 90
+    // the tempo of the recording (in quarters) goes before the one printed in the book
+    return this.piece.audio?.timemap?.bpm ?? this.piece.tempo ?? 90
   }
 
   canUseTrack(): boolean {
@@ -194,18 +188,7 @@ export class Player {
   update(o: Partial<PlayOptions>) {
     if (!this.o) return
     Object.assign(this.o, o)
-    if (o.tempo !== undefined && this.wants().track) { this.audio.playbackRate = Math.max(0.5, this.o.tempo); this.anchor = null }
-  }
-
-  /** Track position (s) on the smoothed track clock. */
-  private trackNow(): number {
-    const a = this.audio, meas = a.currentTime, rate = a.playbackRate, now = this.ctx!.currentTime
-    const an = this.anchor
-    if (!an || a.paused || an.rate !== rate) { this.anchor = { ctx: now, track: meas, rate }; return meas }
-    const err = meas - (an.track + (now - an.ctx) * rate)
-    if (Math.abs(err) > 0.12) { this.anchor = { ctx: now, track: meas, rate }; return meas }
-    an.track += err * 0.05
-    return an.track + (now - an.ctx) * rate
+    if (o.tempo !== undefined && this.wants().track) this.deck.setRate(Math.max(0.5, this.o.tempo))
   }
 
   /** How far the sound that is heard now lags behind the context clock (s). */
@@ -218,8 +201,7 @@ export class Player {
     if (this.timer) clearInterval(this.timer)
     if (this.raf) cancelAnimationFrame(this.raf)
     this.timer = this.raf = null
-    this.audio.pause()
-    this.anchor = null
+    this.deck.stop()
     this.scheduled.clear()
     if (this.state.playing) {
       this.state = { playing: false, k: this.state.k, noteId: null, counting: false }
@@ -241,9 +223,9 @@ export class Player {
     if (!this.tl || !this.state.playing) return { q: null, counting: false }
     const u = this.tl.measures[0].beatUnit
     if (this.wants().track) {
-      if (this.audio.paused) return { q: null, counting: false }
+      if (!this.deck.running) return { q: null, counting: false }
       // what is heard now: through the context, the track lags its own position by the output latency
-      const cur = this.trackNow() - (this.trackGain ? this.outLag() * this.audio.playbackRate : 0)
+      const cur = this.deck.now() - (this.deck.throughContext ? this.outLag() * this.deck.speed : 0)
       if (cur < this.trackTimeOf(this.a) && !this.counts()) {
         // a repeat without count-in starts a hair before the phrase: not a count-in
         const s0 = this.tl.measures[0], ts = this.trackTimeOf(s0.k), te = this.trackTimeOf(s0.k + 1)
@@ -272,7 +254,7 @@ export class Player {
       return { q: s.t + Math.min(1, (cur - ts) / (te - ts)) * s.len, counting: false }
     }
     // what is audible now lags the context clock by the output latency
-    const q = (this.ctx!.currentTime - this.outLag() - this.t0) / this.spq
+    const q = this.qAt(this.ctx!.currentTime - this.outLag() - this.t0)
     return { q, counting: q < 0 && this.counts() } // the gap before a repeat is no count-in
   }
 
@@ -355,10 +337,49 @@ export class Player {
   }
 
   // ---------------- synth mode ----------------
+  /**
+   * Without the track the generated trumpet, the clicks and the cursor take the tempo of the recording, measure by
+   * measure: a rit., a fermata, a new tempo or a change from 6/8 to 2/4 sounds as on the CD. Without a recording:
+   * one steady tempo.
+   */
+  private buildTempoMap() {
+    const tm = this.piece.audio?.timemap
+    let s = 0
+    this.secs = this.tl.measures.map((m) => {
+      const d = tm && tm.starts.length === this.piece.playOrder.length
+        ? (this.trackTimeOf(m.k + 1) - this.trackTimeOf(m.k)) / this.o.tempo : m.len * this.spq * frac(this.piece.measures[this.piece.playOrder[m.k]].stretch ?? '1')
+      const x = { t: m.t, len: m.len, s, d }
+      s += d
+      return x
+    })
+  }
+  /** Seconds from the start of the slice at a quarter position (negative: in the count-in). */
+  private secAt(q: number): number {
+    if (q < 0 || !this.secs.length) return q * this.cspq
+    let x = this.secs[0]
+    for (const y of this.secs) if (y.t <= q + 1e-9) x = y
+    return x.s + ((q - x.t) / x.len) * x.d
+  }
+  /** The reverse of secAt. */
+  private qAt(sec: number): number {
+    if (sec < 0 || !this.secs.length) return sec / this.cspq
+    let x = this.secs[0]
+    for (const y of this.secs) if (y.s <= sec + 1e-9) x = y
+    return x.t + ((sec - x.s) / x.d) * x.len
+  }
+  /** Seconds per quarter of the count-in: from the start that of the recording, else that of the first measure. */
+  private countSpq(): number {
+    const tm = this.piece.audio?.timemap, f = this.tl.measures[0]
+    if (tm && this.a === 0) return tm.beatPeriod / f.beatUnit / this.o.tempo
+    return this.secs.length ? this.secs[0].d / this.secs[0].len : this.spq
+  }
+
   private startSynth(at: number) {
-    this.spq = 60 / (this.bpm * this.o.tempo) * 1 // quarter-based tempo
+    this.spq = 60 / (this.bpm * this.o.tempo)
+    this.buildTempoMap()
     const f = this.tl.measures[0]
-    const beatSec = this.spq * f.beatUnit
+    this.cspq = this.countSpq()
+    const beatSec = this.cspq * f.beatUnit
     this.t0 = at
     if (this.counts()) {
       // a click on every beat of the count-in, even with the bar click off (it is the count-in)
@@ -372,36 +393,37 @@ export class Player {
 
   /** The timeline being played (quarters from the start of the slice) and the seconds per quarter. */
   get timeline(): Timeline | null { return this.state.playing ? this.tl : null }
-  get secPerQuarter(): number { return this.spq }
+  get secPerQuarter(): number { return 60 / (this.bpm * this.o.tempo) }
 
   private tick() {
     if (!this.ctx) return
     if (this.wants().track) return this.tickTrack()
     const until = this.ctx.currentTime + LOOKAHEAD
     const tl = this.tl
-    while (this.nextNote < tl.notes.length && this.t0 + tl.notes[this.nextNote].t * this.spq < until) {
+    const spqOf = (n: { t: number; dur: number }) => (this.secAt(n.t + n.dur) - this.secAt(n.t)) / n.dur
+    while (this.nextNote < tl.notes.length && this.t0 + this.secAt(tl.notes[this.nextNote].t) < until) {
       const n = tl.notes[this.nextNote++]
       if (n.attack && this.wants().synth) {
-        if (this.piece.type === 'klapduet') this.clap(this.t0 + n.t * this.spq, true) // your own voice: a brighter clap
-        else this.playNote(this.t0 + n.t * this.spq, n)
+        if (this.piece.type === 'klapduet') this.clap(this.t0 + this.secAt(n.t), true) // your own voice: a brighter clap
+        else this.playNote(this.t0 + this.secAt(n.t), n, spqOf(n))
       }
     }
-    while (this.nextPartner < this.partnerNotes.length && this.t0 + this.partnerNotes[this.nextPartner].t * this.spq < until) {
+    while (this.nextPartner < this.partnerNotes.length && this.t0 + this.secAt(this.partnerNotes[this.nextPartner].t) < until) {
       const n = this.partnerNotes[this.nextPartner++]
       if (!n.attack || !this.o.partner) continue
-      if (this.piece.type === 'klapduet') this.clap(this.t0 + n.t * this.spq)
-      else this.playNote(this.t0 + n.t * this.spq, n, this.spq, this.o.partnerVolume ?? 0.7, true)
+      if (this.piece.type === 'klapduet') this.clap(this.t0 + this.secAt(n.t))
+      else this.playNote(this.t0 + this.secAt(n.t), n, spqOf(n), this.o.partnerVolume ?? 0.7, true)
     }
-    while (this.nextBar < tl.barTicks.length && this.t0 + tl.barTicks[this.nextBar].t * this.spq < until) {
+    while (this.nextBar < tl.barTicks.length && this.t0 + this.secAt(tl.barTicks[this.nextBar].t) < until) {
       const b = tl.barTicks[this.nextBar++]
       // intro rests are counted audibly even with the bar click off (nothing else sounds there)
-      if (this.o.barClick || b.intro) this.click(this.t0 + b.t * this.spq, 'bar', b.accent, !!b.intro)
+      if (this.o.barClick || b.intro) this.click(this.t0 + this.secAt(b.t), 'bar', b.accent, !!b.intro)
     }
-    while (this.nextRhythm < tl.rhythmTicks.length && this.t0 + tl.rhythmTicks[this.nextRhythm].t * this.spq < until) {
+    while (this.nextRhythm < tl.rhythmTicks.length && this.t0 + this.secAt(tl.rhythmTicks[this.nextRhythm].t) < until) {
       const r = tl.rhythmTicks[this.nextRhythm++]
-      if (this.o.rhythmClick) this.click(this.t0 + r.t * this.spq, 'rhythm', false)
+      if (this.o.rhythmClick) this.click(this.t0 + this.secAt(r.t), 'rhythm', false)
     }
-    const endT = this.t0 + tl.total * this.spq
+    const endT = this.t0 + this.secAt(tl.total)
     if (this.ctx.currentTime >= endT) {
       if (this.o.loop) {
         this.pass++
@@ -525,14 +547,11 @@ export class Player {
     // or one measure of the track before a phrase
     this.trackLoopStart = this.trackLead()
     this.trackLoopEnd = this.trackTimeOf(this.b + 1)
-    this.audio.playbackRate = Math.max(0.5, this.o.tempo)
     // with the generated trumpet on top, the track (accompaniment and its own trumpet) steps back a little
     const vol = Math.min(1, this.o.synthVolume * (this.wants().synth ? 0.7 : 1))
-    if (this.trackGain) { this.trackGain.gain.value = vol; this.audio.volume = 1 } else this.audio.volume = vol
-    this.audio.currentTime = this.trackLoopStart
-    this.anchor = null
+    this.deck.volume = vol
     this.scheduled.clear()
-    void this.audio.play()
+    this.deck.start(this.trackLoopStart, Math.max(0.5, this.o.tempo))
   }
 
   /** Where the track starts this pass: the count-in of the recording, the bar(s) before a phrase, or the phrase itself. */
@@ -561,21 +580,20 @@ export class Player {
 
   private tickTrack() {
     const ctx = this.ctx!
-    let cur = this.audio.paused ? this.audio.currentTime : this.trackNow()
-    if (cur >= this.trackLoopEnd - 0.01 || this.audio.ended) {
+    if (!this.deck.running && !this.deck.ended) return
+    let cur = this.deck.now()
+    if (cur >= this.trackLoopEnd - 0.01 || this.deck.ended) {
       if (this.o.loop) {
         this.pass++
         this.trackLoopStart = this.trackLead()
         this.visTicks = this.buildVisTicks(true)
         this.onLoop?.()
-        this.audio.currentTime = cur = this.trackLoopStart
-        this.anchor = null
+        cur = this.trackLoopStart
+        this.deck.start(cur, Math.max(0.5, this.o.tempo))
         this.scheduled.clear()
-        if (this.audio.paused) void this.audio.play()
       } else { this.stop(); return }
     }
-    if (this.audio.paused) return
-    const rate = this.audio.playbackRate
+    const rate = this.deck.speed
     const horizon = cur + LOOKAHEAD * rate
     const sched = (key: string, trackT: number, kind: 'bar' | 'rhythm', accent: boolean, force = false) => {
       if (trackT < cur || trackT > horizon || this.scheduled.has(key)) return
@@ -619,7 +637,8 @@ export class Player {
         if (t1 < cur - 0.03 || t1 > horizon) return
         this.scheduled.add(`s${i}`)
         const seconds = Math.max(0.06, (t2 - t1) / rate)
-        this.playNote(ctx.currentTime + (t1 - cur) / rate, n, seconds / n.dur)
+        const shift = this.piece.trackTranspose ?? 0 // the track is in another key than the staff
+        this.playNote(ctx.currentTime + (t1 - cur) / rate, shift ? { ...n, midi: n.midi + shift } : n, seconds / n.dur)
       })
     }
   }

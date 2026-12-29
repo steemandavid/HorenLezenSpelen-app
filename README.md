@@ -25,7 +25,12 @@ tools/hls2musicxml.py        .hls -> MusicXML 4.0
 tools/build_content.py       bouwt de app-content: MusicXML + JSON (noten, speelvolgorde, zinnen, tijdskaart) + kopieert mp3
 tools/headpitch.py           hulp bij omzetten: toonhoogte van losse nootkoppen op een (scheve) foto
 tools/notescan.py            hulp bij omzetten: zoekt alle nootkoppen van één notenbalkregel op een foto en geeft hun geschreven toonhoogte (met een plaatje met nummers)
-tools/trackcheck.py          controle van een stuk met track tegen de mp3 (afteltikken, maatbegins, toonhoogtes) en schrijft `content/deel1/sync/NNN.json`
+tools/syncfit.py             DE meter voor de tijdskaarten: zoekt de afteltikken in de mp3, het begin van maat 1, het (vaste) tempo en het verloop, controleert lengte, herhalingen en melodie, en schrijft met `--write` `content/deelN/sync/NNN.json`
+tools/bpcache.py             noten uit de mp3's (basic-pitch, `tools/.venv-scan`), bewaard in `content/work/bp/` voor syncfit.py
+tools/tempofind.py           zoekt tempo en begin als een track geen (gewone) afteltikken heeft
+tools/audiohints.py          per stuk een lijstje noten waar de opname iets anders laat horen (hulp bij het nakijken)
+tools/compare_sheets.py      bladen "BOEK boven APP" per notenbalk (`content/work/review/`), om een stuk na te kijken tegen de scan
+tools/trackcheck.py          oudere controle van één stuk tegen de mp3 (toonhoogtes per noot); niet meer gebruiken met `--write`
 content/deel1/lessen.json    per les: nieuwe noten, begrippen (lesintro + woordenlijst)
 app/                         de app (Vite + TypeScript, Verovio voor de notatie)
 app/src/main.ts              oefenscherm + tabbladen; planner.ts (weekplan-logica), today.ts (tab Vandaag), lesson.ts (tab Les), beats.ts (zichtbare tellen op de notenbalk)
@@ -147,10 +152,10 @@ exercise: kommas      # wat het boek vraagt: notennamen (noem de notennamen) of 
 ```
 
 - Noot: `Toon[♯/♭]Octaaf:duur` met duur `w h q e s`, punten `.`, triool `t` (`te`). Rust: `r:q`.
-- Achter de duur: `'` staccato, `>` accent, `-` tenuto, `^` fermate, `~` overbinding, `=` waardestreep naar de volgende noot (anders per tel gegroepeerd), `!` gemarkeerde noot (met `exercise: oplossing` het antwoord, anders een dikke noot).
+- Achter de duur: `'` staccato, `>` accent, `-` tenuto, `^` fermate (ook op een rust: `r:h^`), `*` marcato (dakje), `~` overbinding, `=` waardestreep naar de volgende noot (anders per tel gegroepeerd), `!` gemarkeerde noot (met `exercise: oplossing` het antwoord, anders een dikke noot).
 - Kop: `type: klapoefening` (ritme op één lijn) of `type: luisterquiz` (geen cursor), beide standaard met enkel de boek-track; `showtime: no` verbergt de maatsoort; `exercise: oplossing` geeft de optie Oplossing (SPEC §4.11, `app/src/special.ts`).
 - `(` voor een noot = legatoboog begint, `)` erna = boog eindigt. `,` = ademhalingskomma.
-- `p mp mf f ff pp cresc dim rit "tekst"`, `|: :|`, `[1 [2 ]`, `segno tocoda coda fine ds-al-coda ds-al-fine dc-al-coda dc-al-fine` (met `-rep` erachter, bv. `ds-al-coda-rep`: na de sprong worden herhalingen en volta's opnieuw gespeeld, "met herhaling"), `||` slotstreep, `//` nieuwe notenbalk (boekindeling), altijd binnen een maatregel (`| // ...`): een regel die niet met `|` begint wordt genegeerd. Een volta mag meer maten beslaan; ze loopt tot `:|`, `]` of de slotstreep. Meerdere maten rust: `rest:N`, eventueel met `Intro` of een `"tekst"`. Toonsoortwissel vanaf een maat: `key:N` in die maat (N = aantal kruisen, negatief voor mollen); maatsoortwissel: `time:3/4`. `rest:N "solo"` maakt N maten om zelf in te vullen (solo-editor, SPEC §4.16: in de JSON `fill: true`).
+- `p mp mf f ff pp cresc dim rit "tekst"`, `|: :|`, `[1 [2 ]`, `segno tocoda coda fine ds-al-coda ds-al-fine dc-al-coda dc-al-fine` (met `-rep` erachter, bv. `ds-al-coda-rep`: na de sprong worden herhalingen en volta's opnieuw gespeeld, "met herhaling"), `||` slotstreep, `dbl` dubbele maatstreep midden in het stuk (ook op een `rest:N`-regel), `:|x4` vier keer spelen in plaats van twee, `//` nieuwe notenbalk (boekindeling), altijd binnen een maatregel (`| // ...`): een regel die niet met `|` begint wordt genegeerd. Een volta mag meer maten beslaan; ze loopt tot `:|`, `]` of de slotstreep. Meerdere maten rust: `rest:N`, eventueel met `Intro` of een `"tekst"`. Toonsoortwissel vanaf een maat: `key:N` in die maat (ook op een `rest:N`-regel) (N = aantal kruisen, negatief voor mollen); maatsoortwissel: `time:3/4`. `rest:N "solo"` maakt N maten om zelf in te vullen (solo-editor, SPEC §4.16: in de JSON `fill: true`).
 - Voortekens schrijf je zoals ze klinken in de toonsoort (`Eb4` in Es groot): het script bepaalt zelf of er een voorteken getekend moet worden. Een opmaat wordt automatisch maat 0.
 
 ## Fase 0 (proef): resultaten, 2026-12-13
@@ -174,8 +179,20 @@ Zonder PDF gaan de stukken vanaf foto's (liggen in de privé-repo onder `bron/fo
 1. `tools/.venv/bin/python tools/notescan.py FOTO x0 y0 x1 y1 --out PLAATJE.png` per notenbalkregel (kader als breuk van de afbeelding, 0..1, één regel per keer). Het zoekt de nootkoppen en geeft links naar rechts de geschreven toonhoogte (zonder voortekening: C, niet Cis/Bes), met een plaatje waar de koppen genummerd zijn. Valse treffers (sleutel, potloodcijfers, titelletters) herken je aan hun plaats; holle koppen (halve/hele noten) staan als `hollow`.
 2. Ritme, punten, bogen, maatstrepen en tekens lees je zelf van een vergroting. Let op: een streek omhoog rechts van een lage noot is een stam, geen maatstreep; een punt onder de noot is staccato, een punt rechts erna verlengt.
 3. Schrijf het stuk als `content/deel1/src/<id>.hls`. Id met track: `NNN-slug.hls`; zonder track: `p<bladzijde>-<n>-slug.hls`. Boog: `(E4:e G4:e)` aan de noten vast, herhalingseinde `:|`, slotstreep `||`, en `coda` op de regel van de eerste codamaat.
-4. Met track: `tools/.venv/bin/python tools/build_content.py deel1 --no-sync`, dan `tools/trackcheck.py <id> --write`, dan `tools/build_content.py deel1`. Controleer de regel met bpm, het aantal afteltikken en de eindtijd tegen de lengte van de mp3. De toonhoogtecontrole is een hulpmiddel: door de begeleiding geeft ze ook op goede noten "TOON?"; een cleantje `gehoord` dat klopt is een bevestiging.
+4. Met track: `tools/.venv/bin/python tools/build_content.py deel1 --no-sync`, dan `tools/.venv-scan/bin/python tools/bpcache.py deel1`, dan `tools/.venv/bin/python -W ignore tools/syncfit.py <id> --write`, dan `tools/build_content.py deel1`. Zie "Tijdskaarten".
 5. Stuk zonder track bouwt mee; in de app daarna naast de foto houden.
+
+## Tijdskaarten (2026-12-29)
+
+Zo zijn de tracks gemaakt, en daar steunt `tools/syncfit.py` op:
+
+- Het aftellen is altijd hetzelfde klankmonster en duurt 2 maten min de opmaat (4/4: half half kwart kwart kwart kwart; 2/4: 4 maten; 3/4: 6 kwarten; 6/8: 12 achtsten). Maat 1 begint precies één tel na de laatste tik.
+- Bijna elke track heeft een vast tempo in hele bpm. Dan is de tijdskaart een rechte lijn, anders volgt het script de aanzetten.
+- Na een wijziging in maten, herhalingen of sprongen: eerst `build_content.py`, dan `syncfit.py ID` lezen, dan `--write`, dan weer `build_content.py`. De build waarschuwt "LET OP: tijdskaart onvolledig" als het aantal maten niet klopt.
+- Meldingen: `EINDE?` (laatste noot valt niet op het einde van de muziek: maat, intro, solo of herhaling te veel of te weinig), `HERHALING?` (de tweede keer lijkt meer op een andere plaats), `MELODIE?` (zwakke aanwijzing: veel tracks zijn enkel begeleiding), `AFTELLEN?`.
+- Uitzonderingen met de hand: `--count-in N --bpm KWARTEN --m1 SECONDEN`, `--anchors "maat=seconde,..."`, `--line` (vast tempo afdwingen), `--dp` (volgen). Voorbeelden staan in het commentaar van de sync-bestanden.
+- Kopregels: `equalbeat: yes` (kwart = gepunteerde kwart bij wissels 2/4 en 6/8), `tracktranspose: -2` (de track staat in een andere toonsoort dan de noten; de trompet speelt met de track mee in die van de track).
+- Of het in de app echt gelijk loopt, meet `app/.tests/avsync.mjs` (`PIECES=id,id`, dev-server op 5180): de klikken en noten tegen de klok van de track. Aan 100 % tempo speelt `app/src/track.ts` de track als gedecodeerde buffer op de klok van de AudioContext (op enkele ms juist); bij een ander tempo via het `<audio>`-element, dat de toonhoogte behoudt.
 
 ## V1 zonder PDF (2026-12-13)
 

@@ -1,5 +1,27 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-29 (19): volledige review van alle oefeningen: partituren, synchronisatie, aftellen
+
+### Aanleiding
+David meldde bij Donna Donna, Tjap-tjoi en Scarborough Fair dat het aftellen niet klopte, en vermoedde een algemeen probleem. Dat klopte: het zat in de meting, niet in die drie stukken.
+
+### Oorzaken en oplossing
+- **Aftellen en begin van maat 1.** Het vorige meetscript gokte het aantal afteltikken en gaf lege intromaten allemaal dezelfde starttijd. Nieuw script `tools/syncfit.py` zoekt de echte afteltikken in de opname en rekent van daaruit; het controleert ook of het einde, de herhalingen en de melodie passen. De tijdskaarten van zowat alle stukken met een track zijn daarmee opnieuw gemaakt (README "Tijdskaarten").
+- **Tempo van de trompet zonder track.** In 6/8, 3/8 en 7/8 speelde ze twee keer te snel en in 2/2 twee keer te traag. Verbeterd; ze volgt nu ook tempowissels.
+- **Track, klikken en trompet samen.** De track startte telkens 5 tot 30 ms naast de klikken. Aan 100 % tempo loopt hij nu op dezelfde klok (gemeten: hoogstens 3 ms verschil).
+- **Partituren.** Alle lessen van deel 1, 2 en 3 zijn balk voor balk naast de scan gelegd. Verbeterd: verkeerde noten en voortekeningen, vergeten intro's en solomaten, volta's en sprongen, bogen, articulatie, dynamiek. Voorbeelden: Wilde Havanna (2 mollen te veel), Vliegeren (1 mol te weinig), Tango amoroso, Michael row the boat, Let's go, Black Diamond (solo 1 maat in plaats van 8), Kerry Dance (intro ontbrak), Jive at five.
+- **Tracks bij het verkeerde stuk.** Track 83 (deel 1) en track 60 (deel 2) horen bij een echo-oefening, niet bij Hittegolf en De plaaggeest. Die echo's staan nu in de app.
+- **Ontbrekende stukken toegevoegd**, onder andere de extra ritme-oefeningen van blz. 54, Happy Bicycle, Duettissimo, drie klapduetten en Welke kleur mineur?. Aria en menuet (deel 3) is gesplitst: het boek heeft er twee tracks voor.
+- **Notatie:** marcato (dakje), dubbele maatstreep, "4x" herhalen, fermate op een rust, het cijfer 3 bij triolen, kruis of mol per octaaf, toonsoortwissel op een rustmaat.
+
+### Door David na te kijken
+- Morgenstimmung (deel 1, blz. 19): het boek drukt er dezelfde noten als bij Ribeira vai cheia, terwijl track 39 de echte Morgenstimmung laat horen. Waarschijnlijk een drukfout. De noten staan zoals in het boek; de track is van het stuk losgemaakt, want samen klinkt dat vals.
+- Fata morgana (deel 2): het boek vraagt met de mp3 op sol te beginnen. De noten staan zoals gedrukt (la); speelt de trompet met de track mee, dan klinkt ze een toon lager.
+- Solomaten waarvan het boek geen aantal drukt, afgeleid uit de lengte van de opname: Tel en bel (11), Power Zone (15), Sprookje uit Ierland (15), Snowboard (14), Black Diamond.
+- Beluisteren, want met de hand of met een volgend tempo gezet: Melodie uit Hongarije (accelerando), The Breeze, Kerry Dance, Menuet (deel 3), Pa-ta-te-ke, Twee keer drie is negen, Herfsttijd (deel 2).
+- Sweet Love Song en Second-hand Blues: na de laatste geschreven maat speelt de opname nog even door (slotakkoord).
+- Niet omgezet: puzzels en "schrijf zelf"-opdrachten (Afmaakliedje, De verdwenen maatstrepen, Skilift, luisterquizzen, akkoordenschema's).
+
 ## 2026-12-18 (18): stukkenlijst voor drie delen, do re mi of c d e, feedback op het lesmateriaal
 
 ### Wat

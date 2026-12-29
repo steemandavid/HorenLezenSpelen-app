@@ -11,7 +11,7 @@ const les = async (n) => { await p.selectOption('#lesSel', String(n)); await p.w
 await les(17)
 ok(!(await p.$('#view-lesson .echo')) && !/Echo-oefening/.test(await p.textContent('#view-lesson')), 'tabblad Les: geen echo-oefening meer')
 const lastBefore = await p.evaluate(() => localStorage.getItem('hls:last'))
-const echo = async (track) => { await p.click('.tabs button[data-view="practice"]'); await p.click('#pickBtn'); await p.click(`#qResults [data-id="echo-${track}"]`); await p.waitForTimeout(600) }
+const echo = async (track) => { await p.click('.tabs button[data-view="practice"]'); await p.click('#pickBtn'); for (const l of [17, 18, 19]) if (!(await p.$(`#lesh-${l}.open`))) await p.click(`#lesh-${l}`); await p.click(`#qResults [data-id="echo-${track}"]`); await p.waitForTimeout(600) }
 await echo(86)
 ok(/86/.test(await p.textContent('#pickLes')) && await p.$eval('#echoPane', (e) => getComputedStyle(e).display !== 'none'), 'les 17: echo-oefening met track 86')
 const st = await p.evaluate(async () => (await fetch('audio/deel1/track86.mp3', { method: 'HEAD' })).status)
@@ -36,7 +36,7 @@ await echo(89)
 ok(/89/.test(await p.textContent('#pickLes')) && (await p.$$eval('#score g.note', (n) => n.length)) > 40, 'les 18: echo 89 met noten')
 await echo(93)
 ok(/93/.test(await p.textContent('#pickLes')) && (await p.$$eval('#echoPane .echo .etone', (e) => e.length)) === 7, 'les 19: echo met track 93 en 7 tonen')
-await p.click('#pickBtn')
+await p.click('#pickBtn'); for (const l of [17, 18, 19]) if (!(await p.$(`#lesh-${l}.open`))) await p.click(`#lesh-${l}`)
 ok(!(await p.$('#qResults [data-id="echo-83"]')), 'les 16: geen echo (track 83 nog niet nagekeken)')
 await p.keyboard.press('Escape')
 await p.evaluate((v) => v ? localStorage.setItem('hls:last', v) : localStorage.removeItem('hls:last'), lastBefore)
