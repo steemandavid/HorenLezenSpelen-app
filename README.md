@@ -26,6 +26,8 @@ tools/build_content.py       bouwt de app-content: MusicXML + JSON (noten, speel
 tools/headpitch.py           hulp bij omzetten: toonhoogte van losse nootkoppen op een (scheve) foto
 tools/notescan.py            hulp bij omzetten: zoekt alle nootkoppen van één notenbalkregel op een foto en geeft hun geschreven toonhoogte (met een plaatje met nummers)
 tools/syncfit.py             DE meter voor de tijdskaarten: zoekt de afteltikken in de mp3, het begin van maat 1, het (vaste) tempo en het verloop, controleert lengte, herhalingen en melodie, en schrijft met `--write` `content/deelN/sync/NNN.json`
+tools/synctight.py           laatste stap na syncfit.py: legt de tijdskaart op enkele ms op alle aanslagen van de opname (exact hele bpm, begin, aftellen)
+tools/synccheck.py           meet per stuk hoeveel ms de tijdskaart van de tikken en de muziek afwijkt
 tools/bpcache.py             noten uit de mp3's (basic-pitch, `tools/.venv-scan`), bewaard in `content/work/bp/` voor syncfit.py
 tools/tempofind.py           zoekt tempo en begin als een track geen (gewone) afteltikken heeft
 tools/audiohints.py          per stuk een lijstje noten waar de opname iets anders laat horen (hulp bij het nakijken)
@@ -187,12 +189,12 @@ Zonder PDF gaan de stukken vanaf foto's (liggen in de privé-repo onder `bron/fo
 Zo zijn de tracks gemaakt, en daar steunt `tools/syncfit.py` op:
 
 - Het aftellen is altijd hetzelfde klankmonster en duurt 2 maten min de opmaat (4/4: half half kwart kwart kwart kwart; 2/4: 4 maten; 3/4: 6 kwarten; 6/8: 12 achtsten). Maat 1 begint precies één tel na de laatste tik.
-- Bijna elke track heeft een vast tempo in hele bpm. Dan is de tijdskaart een rechte lijn, anders volgt het script de aanzetten.
-- Na een wijziging in maten, herhalingen of sprongen: eerst `build_content.py`, dan `syncfit.py ID` lezen, dan `--write`, dan weer `build_content.py`. De build waarschuwt "LET OP: tijdskaart onvolledig" als het aantal maten niet klopt.
+- Bijna elke track heeft een vast tempo in exact hele bpm. Dan is de tijdskaart een rechte lijn, anders volgt het script de aanzetten.
+- Na een wijziging in maten, herhalingen of sprongen: eerst `build_content.py`, dan `syncfit.py ID` lezen, dan `--write`, dan weer `build_content.py`, dan `synctight.py ID --write`, nog eens bouwen, en `synccheck.py ID` (muziek en tikken binnen enkele ms; bij swing is de spreiding vanzelf groter). De build waarschuwt "LET OP: tijdskaart onvolledig" als het aantal maten niet klopt.
 - Meldingen: `EINDE?` (laatste noot valt niet op het einde van de muziek: maat, intro, solo of herhaling te veel of te weinig), `HERHALING?` (de tweede keer lijkt meer op een andere plaats), `MELODIE?` (zwakke aanwijzing: veel tracks zijn enkel begeleiding), `AFTELLEN?`.
 - Uitzonderingen met de hand: `--count-in N --bpm KWARTEN --m1 SECONDEN`, `--anchors "maat=seconde,..."`, `--line` (vast tempo afdwingen), `--dp` (volgen). Voorbeelden staan in het commentaar van de sync-bestanden.
 - Kopregels: `equalbeat: yes` (kwart = gepunteerde kwart bij wissels 2/4 en 6/8), `tracktranspose: -2` (de track staat in een andere toonsoort dan de noten; de trompet speelt met de track mee in die van de track).
-- Of het in de app echt gelijk loopt, meet `app/.tests/avsync.mjs` (`PIECES=id,id`, dev-server op 5180): de klikken en noten tegen de klok van de track. Aan 100 % tempo speelt `app/src/track.ts` de track als gedecodeerde buffer op de klok van de AudioContext (op enkele ms juist); bij een ander tempo via het `<audio>`-element, dat de toonhoogte behoudt.
+- Of het in de app echt gelijk loopt, meet `app/.tests/avsync.mjs` (`PIECES=id,id`, dev-server op 5180): de klikken en noten tegen de klok van de track. `app/src/track.ts` speelt de track als gedecodeerde buffer op de klok van de AudioContext, ook bij een ander tempo: `app/src/stretch.ts` verandert dan de snelheid zonder de toonhoogte en houdt elke aanslag op zijn plaats (test `app/.tests/stretch.mjs`, afwijking mediaan 0,2 ms). Een herhaling neemt over op het juiste sample. Het `<audio>`-element speelt enkel zolang de track nog niet gedecodeerd is.
 
 ## V1 zonder PDF (2026-12-13)
 

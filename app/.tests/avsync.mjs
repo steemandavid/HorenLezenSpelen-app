@@ -43,17 +43,31 @@ const onsets = () => page.evaluate(() => {
   return { track: find(x.L, 0.06), app: find(x.R, 0.1) }
 })
 const med = (a) => [...a].sort((p, q) => p - q)[a.length >> 1]
-for (const id of PIECES) for (const tempo of [1, 0.8]) {
+for (const id of PIECES) for (const tempo of (process.env.TEMPOS ?? '1,0.8,0.6').split(',').map(Number)) {
   await page.selectOption('#piece', id); await page.waitForTimeout(700)
   await page.evaluate((t) => {
     const set = (q, v) => { const e = document.querySelector(q); if (e && e.checked !== v) e.click() }
     set('#srcTrack', true); set('#srcSynth', false); set('#countIn', true); set('#barClick', true); set('#rhythmClick', false)
   }, tempo)
-  for (let i = 0; i < 40; i++) { const v = parseInt(await page.textContent('#tempoVal b')); if (v === tempo * 100) break; await page.click(v > tempo * 100 ? '#tempoDown' : '#tempoUp') }
+  for (let i = 0; i < 40; i++) { const v = parseInt(await page.textContent('#tempoVal b')); if (v === Math.round(tempo * 100)) break; await page.click(v > tempo * 100 ? '#tempoDown' : '#tempoUp') }
   await page.click('#play'); await page.evaluate(() => { const x = window.__rec; x.L = []; x.R = []; x.t0 = null; x.on = true })
   await page.waitForTimeout(5200 / tempo); const o = await onsets(); await page.click('#play')
   const d = o.app.map((t) => o.track.map((q) => q - t).sort((p, q) => Math.abs(p) - Math.abs(q))[0]).filter((v) => v !== undefined && Math.abs(v) < 0.09)
-  ok(d.length >= 4 && Math.abs(med(d)) < (tempo === 1 ? 0.012 : 0.035), `${id} aan ${tempo * 100}%: opname - klik = ${(med(d) * 1000).toFixed(0)} ms (mediaan van ${d.length}; ${d.slice(0, 8).map((v) => (v * 1000).toFixed(0)).join(' ')})`)
+  ok(d.length >= 4 && Math.abs(med(d)) < 0.006, `${id} aan ${tempo * 100}%: opname - klik = ${(med(d) * 1000).toFixed(1)} ms (mediaan van ${d.length}; ${d.slice(0, 8).map((v) => (v * 1000).toFixed(0)).join(' ')})`)
+}
+// repeating a phrase: the beat goes on over the seam, for the clicks and for the recording
+for (const tempo of [1, 0.7]) {
+  const id = PIECES[PIECES.length - 1]
+  await page.selectOption('#piece', id); await page.waitForTimeout(700)
+  for (let i = 0; i < 40; i++) { const v = parseInt(await page.textContent('#tempoVal b')); if (v === Math.round(tempo * 100)) break; await page.click(v > tempo * 100 ? '#tempoDown' : '#tempoUp') }
+  const pt = async (k) => { const b = await page.locator('#score g.measure').nth(k).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2] }
+  const [a, b] = [await pt(5), await pt(6)]
+  await page.mouse.move(...a); await page.mouse.down(); await page.mouse.move((a[0] + b[0]) / 2, a[1], { steps: 4 }); await page.mouse.move(...b, { steps: 4 }); await page.mouse.up()
+  await page.evaluate(() => { for (const [q, v] of [['#countIn', false], ['#loop', true], ['#barClick', true]]) { const e = document.querySelector(q); if (e.checked !== v) e.click() } })
+  await page.waitForTimeout(400); await page.click('#play'); await page.evaluate(() => { const x = window.__rec; x.L = []; x.R = []; x.t0 = null; x.on = true })
+  await page.waitForTimeout(16000); const o = await onsets(); await page.click('#play')
+  const t = o.app, gaps = t.slice(1).map((v, i) => v - t[i]), g = med(gaps), worst = Math.max(...gaps.map((v) => Math.abs(v - g)))
+  ok(gaps.length > 10 && worst < 0.006, `${id}: zin herhalen aan ${tempo * 100}%: ${gaps.length + 1} tikken om de ${(g * 1000).toFixed(1)} ms, grootste afwijking ${(worst * 1000).toFixed(1)} ms`)
 }
 await br.close()
 process.exit(fails ? 1 : 0)

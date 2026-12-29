@@ -1,5 +1,16 @@
 # Changelog: HorenLezenSpelen-app
 
+## 2026-12-29 (20): synchronisatie tot op enkele milliseconden
+
+### Wat (vraag van David: de synchronisatie moet heel strak zijn)
+- **Tijdskaarten fijner:** de tracks blijken op exact hele bpm te lopen; de kaarten liepen 0,02 % achter (12 ms per minuut). `tools/synctight.py` legt tempo, begin en aftellen op alle aanslagen van de opname. Mediane afwijking over alle stukken: muziek van 8,6 naar 1,0 ms, afteltikken van 4,9 naar 0,0 ms (`tools/synccheck.py`).
+- **Trager of sneller spelen:** de browser verschoof de track daarbij 5 tot 45 ms. De app verandert het tempo nu zelf (`stretch.ts`), op dezelfde klok als de metronoom en de trompet, met elke aanslag op zijn plaats (mediaan 0,2 ms).
+- **Zin herhalen:** de herhaling begint precies op de tel, met de track en met de trompet; vroeger viel er telkens een gaatje.
+
+### Door David na te kijken
+- Klinkt de track goed aan 50 tot 80 %? De klank is met metingen vergeleken, niet beluisterd.
+- In sommige opnames is de muziek zelf niet strak: de afteltikken van enkele tracks van deel 2 (o.a. Donna Donna) schommelen ongeveer 10 ms, en bij swing en blues speelt de begeleiding met opzet naast de tel.
+
 ## 2026-12-29 (19): volledige review van alle oefeningen: partituren, synchronisatie, aftellen
 
 ### Aanleiding

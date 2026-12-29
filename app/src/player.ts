@@ -424,12 +424,13 @@ export class Player {
       if (this.o.rhythmClick) this.click(this.t0 + this.secAt(r.t), 'rhythm', false)
     }
     const endT = this.t0 + this.secAt(tl.total)
-    if (this.ctx.currentTime >= endT) {
+    // a repeat is prepared a moment before the end: its first beat falls exactly on endT
+    if (this.ctx.currentTime >= endT - (this.o.loop ? 0.07 : 0)) {
       if (this.o.loop) {
         this.pass++
         this.visTicks = this.buildVisTicks(false)
         this.onLoop?.()
-        this.startSynth(endT + 0.02)
+        this.startSynth(Math.max(endT, this.ctx.currentTime + 0.01))
       } else this.stop()
     }
   }
@@ -565,7 +566,7 @@ export class Player {
         lead = extra ? Math.max(tm.countIn.start, this.trackTimeOf(0) - extra * tm.beatPeriod) : this.trackTimeOf(k0)
       }
     }
-    return Math.max(0, lead - 0.05)
+    return Math.max(0, lead - (this.counts() || this.pass === 0 ? 0.05 : 0.012)) // an attack may lie a few ms before the beat
   }
 
   /** Track time (s) of a quarter position inside slice measure span. */
@@ -582,14 +583,19 @@ export class Player {
     const ctx = this.ctx!
     if (!this.deck.running && !this.deck.ended) return
     let cur = this.deck.now()
-    if (cur >= this.trackLoopEnd - 0.01 || this.deck.ended) {
+    // a repeat is prepared a moment before the end, so that it takes over exactly on the beat
+    if (cur >= this.trackLoopEnd - (this.o.loop && this.deck.timeOf(0) !== null ? 0.07 * this.deck.speed : 0.01) || this.deck.ended) {
       if (this.o.loop) {
+        const end = this.deck.timeOf(this.trackLoopEnd)
         this.pass++
         this.trackLoopStart = this.trackLead()
         this.visTicks = this.buildVisTicks(true)
         this.onLoop?.()
-        cur = this.trackLoopStart
-        this.deck.start(cur, Math.max(0.5, this.o.tempo))
+        const rate = Math.max(0.5, this.o.tempo)
+        // the first beat of the repeat falls where the beat after the phrase would have been; a repeat that counts in follows the end
+        const early = this.counts() ? 0 : (this.trackTimeOf(this.a) - this.trackLoopStart) / rate
+        this.deck.start(this.trackLoopStart, rate, end === null ? undefined : end - early)
+        cur = this.deck.now()
         this.scheduled.clear()
       } else { this.stop(); return }
     }
