@@ -303,6 +303,17 @@ export class ScoreView {
     const FIXED = 'g.fing, g.breath, g.segno, g.fermata, g.dynam, text.dyntext, g.verse, g.voltaBracket, g.artic, g.note, g.slur, g.tie, g.jb'
     const TEXT = 'g.dir, g.tempo, g.coda, g.reh, g.repeatMark'
     const visible = (e: Element) => (e as SVGGraphicsElement).getBoundingClientRect().width > 0
+    // "cresc." or "dim." printed over the end of a dynamic letter just before it: to the right, until free
+    const dyn = [...svg.querySelectorAll('g.dynam')].filter(visible)
+    for (const w of dyn.filter((e) => /cresc|dim/.test(e.textContent ?? ''))) {
+      for (const d of dyn) {
+        if (d === w || /cresc|dim/.test(d.textContent ?? '')) continue
+        const rw = w.getBoundingClientRect(), rd = d.getBoundingClientRect()
+        if (rd.left > rw.left || rd.right <= rw.left || Math.min(rw.bottom, rd.bottom) - Math.max(rw.top, rd.top) < 1) continue
+        const ctm = (w as SVGGraphicsElement).getScreenCTM()
+        if (ctm) w.setAttribute('transform', `${w.getAttribute('transform') ?? ''} translate(${(rd.right - rw.left + 3) / ctm.a} 0)`.trim())
+      }
+    }
     const fixed = [...svg.querySelectorAll(FIXED)].filter(visible)
     const texts = [...svg.querySelectorAll(TEXT)].filter(visible)
     const numbers = [...svg.querySelectorAll('g.mnumlayer g.mn')]
